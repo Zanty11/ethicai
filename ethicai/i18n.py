@@ -1,0 +1,432 @@
+"""Textos de la interfaz y del asistente en español, inglés y portugués.
+
+Uso:
+    from ethicai.i18n import t
+    t("saludo", "en")
+
+Las etiquetas de cita (p. ej. "SPJ, Minimizar el daño, pauta 6") no se
+traducen: se generan en la ingesta y el verificador de citas las compara
+de forma literal.
+"""
+
+from __future__ import annotations
+
+IDIOMAS = {
+    "es": "Español",
+    "en": "English",
+    "pt": "Português",
+}
+IDIOMA_POR_DEFECTO = "es"
+
+# Nombre del idioma tal como se le indica al modelo
+NOMBRE_PARA_MODELO = {
+    "es": "español",
+    "en": "inglés (English)",
+    "pt": "portugués de Brasil (português)",
+}
+
+
+TEXTOS: dict[str, dict] = {
+    # -----------------------------------------------------------------------
+    "es": {
+        "titulo_pagina": "EthicAI · UTPL",
+        "subtitulo": "Asistente socrático para dilemas éticos en IA, periodismo y comunicación",
+        "insignia": "UTPL · Fundamentos de IA",
+        "idioma": "Idioma",
+        "tema": "Tema",
+        "claro": "☀️ Claro",
+        "oscuro": "🌙 Oscuro",
+        "cargando": "Preparando la base de conocimiento...",
+        "error_clave": "No se pudo conectar con Gemini: {e}\n\nRevisa la clave GEMINI_API_KEY.",
+        "error_fuentes": "{e}. Copia los PDF de la FIP, la SPJ y la UNESCO en data/fuentes/.",
+        "base_conocimiento": "Base de conocimiento",
+        "fragmentos": "fragmentos",
+        "aviso": ("EthicAI no emite veredictos ni sustituye tu criterio. Las respuestas "
+                  "pueden contener errores: verifica siempre las citas en el documento original."),
+        "reiniciar": "🔄 Reiniciar conversación",
+        "descargar": "⬇️ Descargar conversación",
+        "nombre_archivo": "conversacion-ethicai.md",
+        "fragmentos_consultados": "📚 Fragmentos consultados",
+        "similitud": "similitud",
+        "citas_eliminadas": "Se eliminaron citas que no correspondían a los fragmentos recuperados: {c}",
+        "profundizar": "¿Quieres profundizar o contrastar el caso desde otra perspectiva ética?",
+        "nueva_consulta": "➕ Nueva consulta",
+        "terminar": "👋 Terminar",
+        "otro_caso": "¿Qué otro caso quieres analizar?",
+        "terminada": "Conversación terminada. Usa **Reiniciar conversación** para empezar de nuevo.",
+        "placeholder": "Escríbeme lo que quieras: un caso, una duda, una pregunta...",
+        "pensando": "Pensando",
+        "analizando": "Analizando el caso y consultando los códigos...",
+        "analizando_desde": "Analizando desde {n}...",
+        "analizar_desde": "Analizar desde: {n}",
+        "error_modelo": ("⚠️ No pude contactar al modelo en este momento (posible límite de la capa "
+                         "gratuita). Intenta de nuevo en un minuto."),
+        "error_cuota": ("⏳ Se agotó por hoy la cuota gratuita de Google Gemini para esta clave "
+                        "(todos los modelos disponibles). Vuelve a intentarlo más tarde o usa "
+                        "otra clave de Google AI Studio en `.streamlit/secrets.toml`."),
+        "historial": "Historial",
+        "nueva_conversacion": "➕ Nueva conversación",
+        "conversacion_sin_titulo": "Nueva conversación",
+        "sin_historial": "Tus conversaciones aparecerán aquí.",
+        "historial_local": "Se guarda solo en este navegador.",
+        "eliminar": "Eliminar esta conversación",
+        "borrar_historial": "🗑️ Borrar historial",
+        "confirmar_borrado": "¿Borrar todas las conversaciones guardadas en este navegador? No se puede deshacer.",
+        "si_borrar": "Sí, borrar todo",
+        "ejemplos_titulo": "Ejemplos",
+        "tu": "Tú",
+        "creditos": "Santiago Matute y Andrés Cuenca · UTPL 2026",
+        "saludo": (
+            "¡Hola! Soy **EthicAI**, un asistente de la UTPL que te acompaña en el "
+            "análisis de dilemas éticos en inteligencia artificial, periodismo y "
+            "comunicación.\n\n"
+            "*No dicto juicios definitivos: te ayudo a identificar los valores en "
+            "conflicto, consultar los códigos de la FIP, la SPJ y la UNESCO y pensar "
+            "las consecuencias, para que tú tomes la decisión.*\n\n"
+            "Escríbeme con tus propias palabras: un caso que te preocupe, una duda sobre "
+            "los códigos o cualquier pregunta. Si prefieres, empieza con una de estas opciones."
+        ),
+        "opciones": {
+            "ia_medios": "🤖 Dilemas de IA en medios",
+            "periodismo": "📰 Dilemas periodísticos",
+            "caso_propio": "✍️ Analizar un caso propio",
+            "codigos": "📚 Consultar códigos éticos",
+        },
+        "opciones_desc": {
+            "ia_medios": "Imágenes sintéticas, voces clonadas, textos automáticos",
+            "periodismo": "Fuentes, privacidad, conflictos de interés",
+            "caso_propio": "Describe tu situación y la analizamos juntos",
+            "codigos": "Qué dicen la FIP, la SPJ y la UNESCO",
+        },
+        "ejemplos": {
+            "ia_medios": [
+                "Un medio quiere ilustrar una noticia real sobre una inundación con una imagen generada por IA. ¿Debe hacerlo?",
+                "Un periódico publica notas redactadas por IA sin indicarlo a sus lectores. ¿Es aceptable?",
+                "Un noticiero quiere clonar la voz de un presentador fallecido para un homenaje. ¿Qué debería considerar?",
+            ],
+            "periodismo": [
+                "Una fuente anónima entrega documentos filtrados con datos personales de terceros. ¿Cómo debería actuar el periodista?",
+                "Un reportero recibe un viaje pagado por la empresa sobre la que va a escribir. ¿Puede aceptarlo?",
+                "Un medio quiere publicar el nombre de un sospechoso antes de que haya cargos formales. ¿Debe hacerlo?",
+            ],
+        },
+        "mensaje_opcion": {
+            "ia_medios": "Estos son algunos dilemas de IA en medios. Elige uno o describe el tuyo:",
+            "periodismo": "Estos son algunos dilemas periodísticos. Elige uno o describe el tuyo:",
+            "caso_propio": (
+                "Cuéntame tu caso. Para analizarlo bien, intenta incluir: **qué ocurrió**, "
+                "**quién toma la decisión**, **quiénes podrían verse afectados** y **qué opciones "
+                "se están considerando**."
+            ),
+            "codigos": (
+                "Puedo consultar tres documentos: la **Carta Mundial de Ética para Periodistas "
+                "de la FIP**, el **Código de Ética de la SPJ (2026)** y la **Recomendación de la "
+                "UNESCO sobre la ética de la IA**. ¿Sobre qué tema quieres saber qué dicen? "
+                "Por ejemplo: privacidad, verificación, fuentes anónimas o contenido sintético."
+            ),
+        },
+        "fuera_alcance": (
+            "Esa consulta está fuera de lo que puedo analizar. Me especializo en "
+            "**dilemas éticos de inteligencia artificial, periodismo y comunicación**. "
+            "Por ejemplo, puedes preguntarme:\n\n"
+            "- ¿Es ético usar una imagen generada por IA para ilustrar una noticia?\n"
+            "- ¿Cuándo se justifica proteger a una fuente anónima?\n"
+            "- ¿Qué dicen los códigos sobre publicar datos personales?"
+        ),
+        "aclaracion_intro": "Para analizar bien tu caso necesito un poco más de contexto:",
+        "aclaracion_defecto": [
+            "¿Quiénes son las personas afectadas?",
+            "¿Qué valores o derechos crees que entran en conflicto?",
+        ],
+        "aclaracion_usuario": "Aclaración del usuario",
+        "perspectivas": {
+            "deontologia": "⚖️ Deontología",
+            "utilitarismo": "📊 Utilitarismo",
+            "virtud": "🌱 Ética de la virtud",
+        },
+        "despedida": (
+            "Gracias por usar EthicAI. Recuerda que los códigos orientan, pero la "
+            "decisión y la responsabilidad son tuyas. ¡Éxitos en tu formación "
+            "profesional en la UTPL!"
+        ),
+        "documentos": {
+            "fip": "Carta Mundial de Ética para Periodistas (FIP, 2019)",
+            "spj": "Código de Ética de la SPJ (2026)",
+            "unesco": "Recomendación sobre la ética de la IA (UNESCO, 2021)",
+        },
+    },
+    # -----------------------------------------------------------------------
+    "en": {
+        "titulo_pagina": "EthicAI · UTPL",
+        "subtitulo": "A Socratic assistant for ethical dilemmas in AI, journalism and communication",
+        "insignia": "UTPL · Foundations of AI",
+        "idioma": "Language",
+        "tema": "Theme",
+        "claro": "☀️ Light",
+        "oscuro": "🌙 Dark",
+        "cargando": "Preparing the knowledge base...",
+        "error_clave": "Could not connect to Gemini: {e}\n\nCheck the GEMINI_API_KEY.",
+        "error_fuentes": "{e}. Copy the IFJ, SPJ and UNESCO PDFs into data/fuentes/.",
+        "base_conocimiento": "Knowledge base",
+        "fragmentos": "passages",
+        "aviso": ("EthicAI does not hand down verdicts or replace your judgement. Answers "
+                  "may contain errors: always check the citations in the original document."),
+        "reiniciar": "🔄 Restart conversation",
+        "descargar": "⬇️ Download conversation",
+        "nombre_archivo": "ethicai-conversation.md",
+        "fragmentos_consultados": "📚 Passages consulted",
+        "similitud": "similarity",
+        "citas_eliminadas": "Citations that did not match the retrieved passages were removed: {c}",
+        "profundizar": "Want to go deeper or look at the case from another ethical perspective?",
+        "nueva_consulta": "➕ New question",
+        "terminar": "👋 Finish",
+        "otro_caso": "What other case would you like to analyse?",
+        "terminada": "Conversation finished. Use **Restart conversation** to start again.",
+        "placeholder": "Ask me anything: a case, a doubt, a follow-up...",
+        "pensando": "Thinking",
+        "analizando": "Analysing the case and consulting the codes...",
+        "analizando_desde": "Analysing from {n}...",
+        "analizar_desde": "Analyse from: {n}",
+        "error_modelo": ("⚠️ I couldn't reach the model right now (possibly the free tier "
+                         "limit). Please try again in a minute."),
+        "error_cuota": ("⏳ The free Google Gemini quota for this key is used up for today "
+                        "(all available models). Please try again later or use another "
+                        "Google AI Studio key in `.streamlit/secrets.toml`."),
+        "historial": "History",
+        "nueva_conversacion": "➕ New chat",
+        "conversacion_sin_titulo": "New chat",
+        "sin_historial": "Your conversations will appear here.",
+        "historial_local": "Saved only in this browser.",
+        "eliminar": "Delete this conversation",
+        "borrar_historial": "🗑️ Clear history",
+        "confirmar_borrado": "Delete all conversations saved in this browser? This cannot be undone.",
+        "si_borrar": "Yes, delete all",
+        "ejemplos_titulo": "Examples",
+        "tu": "You",
+        "creditos": "Santiago Matute & Andrés Cuenca · UTPL 2026",
+        "saludo": (
+            "Hi! I'm **EthicAI**, a UTPL assistant that helps you analyse ethical "
+            "dilemmas in artificial intelligence, journalism and communication.\n\n"
+            "*I don't give final verdicts: I help you identify the values in conflict, "
+            "consult the IFJ, SPJ and UNESCO codes and think through the consequences, "
+            "so that you make the decision.*\n\n"
+            "Write to me in your own words: a case that worries you, a question about the "
+            "codes or anything you are curious about. Or start with one of these options."
+        ),
+        "opciones": {
+            "ia_medios": "🤖 AI dilemmas in the media",
+            "periodismo": "📰 Journalism dilemmas",
+            "caso_propio": "✍️ Analyse my own case",
+            "codigos": "📚 Look up ethics codes",
+        },
+        "opciones_desc": {
+            "ia_medios": "Synthetic images, cloned voices, automated writing",
+            "periodismo": "Sources, privacy, conflicts of interest",
+            "caso_propio": "Describe your situation and we'll analyse it together",
+            "codigos": "What the IFJ, SPJ and UNESCO say",
+        },
+        "ejemplos": {
+            "ia_medios": [
+                "A news outlet wants to illustrate a real story about a flood with an AI-generated image. Should it?",
+                "A newspaper publishes AI-written articles without telling its readers. Is that acceptable?",
+                "A newscast wants to clone the voice of a deceased anchor for a tribute. What should it consider?",
+            ],
+            "periodismo": [
+                "An anonymous source hands over leaked documents containing third parties' personal data. How should the journalist act?",
+                "A reporter is offered a trip paid for by the company they are about to cover. Can they accept it?",
+                "An outlet wants to name a suspect before any formal charges are filed. Should it?",
+            ],
+        },
+        "mensaje_opcion": {
+            "ia_medios": "Here are some AI dilemmas in the media. Pick one or describe your own:",
+            "periodismo": "Here are some journalism dilemmas. Pick one or describe your own:",
+            "caso_propio": (
+                "Tell me about your case. To analyse it well, try to include: **what happened**, "
+                "**who makes the decision**, **who could be affected** and **which options "
+                "are being considered**."
+            ),
+            "codigos": (
+                "I can consult three documents: the **IFJ Global Charter of Ethics for "
+                "Journalists**, the **SPJ Code of Ethics (2026)** and the **UNESCO "
+                "Recommendation on the Ethics of AI**. Which topic would you like to know "
+                "about? For example: privacy, verification, anonymous sources or synthetic content."
+            ),
+        },
+        "fuera_alcance": (
+            "That question is outside what I can analyse. I specialise in **ethical "
+            "dilemmas in artificial intelligence, journalism and communication**. "
+            "For example, you could ask me:\n\n"
+            "- Is it ethical to use an AI-generated image to illustrate a news story?\n"
+            "- When is it justified to protect an anonymous source?\n"
+            "- What do the codes say about publishing personal data?"
+        ),
+        "aclaracion_intro": "To analyse your case properly I need a bit more context:",
+        "aclaracion_defecto": [
+            "Who are the people affected?",
+            "Which values or rights do you think are in conflict?",
+        ],
+        "aclaracion_usuario": "User clarification",
+        "perspectivas": {
+            "deontologia": "⚖️ Deontology",
+            "utilitarismo": "📊 Utilitarianism",
+            "virtud": "🌱 Virtue ethics",
+        },
+        "despedida": (
+            "Thanks for using EthicAI. Remember: codes offer guidance, but the "
+            "decision and the responsibility are yours. Best of luck with your "
+            "professional training at UTPL!"
+        ),
+        "documentos": {
+            "fip": "IFJ Global Charter of Ethics for Journalists (2019)",
+            "spj": "SPJ Code of Ethics (2026)",
+            "unesco": "UNESCO Recommendation on the Ethics of AI (2021)",
+        },
+    },
+    # -----------------------------------------------------------------------
+    "pt": {
+        "titulo_pagina": "EthicAI · UTPL",
+        "subtitulo": "Assistente socrático para dilemas éticos em IA, jornalismo e comunicação",
+        "insignia": "UTPL · Fundamentos de IA",
+        "idioma": "Idioma",
+        "tema": "Tema",
+        "claro": "☀️ Claro",
+        "oscuro": "🌙 Escuro",
+        "cargando": "Preparando a base de conhecimento...",
+        "error_clave": "Não foi possível conectar ao Gemini: {e}\n\nVerifique a chave GEMINI_API_KEY.",
+        "error_fuentes": "{e}. Copie os PDFs da FIJ, da SPJ e da UNESCO para data/fuentes/.",
+        "base_conocimiento": "Base de conhecimento",
+        "fragmentos": "trechos",
+        "aviso": ("O EthicAI não emite veredictos nem substitui o seu critério. As respostas "
+                  "podem conter erros: verifique sempre as citações no documento original."),
+        "reiniciar": "🔄 Reiniciar conversa",
+        "descargar": "⬇️ Baixar conversa",
+        "nombre_archivo": "conversa-ethicai.md",
+        "fragmentos_consultados": "📚 Trechos consultados",
+        "similitud": "similaridade",
+        "citas_eliminadas": "Foram removidas citações que não correspondiam aos trechos recuperados: {c}",
+        "profundizar": "Quer aprofundar ou contrastar o caso a partir de outra perspectiva ética?",
+        "nueva_consulta": "➕ Nova consulta",
+        "terminar": "👋 Encerrar",
+        "otro_caso": "Que outro caso você quer analisar?",
+        "terminada": "Conversa encerrada. Use **Reiniciar conversa** para começar de novo.",
+        "placeholder": "Escreva o que quiser: um caso, uma dúvida, uma pergunta...",
+        "pensando": "Pensando",
+        "analizando": "Analisando o caso e consultando os códigos...",
+        "analizando_desde": "Analisando a partir de {n}...",
+        "analizar_desde": "Analisar a partir de: {n}",
+        "error_modelo": ("⚠️ Não consegui contatar o modelo agora (possível limite do plano "
+                         "gratuito). Tente novamente em um minuto."),
+        "error_cuota": ("⏳ A cota gratuita do Google Gemini para esta chave acabou por hoje "
+                        "(todos os modelos disponíveis). Tente novamente mais tarde ou use "
+                        "outra chave do Google AI Studio em `.streamlit/secrets.toml`."),
+        "historial": "Histórico",
+        "nueva_conversacion": "➕ Nova conversa",
+        "conversacion_sin_titulo": "Nova conversa",
+        "sin_historial": "As suas conversas aparecerão aqui.",
+        "historial_local": "Salvo apenas neste navegador.",
+        "eliminar": "Excluir esta conversa",
+        "borrar_historial": "🗑️ Apagar histórico",
+        "confirmar_borrado": "Apagar todas as conversas salvas neste navegador? Não é possível desfazer.",
+        "si_borrar": "Sim, apagar tudo",
+        "ejemplos_titulo": "Exemplos",
+        "tu": "Você",
+        "creditos": "Santiago Matute e Andrés Cuenca · UTPL 2026",
+        "saludo": (
+            "Olá! Sou o **EthicAI**, um assistente da UTPL que acompanha você na "
+            "análise de dilemas éticos em inteligência artificial, jornalismo e "
+            "comunicação.\n\n"
+            "*Não dou veredictos definitivos: ajudo você a identificar os valores em "
+            "conflito, consultar os códigos da FIJ, da SPJ e da UNESCO e pensar nas "
+            "consequências, para que você tome a decisão.*\n\n"
+            "Escreva com as suas próprias palavras: um caso que preocupa você, uma dúvida sobre "
+            "os códigos ou qualquer pergunta. Se preferir, comece por uma destas opções."
+        ),
+        "opciones": {
+            "ia_medios": "🤖 Dilemas de IA na mídia",
+            "periodismo": "📰 Dilemas jornalísticos",
+            "caso_propio": "✍️ Analisar um caso próprio",
+            "codigos": "📚 Consultar códigos de ética",
+        },
+        "opciones_desc": {
+            "ia_medios": "Imagens sintéticas, vozes clonadas, textos automáticos",
+            "periodismo": "Fontes, privacidade, conflitos de interesse",
+            "caso_propio": "Descreva a sua situação e a analisamos juntos",
+            "codigos": "O que dizem a FIJ, a SPJ e a UNESCO",
+        },
+        "ejemplos": {
+            "ia_medios": [
+                "Um veículo quer ilustrar uma notícia real sobre uma enchente com uma imagem gerada por IA. Deve fazer isso?",
+                "Um jornal publica matérias redigidas por IA sem informar os leitores. Isso é aceitável?",
+                "Um telejornal quer clonar a voz de um apresentador falecido para uma homenagem. O que deveria considerar?",
+            ],
+            "periodismo": [
+                "Uma fonte anônima entrega documentos vazados com dados pessoais de terceiros. Como o jornalista deveria agir?",
+                "Um repórter recebe uma viagem paga pela empresa sobre a qual vai escrever. Pode aceitar?",
+                "Um veículo quer publicar o nome de um suspeito antes de haver acusação formal. Deve fazer isso?",
+            ],
+        },
+        "mensaje_opcion": {
+            "ia_medios": "Estes são alguns dilemas de IA na mídia. Escolha um ou descreva o seu:",
+            "periodismo": "Estes são alguns dilemas jornalísticos. Escolha um ou descreva o seu:",
+            "caso_propio": (
+                "Conte-me o seu caso. Para analisá-lo bem, tente incluir: **o que aconteceu**, "
+                "**quem toma a decisão**, **quem pode ser afetado** e **quais opções "
+                "estão sendo consideradas**."
+            ),
+            "codigos": (
+                "Posso consultar três documentos: a **Carta Mundial de Ética para Jornalistas "
+                "da FIJ**, o **Código de Ética da SPJ (2026)** e a **Recomendação da UNESCO "
+                "sobre a Ética da IA**. Sobre qual tema você quer saber o que eles dizem? "
+                "Por exemplo: privacidade, verificação, fontes anônimas ou conteúdo sintético."
+            ),
+        },
+        "fuera_alcance": (
+            "Essa consulta está fora do que posso analisar. Sou especializado em "
+            "**dilemas éticos de inteligência artificial, jornalismo e comunicação**. "
+            "Por exemplo, você pode me perguntar:\n\n"
+            "- É ético usar uma imagem gerada por IA para ilustrar uma notícia?\n"
+            "- Quando se justifica proteger uma fonte anônima?\n"
+            "- O que dizem os códigos sobre publicar dados pessoais?"
+        ),
+        "aclaracion_intro": "Para analisar bem o seu caso, preciso de um pouco mais de contexto:",
+        "aclaracion_defecto": [
+            "Quem são as pessoas afetadas?",
+            "Quais valores ou direitos você acha que estão em conflito?",
+        ],
+        "aclaracion_usuario": "Esclarecimento do usuário",
+        "perspectivas": {
+            "deontologia": "⚖️ Deontologia",
+            "utilitarismo": "📊 Utilitarismo",
+            "virtud": "🌱 Ética da virtude",
+        },
+        "despedida": (
+            "Obrigado por usar o EthicAI. Lembre-se: os códigos orientam, mas a "
+            "decisão e a responsabilidade são suas. Sucesso na sua formação "
+            "profissional na UTPL!"
+        ),
+        "documentos": {
+            "fip": "Carta Mundial de Ética para Jornalistas (FIJ, 2019)",
+            "spj": "Código de Ética da SPJ (2026)",
+            "unesco": "Recomendação sobre a Ética da IA (UNESCO, 2021)",
+        },
+    },
+}
+
+
+def normalizar(idioma: str | None) -> str:
+    return idioma if idioma in TEXTOS else IDIOMA_POR_DEFECTO
+
+
+def t(clave: str, idioma: str | None = None, **kwargs):
+    """Devuelve el texto `clave` en el idioma pedido (español si falta)."""
+    idioma = normalizar(idioma)
+    valor = TEXTOS[idioma].get(clave, TEXTOS[IDIOMA_POR_DEFECTO][clave])
+    return valor.format(**kwargs) if kwargs and isinstance(valor, str) else valor
+
+
+def nombre_documento(nombre_es: str, idioma: str | None) -> str:
+    """Traduce el nombre de un documento de la base (vienen en español)."""
+    for clave, nombre in TEXTOS["es"]["documentos"].items():
+        if nombre == nombre_es:
+            return t("documentos", idioma)[clave]
+    return nombre_es

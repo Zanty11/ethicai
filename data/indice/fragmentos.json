@@ -1,0 +1,278 @@
+{
+ "huella": "250f93680388a755",
+ "fragmentos": [
+  {
+   "id": "spj-preambulo",
+   "etiqueta": "SPJ, Preámbulo",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Preámbulo",
+   "texto": "Members of the Society of Professional Journalists believe that ethical journalism fosters democracy, serves the public interest and promotes justice by championing the free flow of accurate information. Ethical journalists are people who act with integrity. They are driven by good-faith curiosity and conscientiousness, tempered by humanity and humility, and dedicated to pursuing truth. The Society declares these four principles as the foundation of ethical journalism, regardless of affiliation or medium."
+  },
+  {
+   "id": "spj-buscar-la-verdad-0",
+   "etiqueta": "SPJ, Buscar la verdad",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Buscar la verdad",
+   "texto": "Ethical journalism should be accurate, fair and in context. Ethical journalists are honest, diligent and courageous as they thoughtfully gather, evaluate and report information. Journalists should:"
+  },
+  {
+   "id": "spj-buscar-la-verdad-1",
+   "etiqueta": "SPJ, Buscar la verdad, pauta 1",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Buscar la verdad, pauta 1",
+   "texto": "Take responsibility for the accuracy of their work before releasing it. Verify the provenance and authenticity of the methods, sources and technology used to produce news."
+  },
+  {
+   "id": "spj-buscar-la-verdad-2",
+   "etiqueta": "SPJ, Buscar la verdad, pauta 2",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Buscar la verdad, pauta 2",
+   "texto": "Remember that speed, technology or medium do not excuse inaccuracy or unfairness. Journalists are ethically responsible for their work, regardless of the tools and technologies used."
+  },
+  {
+   "id": "spj-buscar-la-verdad-3",
+   "etiqueta": "SPJ, Buscar la verdad, pauta 3",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Buscar la verdad, pauta 3",
+   "texto": "Gather, update and correct information throughout the life of a news story."
+  },
+  {
+   "id": "spj-buscar-la-verdad-4",
+   "etiqueta": "SPJ, Buscar la verdad, pauta 4",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Buscar la verdad, pauta 4",
+   "texto": "Use original sources whenever possible. Provide access to source material when it is relevant and appropriate."
+  },
+  {
+   "id": "spj-buscar-la-verdad-5",
+   "etiqueta": "SPJ, Buscar la verdad, pauta 5",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Buscar la verdad, pauta 5",
+   "texto": "Reserve anonymity or confidentiality as a last resort for sources with information of substantial public interest who may face danger, retribution or other harm. Consider motives before agreeing not to identify a source. Explain decisions to audiences."
+  },
+  {
+   "id": "spj-buscar-la-verdad-6",
+   "etiqueta": "SPJ, Buscar la verdad, pauta 6",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Buscar la verdad, pauta 6",
+   "texto": "Avoid undercover or other surreptitious methods of gathering information unless open methods will not yield information vital to the public."
+  },
+  {
+   "id": "spj-buscar-la-verdad-7",
+   "etiqueta": "SPJ, Buscar la verdad, pauta 7",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Buscar la verdad, pauta 7",
+   "texto": "Without exception, diligently provide fair opportunity for subjects of news coverage to respond to criticism or allegations of wrongdoing."
+  },
+  {
+   "id": "spj-buscar-la-verdad-8",
+   "etiqueta": "SPJ, Buscar la verdad, pauta 8",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Buscar la verdad, pauta 8",
+   "texto": "Recognize a special obligation to serve as watchdogs over public affairs and government. Seek to ensure that the public’s business is conducted in the open, and that public records are open to all."
+  },
+  {
+   "id": "spj-buscar-la-verdad-9",
+   "etiqueta": "SPJ, Buscar la verdad, pauta 9",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Buscar la verdad, pauta 9",
+   "texto": "Be vigilant and courageous about holding those with power accountable. Counter the unfair marginalization of those with less power."
+  },
+  {
+   "id": "spj-buscar-la-verdad-10",
+   "etiqueta": "SPJ, Buscar la verdad, pauta 10",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Buscar la verdad, pauta 10",
+   "texto": "Boldly tell the story of the diversity and magnitude of the human experience. Seek relevant sources whose voices are seldom amplified."
+  },
+  {
+   "id": "spj-buscar-la-verdad-11",
+   "etiqueta": "SPJ, Buscar la verdad, pauta 11",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Buscar la verdad, pauta 11",
+   "texto": "Avoid stereotyping. Journalists should examine how their values and experiences may undermine reporting."
+  },
+  {
+   "id": "spj-buscar-la-verdad-12",
+   "etiqueta": "SPJ, Buscar la verdad, pauta 12",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Buscar la verdad, pauta 12",
+   "texto": "Support the open and civil exchange of views, taking care to consider ideas they find objectionable. Recognize concerns about spreading hateful content."
+  },
+  {
+   "id": "spj-buscar-la-verdad-13",
+   "etiqueta": "SPJ, Buscar la verdad, pauta 13",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Buscar la verdad, pauta 13",
+   "texto": "Identify misinformation and disinformation. Challenge provable falsehoods, while avoiding uncritically repeating them. Avoid false equivalence."
+  },
+  {
+   "id": "spj-buscar-la-verdad-14",
+   "etiqueta": "SPJ, Buscar la verdad, pauta 14",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Buscar la verdad, pauta 14",
+   "texto": "Label opinion journalism and news analysis. Use facts and good-faith arguments to explain issues and ideas."
+  },
+  {
+   "id": "spj-buscar-la-verdad-15",
+   "etiqueta": "SPJ, Buscar la verdad, pauta 15",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Buscar la verdad, pauta 15",
+   "texto": "Never publish fabricated content that could be confused with reality. Clearly label illustrations and re-enactments."
+  },
+  {
+   "id": "spj-buscar-la-verdad-16",
+   "etiqueta": "SPJ, Buscar la verdad, pauta 16",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Buscar la verdad, pauta 16",
+   "texto": "Never plagiarize. Always attribute."
+  },
+  {
+   "id": "spj-minimizar-el-daño-0",
+   "etiqueta": "SPJ, Minimizar el daño",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Minimizar el daño",
+   "texto": "Ethical journalism recognizes that harm is sometimes inevitable but avoids inflicting unnecessary harm. Ethical journalists treat sources, subjects, colleagues and members of the public with respect. Journalists should:"
+  },
+  {
+   "id": "spj-minimizar-el-daño-1",
+   "etiqueta": "SPJ, Minimizar el daño, pauta 1",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Minimizar el daño, pauta 1",
+   "texto": "Balance the public’s need for information against potential harm. Pursuit of the news does not justify arrogance or undue intrusiveness."
+  },
+  {
+   "id": "spj-minimizar-el-daño-2",
+   "etiqueta": "SPJ, Minimizar el daño, pauta 2",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Minimizar el daño, pauta 2",
+   "texto": "Show compassion for people who may be affected by news coverage."
+  },
+  {
+   "id": "spj-minimizar-el-daño-3",
+   "etiqueta": "SPJ, Minimizar el daño, pauta 3",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Minimizar el daño, pauta 3",
+   "texto": "Use heightened sensitivity when dealing with crime victims (especially victims of sex crimes), juveniles, and sources or subjects who are inexperienced or unable to give consent. Consider cultural differences in approach and treatment."
+  },
+  {
+   "id": "spj-minimizar-el-daño-4",
+   "etiqueta": "SPJ, Minimizar el daño, pauta 4",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Minimizar el daño, pauta 4",
+   "texto": "Respect the presumption of innocence while a criminal case is being resolved. Cautiously consider whether to identify suspects before they face charges. Balance the public’s right to know against the interests of individuals included in crime coverage and a defendant’s right to a fair trial."
+  },
+  {
+   "id": "spj-minimizar-el-daño-5",
+   "etiqueta": "SPJ, Minimizar el daño, pauta 5",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Minimizar el daño, pauta 5",
+   "texto": "Recognize that legal access to information differs from the ethical justification for reporting it."
+  },
+  {
+   "id": "spj-minimizar-el-daño-6",
+   "etiqueta": "SPJ, Minimizar el daño, pauta 6",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Minimizar el daño, pauta 6",
+   "texto": "Weigh the consequences of reporting or amplifying personal information. Private people have a greater right to control information about themselves than public figures and others who seek power, influence or attention."
+  },
+  {
+   "id": "spj-minimizar-el-daño-7",
+   "etiqueta": "SPJ, Minimizar el daño, pauta 7",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Minimizar el daño, pauta 7",
+   "texto": "Avoid pandering to lurid curiosity, even if others do."
+  },
+  {
+   "id": "spj-minimizar-el-daño-8",
+   "etiqueta": "SPJ, Minimizar el daño, pauta 8",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Minimizar el daño, pauta 8",
+   "texto": "Consider the long-term implications of the extended reach and permanence of publication."
+  },
+  {
+   "id": "spj-actuar-con-independencia-0",
+   "etiqueta": "SPJ, Actuar con independencia",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Actuar con independencia",
+   "texto": "Ethical journalism requires freedom of conscience and action to meet its foremost obligation of serving the public good. Journalists should:"
+  },
+  {
+   "id": "spj-actuar-con-independencia-1",
+   "etiqueta": "SPJ, Actuar con independencia, pauta 1",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Actuar con independencia, pauta 1",
+   "texto": "Avoid conflicts of interest, real or perceived. Disclose, explain and seek to lessen the effect of unavoidable conflicts."
+  },
+  {
+   "id": "spj-actuar-con-independencia-2",
+   "etiqueta": "SPJ, Actuar con independencia, pauta 2",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Actuar con independencia, pauta 2",
+   "texto": "Refuse presents, favors, fees, free travel or special treatment aimed at unduly influencing coverage. Avoid political and other outside activities that may compromise integrity or impartiality, or may damage credibility."
+  },
+  {
+   "id": "spj-actuar-con-independencia-3",
+   "etiqueta": "SPJ, Actuar con independencia, pauta 3",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Actuar con independencia, pauta 3",
+   "texto": "Be wary of sources offering information for favors or money. Do not pay sources in exchange for interviews or information."
+  },
+  {
+   "id": "spj-actuar-con-independencia-4",
+   "etiqueta": "SPJ, Actuar con independencia, pauta 4",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Actuar con independencia, pauta 4",
+   "texto": "Deny favored treatment to advertisers, sources donors or other special interests. Resist internal and external pressure to influence reporting, including self-censorship."
+  },
+  {
+   "id": "spj-actuar-con-independencia-5",
+   "etiqueta": "SPJ, Actuar con independencia, pauta 5",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Actuar con independencia, pauta 5",
+   "texto": "Distinguish news from advertising and shun hybrids that blur the lines between the two. Prominently label sponsored content and partnerships."
+  },
+  {
+   "id": "spj-rendir-cuentas-con-transparencia-0",
+   "etiqueta": "SPJ, Rendir cuentas con transparencia",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Rendir cuentas con transparencia",
+   "texto": "Ethical journalism means taking responsibility for one’s work, explaining decisions to the public and advocating for journalism’s highest standards. Journalists should:"
+  },
+  {
+   "id": "spj-rendir-cuentas-con-transparencia-1",
+   "etiqueta": "SPJ, Rendir cuentas con transparencia, pauta 1",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Rendir cuentas con transparencia, pauta 1",
+   "texto": "Explain ethical choices and processes to audiences. Listen respectfully while encouraging a civil dialogue with the public, and respond quickly to legitimate questions, concerns and criticism."
+  },
+  {
+   "id": "spj-rendir-cuentas-con-transparencia-2",
+   "etiqueta": "SPJ, Rendir cuentas con transparencia, pauta 2",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Rendir cuentas con transparencia, pauta 2",
+   "texto": "Clearly identify the sources and technology that shape the creation of news. The public is entitled to as much detail as possible to judge the reliability and motives of sources."
+  },
+  {
+   "id": "spj-rendir-cuentas-con-transparencia-3",
+   "etiqueta": "SPJ, Rendir cuentas con transparencia, pauta 3",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Rendir cuentas con transparencia, pauta 3",
+   "texto": "Acknowledge mistakes. Correct them promptly and prominently. Explain corrections and clarifications carefully and clearly."
+  },
+  {
+   "id": "spj-rendir-cuentas-con-transparencia-4",
+   "etiqueta": "SPJ, Rendir cuentas con transparencia, pauta 4",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Rendir cuentas con transparencia, pauta 4",
+   "texto": "Expose unethical conduct in journalism, including within their organizations."
+  },
+  {
+   "id": "spj-rendir-cuentas-con-transparencia-5",
+   "etiqueta": "SPJ, Rendir cuentas con transparencia, pauta 5",
+   "documento": "Código de Ética de la SPJ (2026)",
+   "apartado": "Rendir cuentas con transparencia, pauta 5",
+   "texto": "Abide by the same high standards they expect of others."
+  }
+ ]
+}

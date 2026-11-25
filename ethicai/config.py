@@ -1,0 +1,53 @@
+"""Configuración central de EthicAI.
+
+Los valores se pueden sobrescribir con variables de entorno o con
+st.secrets en Streamlit Cloud (ver .streamlit/secrets.toml.example).
+"""
+
+import os
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+CARPETA_FUENTES = RAIZ / "data" / "fuentes"
+CARPETA_INDICE = RAIZ / "data" / "indice"
+
+
+def _leer(nombre: str, por_defecto: str) -> str:
+    """Lee un parámetro desde st.secrets o variables de entorno."""
+    try:
+        import streamlit as st
+
+        if nombre in st.secrets:
+            return str(st.secrets[nombre])
+    except Exception:
+        pass
+    return os.environ.get(nombre, por_defecto)
+
+
+def api_key() -> str:
+    return _leer("GEMINI_API_KEY", "")
+
+
+# Modelos de Google AI Studio (capa gratuita). Si Google retira un modelo,
+# basta con cambiar el nombre aquí o en los secrets.
+MODELO_CHAT = _leer("ETHICAI_MODELO_CHAT", "gemini-3.5-flash")
+MODELO_EMBEDDINGS = _leer("ETHICAI_MODELO_EMBEDDINGS", "gemini-embedding-001")
+
+# La clasificación de cada mensaje es una tarea sencilla: se hace con un
+# modelo ligero para no gastar la cuota diaria del modelo principal (en la
+# capa gratuita cada modelo tiene su propio límite de solicitudes por día).
+MODELO_CLASIFICADOR = _leer("ETHICAI_MODELO_CLASIFICADOR", "gemini-3.5-flash-lite")
+
+# Si un modelo agota su cuota diaria, se prueba con estos, en orden.
+MODELOS_RESPALDO = [m.strip() for m in _leer(
+    "ETHICAI_MODELOS_RESPALDO", "gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",") if m.strip()]
+
+# Recuperación
+TOP_K = int(_leer("ETHICAI_TOP_K", "4"))
+# Similitud de coseno mínima del mejor fragmento para considerar que hay
+# respaldo documental. Se calibra con las consultas de prueba.
+UMBRAL_SIMILITUD = float(_leer("ETHICAI_UMBRAL", "0.60"))
+
+# Generación
+TEMPERATURA = float(_leer("ETHICAI_TEMPERATURA", "0.3"))
+TURNOS_HISTORIAL = 10  # mensajes previos que se envían como contexto

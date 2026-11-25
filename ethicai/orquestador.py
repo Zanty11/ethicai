@@ -1,0 +1,206 @@
+"""Orquestación del diálogo: implementa el flujo conversacional de EthicAI.
+
+Flujo por mensaje:
+  1. Clasificación (salida JSON): charla, seguimiento, caso, consulta o
+     fuera de alcance.
+  2. Fuera de alcance -> explica el alcance y da ejemplos.
+  3. Charla (saludos, agradecimientos, preguntas sobre EthicAI) -> respuesta
+     conversacional breve, sin búsqueda ni citas.
+  4. Caso nuevo demasiado vago -> pide aclaración (una sola vez por caso).
+  5. Recuperación de fragmentos en la base de conocimiento.
+  6. Caso nuevo -> análisis en cuatro partes con citas verificadas (o, sin
+     respaldo documental, principios generales sin citar).
+  7. Seguimiento o consulta -> respuesta conversacional que mantiene el hilo
+     del caso actual y cita solo si hay fragmentos con respaldo.
+  8. Opcional: profundizar desde otra perspectiva ética.
+
+Las respuestas se pueden recibir por partes (streaming) pasando una función
+`al_escribir(texto_acumulado)` a procesar() o profundizar().
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Callable
+
+from ethicai import config, prompts
+from ethicai.citas import verificar
+from ethicai.i18n import t
+from ethicai.indice import Indice, Resultado
+
+Escritor = Callable[[str], None] | None
+
+
+@dataclass
+class Respuesta:
+    # fuera_alcance | charla | aclaracion | sin_respaldo | analisis | conversacion
+    tipo: str
+    texto: str
+    fragmentos: list[Resultado] = field(default_factory=list)
+    citas_eliminadas: list[str] = field(default_factory=list)
+    consulta_busqueda: str = ""
+    caso: str = ""                 # caso completo analizado (para profundizar)
+
+
+def formatear_historial(historial: list[dict], n: int = config.TURNOS_HISTORIAL) -> str:
+    lineas = []
+    for m in historial[-n:]:
+        rol = "Usuario" if m["role"] == "user" else "EthicAI"
+        lineas.append(f"{rol}: {m['content'][:1200]}")
+    return "\n".join(lineas)
+
+
+def formatear_contexto(resultados: list[Resultado]) -> str:
+    bloques = []
+    for r in resultados:
+        f = r.fragmento
+        bloques.append(f"[{f.etiqueta}] ({f.documento})\n{f.texto}")
+    return "\n\n".join(bloques)
+
+
+class Asistente:
+    def __init__(self, cliente, indice: Indice,
+                 top_k: int | None = None, umbral: float | None = None):
+        self.cliente = cliente
+        self.indice = indice
+        self.top_k = config.TOP_K if top_k is None else top_k
+        self.umbral = config.UMBRAL_SIMILITUD if umbral is None else umbral
+
+    # -- Generación (con streaming opcional) ------------------------------
+    def _generar(self, sistema: str, mensaje: str, al_escribir: Escritor = None) -> str:
+        if al_escribir is None or not hasattr(self.cliente, "generar_stream"):
+            texto = self.cliente.generar(sistema, mensaje)
+            if al_escribir:
+                al_escribir(texto)
+            return texto
+        texto = ""
+        for parte in self.cliente.generar_stream(sistema, mensaje):
+            texto += parte
+            al_escribir(texto)
+        return texto.strip()
+
+    # -- Paso 1: clasificación --------------------------------------------
+    def clasificar(self, consulta: str, historial: list[dict], idioma: str = "es") -> dict:
+        r = self.cliente.generar_json(
+            prompts.sistema_clasificador(idioma),
+            prompts.mensaje_clasificador(consulta, formatear_historial(historial)),
+            prompts.ESQUEMA_CLASIFICADOR,
+        )
+        en_alcance = bool(r.get("en_alcance", True))
+        tipo = r.get("tipo")
+        if tipo not in prompts.TIPOS_CONSULTA:  # respuesta antigua o incompleta
+            tipo = "caso" if en_alcance else "fuera_alcance"
+        if tipo == "fuera_alcance":
+            en_alcance = False
+        return {
+            "tipo": tipo,
+            "en_alcance": en_alcance,
+            "contexto_suficiente": bool(r.get("contexto_suficiente", True)),
+            "preguntas_aclaracion": list(r.get("preguntas_aclaracion") or [])[:3],
+            "consulta_busqueda": (r.get("consulta_busqueda") or consulta).strip(),
+        }
+
+    # -- Recuperación -----------------------------------------------------
+    def recuperar(self, consulta_busqueda: str) -> list[Resultado]:
+        vector = self.cliente.embeddings([consulta_busqueda], "RETRIEVAL_QUERY")[0]
+        return self.indice.buscar(vector, self.top_k)
+
+    def hay_respaldo(self, resultados: list[Resultado]) -> bool:
+        return bool(resultados) and resultados[0].similitud >= self.umbral
+
+    # -- Análisis completo ------------------------------------------------
+    def analizar(self, caso: str, resultados: list[Resultado], historial: list[dict],
+                 perspectiva: str = "", idioma: str = "es",
+                 al_escribir: Escritor = None) -> tuple[str, list[str]]:
+        texto = self._generar(
+            prompts.sistema_tutor(idioma),
+            prompts.mensaje_tutor(caso, formatear_contexto(resultados),
+                                  formatear_historial(historial), perspectiva),
+            al_escribir,
+        )
+        etiquetas = [r.fragmento.etiqueta for r in resultados]
+        return verificar(texto, etiquetas)
+
+    # -- Respuesta conversacional -----------------------------------------
+    def conversar(self, consulta: str, resultados: list[Resultado], historial: list[dict],
+                  caso_actual: str = "", idioma: str = "es",
+                  al_escribir: Escritor = None) -> tuple[str, list[str]]:
+        texto = self._generar(
+            prompts.sistema_conversacion(idioma),
+            prompts.mensaje_conversacion(consulta, formatear_contexto(resultados),
+                                         formatear_historial(historial), caso_actual),
+            al_escribir,
+        )
+        etiquetas = [r.fragmento.etiqueta for r in resultados]
+        return verificar(texto, etiquetas)
+
+    # -- Flujo completo ----------------------------------------------------
+    def procesar(self, consulta: str, historial: list[dict],
+                 caso_pendiente: str | None = None, idioma: str = "es",
+                 caso_actual: str | None = None, al_escribir: Escritor = None) -> Respuesta:
+        """Procesa un mensaje del usuario.
+
+        caso_pendiente: caso al que el usuario responde si en el turno
+            anterior se le pidió una aclaración.
+        caso_actual: último caso analizado, para entender seguimientos.
+        idioma: es | en | pt, idioma de la respuesta.
+        al_escribir: función que recibe el texto acumulado mientras se genera.
+        """
+        caso = (f"{caso_pendiente}\n{t('aclaracion_usuario', idioma)}: {consulta}"
+                if caso_pendiente else consulta)
+
+        clasif = self.clasificar(caso, historial, idioma)
+        tipo = clasif["tipo"]
+        if caso_pendiente and tipo != "fuera_alcance":
+            tipo = "caso"  # el usuario está completando el caso que se le pidió
+
+        if tipo == "fuera_alcance":
+            return Respuesta("fuera_alcance", t("fuera_alcance", idioma))
+
+        if tipo == "charla":
+            texto, eliminadas = self.conversar(consulta, [], historial, caso_actual or "",
+                                               idioma, al_escribir)
+            return Respuesta("charla", texto, citas_eliminadas=eliminadas)
+
+        # Solo se pide aclaración una vez por caso, para no entrar en bucle
+        if tipo == "caso" and not clasif["contexto_suficiente"] and caso_pendiente is None:
+            preguntas = clasif["preguntas_aclaracion"] or t("aclaracion_defecto", idioma)
+            texto = (t("aclaracion_intro", idioma) + "\n\n"
+                     + "\n".join(f"- {p}" for p in preguntas))
+            return Respuesta("aclaracion", texto, caso=caso)
+
+        resultados = self.recuperar(clasif["consulta_busqueda"])
+        respaldo = self.hay_respaldo(resultados)
+
+        if tipo == "caso":
+            if not respaldo:
+                texto = self._generar(prompts.sistema_sin_respaldo(idioma),
+                                      f"<consulta>\n{caso}\n</consulta>", al_escribir)
+                # Por seguridad, se eliminan citas aunque el modelo las agregue
+                texto, eliminadas = verificar(texto, [])
+                return Respuesta("sin_respaldo", texto, resultados, eliminadas,
+                                 clasif["consulta_busqueda"], caso)
+            texto, eliminadas = self.analizar(caso, resultados, historial, idioma=idioma,
+                                              al_escribir=al_escribir)
+            return Respuesta("analisis", texto, resultados, eliminadas,
+                             clasif["consulta_busqueda"], caso)
+
+        # Seguimiento o consulta conceptual: respuesta libre que mantiene el hilo
+        usados = resultados if respaldo else []
+        texto, eliminadas = self.conversar(consulta, usados, historial, caso_actual or "",
+                                           idioma, al_escribir)
+        return Respuesta("conversacion", texto, usados, eliminadas,
+                         clasif["consulta_busqueda"], caso_actual or "")
+
+    def profundizar(self, clave_perspectiva: str, anterior: Respuesta,
+                    historial: list[dict], idioma: str = "es",
+                    al_escribir: Escritor = None) -> Respuesta:
+        """Repite el análisis del último caso desde otra corriente ética."""
+        nombre, instruccion = prompts.perspectivas(idioma)[clave_perspectiva]
+        encabezado = f"#### {nombre}\n\n"
+        escribir = (lambda txt: al_escribir(encabezado + txt)) if al_escribir else None
+        texto, eliminadas = self.analizar(anterior.caso, anterior.fragmentos,
+                                          historial, perspectiva=instruccion, idioma=idioma,
+                                          al_escribir=escribir)
+        return Respuesta("analisis", encabezado + texto, anterior.fragmentos,
+                         eliminadas, anterior.consulta_busqueda, anterior.caso)

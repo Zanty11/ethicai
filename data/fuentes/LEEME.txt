@@ -1,0 +1,15 @@
+Copia aquí los tres PDF de la base de conocimiento. El nombre del archivo
+debe contener la palabra clave indicada para que se fragmenten bien:
+
+  - Carta Mundial de Ética para Periodistas (FIP) -> nombre con "FIP"     (ej. Carta-FIP-2019.pdf)
+  - Código de Ética de la SPJ (2026)              -> nombre con "SPJ"     (ya incluido)
+  - Recomendación de la UNESCO sobre ética de IA  -> nombre con "UNESCO"  (ej. UNESCO-Recomendacion-IA.pdf)
+
+Descargas oficiales:
+  FIP:    https://www.ifj.org/es/quien/reglas-y-politica/carta-mundial-de-etica-para-periodistas
+  SPJ:    https://www.spj.org/wp-content/uploads/2026/10/2026-10-04-Approved-SPJ-Code-of-Ethics.pdf
+  UNESCO: https://unesdoc.unesco.org/ark:/48223/pf0000381137_spa
+
+Después de agregar o cambiar un PDF, el índice se reconstruye solo la
+próxima vez que se abre la app. Para revisar cómo quedaron los fragmentos:
+  python -m ethicai.ingesta

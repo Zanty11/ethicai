@@ -14,7 +14,7 @@ from datetime import datetime
 
 import streamlit as st
 
-from ethicai import config, historial, prompts
+from ethicai import citas, config, historial, prompts
 from ethicai.i18n import IDIOMAS, nombre_documento, normalizar, t
 from ethicai.indice import Indice
 from ethicai.llm import ClienteGemini, CuotaAgotada, ErrorModelo
@@ -26,6 +26,7 @@ AVATAR = {"assistant": ":material/balance:", "user": ":material/person:"}
 # Íconos de las cuatro opciones (Material Symbols, se ven igual en todos los sistemas)
 ICONOS = {"ia_medios": "smart_toy", "periodismo": "newspaper",
           "caso_propio": "edit_note", "codigos": "menu_book"}
+ICONOS_PERSPECTIVA = {"deontologia": "gavel", "utilitarismo": "groups", "virtud": "psychology"}
 
 
 # ---------------------------------------------------------------------------
@@ -146,6 +147,28 @@ body:has([data-testid="stExpandSidebarButton"]) .st-key-barra {padding-left: 2.8
 .st-key-sugerencias {justify-content: center; gap: .5rem;}
 .st-key-sugerencias .stButton > button {
     border-radius: 999px; font-size: .85rem; padding: .35rem .9rem; min-height: 0;
+}
+
+/* Fuentes, acciones y perspectivas */
+[class*="st-key-fuentes_"] [data-testid="stPopover"] button {
+    border-radius: 999px; font-size: .8rem; padding: .2rem .7rem; min-height: 0;
+}
+[class*="st-key-fuentes_"] [data-testid="stPopover"] button[kind="tertiary"] {
+    border: 1px dashed rgba(128,128,128,.35);
+}
+[class*="st-key-fuentes_"] .eth-seccion, [data-testid="stChatMessage"] .eth-seccion {margin-top: .6rem;}
+[class*="st-key-acciones_"] {margin-top: .1rem;}
+[class*="st-key-valoracion_"] button {opacity: .55;}
+[class*="st-key-valoracion_"] button:hover {opacity: 1;}
+[class*="st-key-valoracion_"] button[aria-checked="true"] {opacity: 1;}
+[class*="st-key-valoracion_"] button[aria-checked="true"] * {color: #3B5BDB !important;}
+[data-testid="stPopoverBody"] blockquote {
+    font-size: .88rem; line-height: 1.55; margin: .4rem 0 0;
+    border-left: 3px solid #3B5BDB; padding-left: .8rem; opacity: .9;
+}
+[data-testid="stPopoverBody"] blockquote p {color: inherit;}
+.st-key-perspectivas .stButton > button {
+    border-radius: 999px; font-size: .88rem; padding: .35rem .95rem; min-height: 0;
 }
 
 @media (max-width: 640px) {
@@ -341,6 +364,17 @@ hr {border-color: var(--eth-border) !important;}
     background: var(--eth-surface) !important; border: 1px solid var(--eth-border) !important;
 }
 [data-testid="stPopoverBody"] label, [data-testid="stPopoverBody"] label * {color: var(--eth-muted) !important;}
+[data-testid="stMarkdownContainer"] span[class*="Badge"], [data-testid="stChatMessage"] .stMarkdownBadge {
+    background: rgba(129,140,248,.18) !important; color: var(--eth-accent) !important;
+}
+[class*="st-key-fuentes_"] [data-testid="stPopover"] button[kind="tertiary"] {
+    background: transparent !important; border: 1px dashed var(--eth-border) !important;
+}
+[data-testid="stPopoverBody"] blockquote {border-left-color: var(--eth-accent) !important;}
+[class*="st-key-valoracion_"] button, [class*="st-key-valoracion_"] button[aria-checked="true"] {
+    background: transparent !important; border-color: transparent !important;
+}
+[class*="st-key-valoracion_"] button[aria-checked="true"] * {color: var(--eth-accent) !important;}
 [data-testid="stChatInput"] {box-shadow: 0 6px 24px rgba(0, 0, 0, .35) !important;}
 [data-testid="stChatMessage"] code {background: rgba(148,163,184,.15); color: var(--eth-accent);}
 
@@ -632,23 +666,102 @@ with st.sidebar:
 # Historial
 # ---------------------------------------------------------------------------
 
-def mostrar_fuentes(fragmentos) -> None:
-    with st.expander(t("fragmentos_consultados", L), icon=":material/menu_book:"):
-        for r in fragmentos:
+# Respuestas generadas por el modelo que llevan acciones (copiar, valorar)
+TIPOS_CON_ACCIONES = {"analisis", "conversacion", "sin_respaldo"}
+
+
+def resaltar_citas(texto: str) -> str:
+    """Convierte las citas [SPJ, ...] en insignias de Markdown de Streamlit.
+
+    No usa HTML: el texto viene del modelo y así no puede inyectar nada."""
+    def reemplazar(m):
+        partes = [p.strip() for p in m.group(1).split(";")]
+        if not all(citas.parece_cita(p) for p in partes):
+            return m.group(0)  # corchetes que no son citas se dejan igual
+        return " ".join(f":blue-badge[{p}]" for p in partes)
+    return citas.PATRON_CITA.sub(reemplazar, texto)
+
+
+def mostrar_fuentes(fragmentos, texto: str, i: int) -> None:
+    """Fuentes como etiquetas que se abren para leer el texto original.
+    Primero las citadas en la respuesta."""
+    usadas = {c.lower() for c in citas.citas_usadas(texto)}
+    ordenados = sorted(fragmentos, key=lambda r: r.fragmento.etiqueta.lower() not in usadas)
+    st.markdown(f'<div class="eth-seccion">{t("fuentes", L)}</div>', unsafe_allow_html=True)
+    with st.container(key=f"fuentes_{i}", horizontal=True, gap="small"):
+        for r in ordenados:
             f = r.fragmento
-            st.markdown(f"**[{f.etiqueta}]** · {t('similitud', L)} {r.similitud:.2f}")
-            st.caption(f.texto)
+            citada = f.etiqueta.lower() in usadas
+            with st.popover(f.etiqueta, icon=":material/format_quote:" if citada else ":material/menu_book:",
+                            type="secondary" if citada else "tertiary", width="content"):
+                st.markdown(f"**{f.documento}**  \n{f.apartado}")
+                st.caption(f"{t('citada' if citada else 'consultada', L)} · "
+                           f"{t('similitud', L)} {r.similitud:.2f}")
+                st.markdown(f"> {f.texto}")
 
 
-for m in st.session_state.mensajes:
+# Botón de copiar: componente mínimo con el portapapeles del navegador
+copiar = st.components.v2.component(
+    "ethicai_copiar",
+    html='<button type="button"><span class="ic">content_copy</span></button>',
+    css="""
+button {all: unset; cursor: pointer; display: grid; place-items: center;
+        width: 30px; height: 30px; border-radius: 8px; opacity: .55;}
+button:hover {opacity: 1; background: rgba(128,128,128,.14);}
+.ic {font-family: 'Material Symbols Rounded'; font-size: 18px; line-height: 1;}
+""",
+    js="""
+export default function(component) {
+    const { data, parentElement } = component;
+    const btn = parentElement.querySelector("button");
+    const icono = btn.querySelector(".ic");
+    btn.style.color = data.color;
+    btn.title = data.etiqueta;
+    btn.onclick = async () => {
+        try {
+            await navigator.clipboard.writeText(data.texto);
+        } catch (e) {
+            const area = document.createElement("textarea");
+            area.value = data.texto; document.body.appendChild(area);
+            area.select(); document.execCommand("copy"); area.remove();
+        }
+        icono.textContent = "check"; btn.title = data.copiado;
+        setTimeout(() => { icono.textContent = "content_copy"; btn.title = data.etiqueta; }, 1500);
+    };
+}
+""",
+)
+
+
+def guardar_valoracion(i: int, clave: str) -> None:
+    # Se guarda en el mensaje, así queda también en el historial del navegador
+    st.session_state.mensajes[i]["valoracion"] = st.session_state.get(clave)
+
+
+def mostrar_acciones(i: int, m: dict) -> None:
+    base = f"{st.session_state.conv_id}_{i}"
+    with st.container(key=f"acciones_{base}", horizontal=True, gap="small",
+                      vertical_alignment="center"):
+        copiar(key=f"copiar_{base}", width="content", data={
+            "texto": m["content"], "etiqueta": t("copiar", L), "copiado": t("copiado", L),
+            "color": "#E2E8F0" if OSCURO else "#334155"})
+        clave = f"valoracion_{base}"
+        st.feedback("thumbs", key=clave, default=m.get("valoracion"),
+                    on_change=guardar_valoracion, args=(i, clave))
+
+
+for i, m in enumerate(st.session_state.mensajes):
     if m.get("i18n") == ["saludo"]:
         continue  # la pantalla de bienvenida hace de saludo
     with st.chat_message(m["role"], avatar=AVATAR[m["role"]]):
-        st.markdown(texto_mensaje(m))
+        texto = texto_mensaje(m)
+        st.markdown(resaltar_citas(texto) if m["role"] == "assistant" else texto)
         if m.get("citas_eliminadas"):
             st.warning(t("citas_eliminadas", L, c=", ".join(m["citas_eliminadas"])))
         if m.get("fragmentos"):
-            mostrar_fuentes(m["fragmentos"])
+            mostrar_fuentes(m["fragmentos"], texto, i)
+        if m["role"] == "assistant" and m.get("tipo") in TIPOS_CON_ACCIONES:
+            mostrar_acciones(i, m)
 
 
 # ---------------------------------------------------------------------------
@@ -703,12 +816,14 @@ if not ocupado:
         st.info(t("terminada", L))
     else:
         if st.session_state.ultima is not None:
-            st.caption(t("profundizar", L))
-            cols = st.columns(3)
-            for i, (clave, (nombre, _)) in enumerate(prompts.perspectivas(L).items()):
-                if cols[i].button(nombre, key=f"pe_{clave}", use_container_width=True):
-                    st.session_state.perspectiva = clave
-                    st.rerun()
+            st.markdown(f'<div class="eth-seccion">{t("profundizar", L)}</div>',
+                        unsafe_allow_html=True)
+            with st.container(key="perspectivas", horizontal=True, gap="small"):
+                for clave, (nombre, _) in prompts.perspectivas(L).items():
+                    if st.button(nombre, key=f"pe_{clave}", width="content",
+                                 icon=f":material/{ICONOS_PERSPECTIVA.get(clave, 'psychology')}:"):
+                        st.session_state.perspectiva = clave
+                        st.rerun()
 
         if len(st.session_state.mensajes) > 2 and not st.session_state.menu:
             c1, c2 = st.columns(2)

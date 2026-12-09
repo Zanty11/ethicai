@@ -126,7 +126,7 @@ def test_profundizar_usa_perspectiva(indice):
     asistente = Asistente(cliente, indice, umbral=0.0)
     r = asistente.procesar("imagen generada por IA en una noticia", [])
     r2 = asistente.profundizar("utilitarismo", r, [])
-    assert r2.texto.startswith("#### 📊 Utilitarismo")
+    assert r2.texto.startswith("#### Utilitarismo")
     assert "UTILITARISMO" in cliente.llamadas[-1][1]
 
 
@@ -218,7 +218,7 @@ def test_profundizar_en_portugues(indice):
     asistente = Asistente(cliente, indice, umbral=0.0)
     r = asistente.procesar("imagem gerada por IA em uma notícia", [], idioma="pt")
     r2 = asistente.profundizar("virtud", r, [], idioma="pt")
-    assert r2.texto.startswith("#### 🌱 Ética da virtude")
+    assert r2.texto.startswith("#### Ética da virtude")
 
 
 # -- Chat libre --------------------------------------------------------------

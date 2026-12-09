@@ -47,6 +47,11 @@ TEXTOS: dict[str, dict] = {
         "descargar": "Descargar conversación",
         "nombre_archivo": "conversacion-ethicai.md",
         "fragmentos_consultados": "Fragmentos consultados",
+        "fuentes": "Fuentes",
+        "citada": "Citada en la respuesta",
+        "consultada": "Consultada, no citada en la respuesta",
+        "copiar": "Copiar respuesta",
+        "copiado": "Copiado",
         "similitud": "similitud",
         "citas_eliminadas": "Se eliminaron citas que no correspondían a los fragmentos recuperados: {c}",
         "profundizar": "¿Quieres profundizar o contrastar el caso desde otra perspectiva ética?",
@@ -150,9 +155,9 @@ TEXTOS: dict[str, dict] = {
         ],
         "aclaracion_usuario": "Aclaración del usuario",
         "perspectivas": {
-            "deontologia": "⚖️ Deontología",
-            "utilitarismo": "📊 Utilitarismo",
-            "virtud": "🌱 Ética de la virtud",
+            "deontologia": "Deontología",
+            "utilitarismo": "Utilitarismo",
+            "virtud": "Ética de la virtud",
         },
         "despedida": (
             "Gracias por usar EthicAI. Recuerda que los códigos orientan, pero la "
@@ -185,6 +190,11 @@ TEXTOS: dict[str, dict] = {
         "descargar": "Download conversation",
         "nombre_archivo": "ethicai-conversation.md",
         "fragmentos_consultados": "Passages consulted",
+        "fuentes": "Sources",
+        "citada": "Cited in the answer",
+        "consultada": "Consulted, not cited in the answer",
+        "copiar": "Copy answer",
+        "copiado": "Copied",
         "similitud": "similarity",
         "citas_eliminadas": "Citations that did not match the retrieved passages were removed: {c}",
         "profundizar": "Want to go deeper or look at the case from another ethical perspective?",
@@ -287,9 +297,9 @@ TEXTOS: dict[str, dict] = {
         ],
         "aclaracion_usuario": "User clarification",
         "perspectivas": {
-            "deontologia": "⚖️ Deontology",
-            "utilitarismo": "📊 Utilitarianism",
-            "virtud": "🌱 Virtue ethics",
+            "deontologia": "Deontology",
+            "utilitarismo": "Utilitarianism",
+            "virtud": "Virtue ethics",
         },
         "despedida": (
             "Thanks for using EthicAI. Remember: codes offer guidance, but the "
@@ -322,6 +332,11 @@ TEXTOS: dict[str, dict] = {
         "descargar": "Baixar conversa",
         "nombre_archivo": "conversa-ethicai.md",
         "fragmentos_consultados": "Trechos consultados",
+        "fuentes": "Fontes",
+        "citada": "Citada na resposta",
+        "consultada": "Consultada, não citada na resposta",
+        "copiar": "Copiar resposta",
+        "copiado": "Copiado",
         "similitud": "similaridade",
         "citas_eliminadas": "Foram removidas citações que não correspondiam aos trechos recuperados: {c}",
         "profundizar": "Quer aprofundar ou contrastar o caso a partir de outra perspectiva ética?",
@@ -425,9 +440,9 @@ TEXTOS: dict[str, dict] = {
         ],
         "aclaracion_usuario": "Esclarecimento do usuário",
         "perspectivas": {
-            "deontologia": "⚖️ Deontologia",
-            "utilitarismo": "📊 Utilitarismo",
-            "virtud": "🌱 Ética da virtude",
+            "deontologia": "Deontologia",
+            "utilitarismo": "Utilitarismo",
+            "virtud": "Ética da virtude",
         },
         "despedida": (
             "Obrigado por usar o EthicAI. Lembre-se: os códigos orientam, mas a "

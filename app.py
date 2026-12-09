@@ -19,7 +19,8 @@ from urllib.parse import quote
 import streamlit as st
 
 from ethicai import catalogo, citas, config, historial, prompts
-from ethicai.i18n import IDIOMAS, fecha_legible, nombre_documento, normalizar, t
+from ethicai.i18n import (IDIOMAS, detectar_idioma, etiqueta_visible, fecha_legible,
+                          nombre_documento, normalizar, t)
 from ethicai.indice import Indice
 from ethicai.llm import ClienteGemini, CuotaAgotada, ErrorModelo
 from ethicai.orquestador import Asistente
@@ -547,11 +548,16 @@ def estado_inicial() -> None:
     st.session_state.perspectiva = None     # perspectiva elegida
     st.session_state.terminado = False
     st.session_state.conv_id = historial.nuevo_id()  # conversación actual en el historial
+    st.session_state.ver_original = False   # mostrar respuestas sin su traducción
 
 
 def texto_mensaje(m: dict) -> str:
     """Contenido visible de un mensaje en el idioma actual."""
     if "i18n" not in m:
+        # Respuesta del modelo traducida a este idioma (ver traducir_conversacion)
+        traduccion = m.get("traducciones", {}).get(L)
+        if traduccion and not st.session_state.get("ver_original"):
+            return traduccion
         return m["content"]
     clave, *sub = m["i18n"]
     valor = t(clave, L)
@@ -852,7 +858,7 @@ def resaltar_citas(texto: str) -> str:
         partes = [p.strip() for p in m.group(1).split(";")]
         if not all(citas.parece_cita(p) for p in partes):
             return m.group(0)  # corchetes que no son citas se dejan igual
-        return " ".join(f":blue-badge[{p}]" for p in partes)
+        return " ".join(f":blue-badge[{etiqueta_visible(p, L)}]" for p in partes)
     return citas.PATRON_CITA.sub(reemplazar, texto)
 
 
@@ -866,7 +872,8 @@ def mostrar_fuentes(fragmentos, texto: str, i: int) -> None:
         for r in ordenados:
             f = r.fragmento
             citada = f.etiqueta.lower() in usadas
-            with st.popover(f.etiqueta, icon=":material/format_quote:" if citada else ":material/menu_book:",
+            with st.popover(etiqueta_visible(f.etiqueta, L),
+                            icon=":material/format_quote:" if citada else ":material/menu_book:",
                             type="secondary" if citada else "tertiary", width="content"):
                 st.markdown(f"**{nombre_documento(f.documento, L)}**  \n{f.apartado}")
                 ficha = asistente.indice.ficha(f)
@@ -925,11 +932,69 @@ def mostrar_acciones(i: int, m: dict) -> None:
     with st.container(key=f"acciones_{base}", horizontal=True, gap="small",
                       vertical_alignment="center"):
         copiar(key=f"copiar_{base}", width="content", data={
-            "texto": m["content"], "etiqueta": t("copiar", L), "copiado": t("copiado", L),
+            "texto": texto_mensaje(m), "etiqueta": t("copiar", L), "copiado": t("copiado", L),
             "color": "#E2E8F0" if OSCURO else "#334155"})
         clave = f"valoracion_{base}"
         st.feedback("thumbs", key=clave, default=m.get("valoracion"),
                     on_change=guardar_valoracion, args=(i, clave))
+
+
+def idioma_de(m: dict) -> str:
+    """Idioma en que el modelo escribió una respuesta (las antiguas no lo guardaban)."""
+    return m.get("idioma") or detectar_idioma(m["content"])
+
+
+def en_otro_idioma(m: dict) -> bool:
+    return (m["role"] == "assistant" and "i18n" not in m and bool(m.get("content"))
+            and idioma_de(m) != L)
+
+
+def traducir_conversacion() -> None:
+    """Traduce al idioma actual las respuestas del modelo escritas en otro.
+    Las citas deben quedar intactas: si el modelo las altera, no se usa esa
+    traducción. Las traducciones se guardan en el mensaje (y en el historial)."""
+    fallos = 0
+    for m in st.session_state.mensajes:
+        if not en_otro_idioma(m) or L in m.get("traducciones", {}):
+            continue
+        try:
+            traduccion = asistente.cliente.generar(prompts.sistema_traduccion(L), m["content"],
+                                                   0.0, modelo=config.MODELO_CLASIFICADOR)
+        except Exception as e:  # sin cuota o sin conexión: se avisa y se puede reintentar
+            log.warning("no se pudo traducir: %s", e)
+            fallos += 1
+            continue
+        originales = {c.lower() for c in citas.citas_usadas(m["content"])}
+        if not traduccion or not originales <= {c.lower() for c in citas.citas_usadas(traduccion)}:
+            fallos += 1
+            continue
+        m.setdefault("traducciones", {})[L] = traduccion
+    st.session_state.ver_original = False
+    if fallos:
+        st.toast(t("error_traducir", L), icon=":material/translate:")
+
+
+def mostrar_aviso_idioma() -> None:
+    """Debajo del último mensaje: si hay respuestas escritas en otro idioma,
+    ofrece traducirlas (no se hace solo, para no gastar cuota sin pedirlo)."""
+    respuestas = [m for m in st.session_state.mensajes if en_otro_idioma(m)]
+    if not respuestas:
+        return
+    pendientes = [m for m in respuestas if L not in m.get("traducciones", {})]
+    with st.container(key="aviso_idioma", horizontal=True, vertical_alignment="center", gap="small"):
+        if pendientes:
+            st.caption(f":material/translate: {t('otro_idioma', L)}")
+            if st.button(t("traducir", L), key="traducir", type="tertiary"):
+                with st.spinner(t("traduciendo", L)):
+                    traducir_conversacion()
+                st.rerun()
+        else:
+            st.caption(f":material/translate: {t('traducida', L)}")
+            ver = st.session_state.get("ver_original")
+            if st.button(t("ver_traduccion" if ver else "ver_original", L), key="ver_original_btn",
+                         type="tertiary"):
+                st.session_state.ver_original = not ver
+                st.rerun()
 
 
 for i, m in enumerate(st.session_state.mensajes):
@@ -944,6 +1009,8 @@ for i, m in enumerate(st.session_state.mensajes):
             mostrar_fuentes(m["fragmentos"], texto, i)
         if m["role"] == "assistant" and m.get("tipo") in TIPOS_CON_ACCIONES:
             mostrar_acciones(i, m)
+
+mostrar_aviso_idioma()
 
 
 # ---------------------------------------------------------------------------
@@ -1025,7 +1092,7 @@ if not ocupado:
 # ---------------------------------------------------------------------------
 
 def guardar_respuesta(r) -> None:
-    mensaje = {"role": "assistant", "content": r.texto, "tipo": r.tipo}
+    mensaje = {"role": "assistant", "content": r.texto, "tipo": r.tipo, "idioma": L}
     if r.fragmentos and r.tipo in ("analisis", "conversacion"):
         mensaje["fragmentos"] = r.fragmentos
     if r.citas_eliminadas:
@@ -1054,14 +1121,14 @@ def error_modelo(e: Exception) -> None:
     # crea clases nuevas y un isinstance() con las viejas fallaría.
     clases = {c.__name__ for c in type(e).__mro__}
     if CuotaAgotada.__name__ in clases:
-        texto = t("error_cuota", L)
+        clave = "error_cuota"
     elif ErrorModelo.__name__ in clases:
         log.warning("fallo del modelo: %s", e)
-        texto = t("error_modelo", L)
+        clave = "error_modelo"
     else:
         log.exception("error inesperado al responder")
-        texto = t("error_inesperado", L)
-    st.session_state.mensajes.append({"role": "assistant", "content": texto})
+        clave = "error_inesperado"
+    st.session_state.mensajes.append({"role": "assistant", "i18n": [clave]})
 
 
 def responder(texto_usuario: str, generar) -> None:

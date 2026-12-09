@@ -792,3 +792,65 @@ def test_aviso_de_privacidad_menciona_proveedor_externo(monkeypatch, tmp_path, c
     assert not at.exception
     textos = " ".join(m.value for m in at.markdown)
     assert ("ProveedorX" in textos) is con_externo
+
+
+# -- Cambio de idioma en una conversación ya escrita ------------------------------
+
+def test_etiquetas_de_fuentes_en_el_idioma_de_la_interfaz():
+    from ethicai.i18n import etiqueta_visible
+    assert etiqueta_visible("FIP, art. 7", "pt") == "FIJ, art. 7"
+    assert etiqueta_visible("SPJ, Buscar la verdad, pauta 5", "en") == \
+        "SPJ, Seek Truth and Report It, guideline 5"
+    assert etiqueta_visible("UNESCO, Preámbulo, parte 3", "pt") == "UNESCO, Preâmbulo, parte 3"
+    assert etiqueta_visible("UNESCO, párr. 40", "en") == "UNESCO, para. 40"
+    assert etiqueta_visible("SPJ, Minimizar el daño, pauta 3", "es") == "SPJ, Minimizar el daño, pauta 3"
+
+
+def test_detectar_idioma_de_respuestas_antiguas():
+    from ethicai.i18n import detectar_idioma
+    assert detectar_idioma("Proteger el anonimato de una fuente se justifica como último recurso") == "es"
+    assert detectar_idioma("Sim, eu consigo entender você, mas não posso responder isso") == "pt"
+    assert detectar_idioma("The UNESCO asks that AI systems be transparent and explainable") == "en"
+
+
+def test_app_traduce_respuestas_al_cambiar_de_idioma(monkeypatch, tmp_path):
+    if not list(FUENTES.glob("*.pdf")):
+        pytest.skip("no hay PDF en data/fuentes")
+    from streamlit.testing.v1 import AppTest
+    import streamlit as st
+    import ethicai.llm
+    from ethicai import config
+
+    citadas = []
+
+    def responder(sistema, mensaje):
+        if "Eres un traductor" in sistema:
+            return "[PT] " + mensaje  # conserva las citas
+        import re
+        citadas.append(re.findall(r"^\[([^\]]+)\]", mensaje, re.M)[0])  # 1.ª fuente del contexto
+        return f"El código lo trata así [{citadas[-1]}]. ¿Qué harías tú?"
+
+    st.cache_resource.clear()
+    cliente = ClienteSimulado(respuesta=responder)
+    monkeypatch.setattr(ethicai.llm, "ClienteGemini", lambda *a, **k: cliente)
+    monkeypatch.setattr(config, "CARPETA_INDICE", tmp_path / "indice")
+    monkeypatch.setattr(config, "UMBRAL_SIMILITUD", 0.0)
+
+    at = AppTest.from_file(str(RAIZ / "app.py"), default_timeout=30).run()
+    at.chat_input[0].set_value("¿Qué dice la FIP sobre el plagio?").run()
+    assert not at.exception
+    assert not [b for b in at.button if b.key == "traducir"]  # mismo idioma: sin aviso
+
+    # Se cambia la interfaz a portugués: la respuesta sigue en español
+    at.session_state["idioma"] = "pt"
+    at.run()
+    from ethicai.i18n import etiqueta_visible
+    assert etiqueta_visible(citadas[-1], "pt") in at.chat_message[-1].markdown[0].value
+    boton = next(b for b in at.button if b.key == "traducir")
+    assert boton.label == "Traduzir para o português"
+    boton.click().run()
+    assert not at.exception
+    assert at.chat_message[-1].markdown[0].value.startswith("[PT] ")
+    # Se puede volver a ver el original
+    next(b for b in at.button if b.key == "ver_original_btn").click().run()
+    assert not at.chat_message[-1].markdown[0].value.startswith("[PT] ")

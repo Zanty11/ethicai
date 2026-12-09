@@ -36,7 +36,7 @@ class ClienteSimulado:
             c["consulta_busqueda"] = m.group(1) if m else mensaje
         return c
 
-    def generar(self, sistema, mensaje, temperatura=None):
+    def generar(self, sistema, mensaje, temperatura=None, modelo=None):
         self.llamadas.append(("texto", mensaje))
         if self.respuesta:
             return self.respuesta(sistema, mensaje)

@@ -11,6 +11,8 @@ de forma literal.
 
 from __future__ import annotations
 
+import re
+
 IDIOMAS = {
     "es": "Español",
     "en": "English",
@@ -88,6 +90,13 @@ TEXTOS: dict[str, dict] = {
                          "gratuita). Intenta de nuevo en un minuto."),
         "error_cuota": ("⏳ Por hoy se alcanzó el límite de consultas gratuitas del servicio de "
                         "IA. Tu conversación está guardada: vuelve a intentarlo más tarde."),
+        "otro_idioma": "Algunas respuestas de esta conversación están en otro idioma.",
+        "traducir": "Traducir al español",
+        "traduciendo": "Traduciendo la conversación…",
+        "traducida": "Conversación traducida al español.",
+        "ver_original": "Ver original",
+        "ver_traduccion": "Ver traducción",
+        "error_traducir": "No se pudo traducir ahora. Inténtalo de nuevo en unos minutos.",
         "error_inesperado": ("⚠️ Algo salió mal al preparar la respuesta. Tu conversación sigue "
                              "aquí: vuelve a enviar el mensaje o reformúlalo."),
         "historial": "Historial",
@@ -254,6 +263,13 @@ TEXTOS: dict[str, dict] = {
                          "limit). Please try again in a minute."),
         "error_cuota": ("⏳ The free daily limit of the AI service has been reached. Your "
                         "conversation is saved: please try again later."),
+        "otro_idioma": "Some answers in this conversation are in another language.",
+        "traducir": "Translate into English",
+        "traduciendo": "Translating the conversation…",
+        "traducida": "Conversation translated into English.",
+        "ver_original": "Show original",
+        "ver_traduccion": "Show translation",
+        "error_traducir": "Could not translate right now. Please try again in a few minutes.",
         "error_inesperado": ("⚠️ Something went wrong while preparing the answer. Your "
                              "conversation is still here: send the message again or rephrase it."),
         "historial": "History",
@@ -418,6 +434,13 @@ TEXTOS: dict[str, dict] = {
                          "gratuito). Tente novamente em um minuto."),
         "error_cuota": ("⏳ O limite diário gratuito do serviço de IA foi atingido. Sua "
                         "conversa está salva: tente novamente mais tarde."),
+        "otro_idioma": "Algumas respostas desta conversa estão em outro idioma.",
+        "traducir": "Traduzir para o português",
+        "traduciendo": "Traduzindo a conversa…",
+        "traducida": "Conversa traduzida para o português.",
+        "ver_original": "Ver original",
+        "ver_traduccion": "Ver tradução",
+        "error_traducir": "Não foi possível traduzir agora. Tente de novo em alguns minutos.",
         "error_inesperado": ("⚠️ Algo deu errado ao preparar a resposta. Sua conversa continua "
                              "aqui: envie a mensagem de novo ou reformule-a."),
         "historial": "Histórico",
@@ -542,6 +565,51 @@ def nombre_documento(nombre_es: str, idioma: str | None) -> str:
         if nombre == nombre_es:
             return t("documentos", idioma)[clave]
     return nombre_es
+
+
+# -- Etiquetas de las fuentes ---------------------------------------------------
+# Las etiquetas se guardan en español ("SPJ, Buscar la verdad, pauta 5") porque
+# así las cita el modelo y así se verifican. Solo al mostrarlas se traducen.
+_ETIQUETAS = {
+    "en": [("FIP", "IFJ"), ("Preámbulo", "Preamble"), ("pauta", "guideline"),
+           ("párr.", "para."), ("parte", "part"),
+           ("Buscar la verdad", "Seek Truth and Report It"),
+           ("Minimizar el daño", "Minimize Harm"),
+           ("Actuar con independencia", "Act Independently"),
+           ("Rendir cuentas con transparencia", "Be Accountable and Transparent")],
+    "pt": [("FIP", "FIJ"), ("Preámbulo", "Preâmbulo"), ("pauta", "diretriz"),
+           ("párr.", "parág."),
+           ("Buscar la verdad", "Buscar a verdade"),
+           ("Minimizar el daño", "Minimizar danos"),
+           ("Actuar con independencia", "Agir com independência"),
+           ("Rendir cuentas con transparencia", "Prestar contas com transparência")],
+}
+
+
+def etiqueta_visible(etiqueta: str, idioma: str | None) -> str:
+    """Etiqueta de una fuente en el idioma de la interfaz (solo para mostrar)."""
+    for original, traducida in _ETIQUETAS.get(normalizar(idioma), []):
+        etiqueta = re.sub(rf"(?<!\w){re.escape(original)}(?!\w)", traducida, etiqueta)
+    return etiqueta
+
+
+# -- Idioma de un texto -----------------------------------------------------------
+# Para las respuestas guardadas antes de que se registrara su idioma: basta
+# con distinguir español, inglés y portugués por sus palabras más frecuentes.
+_PALABRAS = {
+    "es": {"el", "los", "las", "es", "una", "del", "por", "pero", "con", "como", "está",
+           "puede", "debe", "sobre", "también", "este", "esta", "su", "sus", "y", "muy"},
+    "en": {"the", "and", "is", "of", "to", "that", "it", "for", "with", "this", "are",
+           "be", "can", "should", "your", "you", "on", "not", "or", "an"},
+    "pt": {"não", "uma", "os", "é", "você", "do", "da", "dos", "das", "em", "mas", "com",
+           "isso", "pode", "deve", "sobre", "também", "seu", "sua", "e", "muito", "ao"},
+}
+
+
+def detectar_idioma(texto: str) -> str:
+    palabras = re.findall(r"[a-záéíóúâêôãõçñü]+", texto.lower())
+    puntos = {idioma: sum(p in conjunto for p in palabras) for idioma, conjunto in _PALABRAS.items()}
+    return max(puntos, key=puntos.get) if any(puntos.values()) else IDIOMA_POR_DEFECTO
 
 
 _MESES = {

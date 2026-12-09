@@ -218,10 +218,13 @@ class ClienteGemini:
         return vectores
 
     # -- Generación ---------------------------------------------------------
-    def generar(self, sistema: str, mensaje: str, temperatura: float | None = None) -> str:
+    def generar(self, sistema: str, mensaje: str, temperatura: float | None = None,
+                modelo: str | None = None) -> str:
+        """modelo: el primero que se prueba (por defecto MODELO_CHAT); para tareas
+        sencillas como traducir basta uno ligero."""
         inicio = time.perf_counter()
         try:
-            r = self._con_respaldo(config.MODELO_CHAT, lambda modelo: self.cliente.models.generate_content(
+            r = self._con_respaldo(modelo or config.MODELO_CHAT, lambda modelo: self.cliente.models.generate_content(
                 model=modelo, contents=mensaje, config=self._config(sistema, temperatura)))
         except ErrorModelo as e:
             return self._o_externo(e, lambda ext: ext.generar(sistema, mensaje, temperatura))

@@ -290,3 +290,19 @@ def mensaje_clasificador(consulta: str, historial: str) -> str:
         f"<historial>\n{historial or '(sin mensajes previos)'}\n</historial>\n\n"
         f"<consulta>\n{consulta}\n</consulta>"
     )
+
+
+_SISTEMA_TRADUCCION = """Eres un traductor. Traduce al {idioma} el texto que te dé el usuario: \
+es una respuesta de EthicAI, un asistente sobre ética periodística y de la IA.
+
+Reglas:
+1. Traduce todo el texto, sin resumir, sin añadir nada y sin comentarios tuyos.
+2. Conserva el formato Markdown tal cual: negritas, listas, títulos y saltos de línea.
+3. Las citas entre corchetes, como [SPJ, Buscar la verdad, pauta 5] o [FIP, art. 7], \
+se copian EXACTAMENTE como están, sin traducirlas ni cambiarlas.
+4. Si el texto ya está en {idioma}, devuélvelo igual.
+5. Responde solo con la traducción."""
+
+
+def sistema_traduccion(idioma: str = "es") -> str:
+    return _idioma(_SISTEMA_TRADUCCION, idioma)

@@ -228,6 +228,10 @@ body:has([data-testid="stExpandSidebarButton"]) .st-key-barra {padding-left: 2.8
 .st-key-menu .stButton > button {border-radius: 14px; border-color: rgba(128,128,128,.2);}
 /* Ejemplos */
 .st-key-ejemplos .stButton > button {text-align: left; justify-content: flex-start; padding: .65rem 1rem;}
+/* El ícono no debe ocupar todo el ancho (la regla de arriba ensancha los span) */
+.st-key-ejemplos .stButton span:has(> [data-testid="stIconMaterial"]) {width: auto !important; flex: none;}
+.st-key-ejemplos .stButton [data-testid="stIconMaterial"] {color: #3B5BDB; margin-right: .5rem;}
+.st-key-ejemplos .stButton [data-testid="stMarkdownContainer"] {flex: 1; min-width: 0;}
 
 /* Barra lateral */
 [data-testid="stSidebar"] .eth-doc {
@@ -252,20 +256,20 @@ body:has([data-testid="stExpandSidebarButton"]) .st-key-barra {padding-left: 2.8
 
 /* Historial en la barra lateral */
 .st-key-historial [data-testid="stHorizontalBlock"] {gap: .1rem; margin-bottom: -.6rem;}
-.st-key-historial .stButton > button {
+.st-key-historial .stButton button {
     justify-content: flex-start; text-align: left; min-height: 0;
     padding: .32rem .55rem; font-size: .86rem; font-weight: 400;
     border-radius: 8px; transform: none !important; box-shadow: none !important;
 }
-.st-key-historial .stButton > button[kind="tertiary"] {border-color: transparent;}
-.st-key-historial .stButton > button[kind="tertiary"]:hover {background: rgba(59, 91, 219, .08);}
+.st-key-historial .stButton button[kind="tertiary"] {border-color: transparent;}
+.st-key-historial .stButton button[kind="tertiary"]:hover {background: rgba(59, 91, 219, .08);}
 .st-key-historial [data-testid="stColumn"]:first-child button,
 .st-key-historial [data-testid="stColumn"]:first-child button > div,
 .st-key-historial [data-testid="stColumn"]:first-child button > div > span {
     justify-content: flex-start !important; text-align: left !important;
 }
-.st-key-historial .stButton > button > div,
-.st-key-historial .stButton > button > div > span {width: 100%; overflow: hidden;}
+.st-key-historial .stButton button > div,
+.st-key-historial .stButton button > div > span {width: 100%; overflow: hidden;}
 .st-key-historial .stButton p {
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
 }
@@ -363,6 +367,12 @@ hr {border-color: var(--eth-border) !important;}
 [data-testid="stPopoverBody"] {
     background: var(--eth-surface) !important; border: 1px solid var(--eth-border) !important;
 }
+/* Globos de ayuda (p. ej. la fecha de cada conversación del historial) */
+[data-baseweb="tooltip"], [data-baseweb="tooltip"] > div,
+[data-testid="stTooltipContent"] {
+    background: var(--eth-surface) !important; color: var(--eth-text) !important;
+}
+[data-testid="stTooltipContent"] * {color: var(--eth-text) !important;}
 [data-testid="stPopoverBody"] label, [data-testid="stPopoverBody"] label * {color: var(--eth-muted) !important;}
 [data-testid="stMarkdownContainer"] span[class*="Badge"], [data-testid="stChatMessage"] .stMarkdownBadge {
     background: rgba(129,140,248,.18) !important; color: var(--eth-accent) !important;
@@ -379,10 +389,27 @@ hr {border-color: var(--eth-border) !important;}
 [data-testid="stChatMessage"] code {background: rgba(148,163,184,.15); color: var(--eth-accent);}
 
 /* Botones y controles */
-.st-key-historial .stButton > button[kind="tertiary"] {
+.st-key-historial .stButton button[kind="tertiary"] {
     background: transparent !important; border-color: transparent !important;
 }
-.st-key-historial .stButton > button[kind="tertiary"]:hover {background: rgba(148,163,184,.12) !important;}
+.st-key-historial .stButton button[kind="tertiary"]:hover {background: rgba(148,163,184,.12) !important;}
+/* Conversación abierta: resaltada en índigo, también al tener el foco o al
+   pulsarla (si no, Streamlit la pinta de blanco) */
+.st-key-historial .stButton button[kind="secondary"],
+.st-key-historial .stButton button[kind="secondary"]:focus,
+.st-key-historial .stButton button[kind="secondary"]:focus-visible,
+.st-key-historial .stButton button[kind="secondary"]:active {
+    background: rgba(99, 102, 241, .22) !important;
+    border-color: rgba(129, 140, 248, .45) !important;
+}
+.st-key-historial .stButton button,
+.st-key-historial .stButton button * {color: var(--eth-text) !important;}
+.st-key-historial .stButton button[kind="tertiary"]:focus,
+.st-key-historial .stButton button[kind="tertiary"]:active {background: rgba(148,163,184,.12) !important;}
+.st-key-historial [data-testid="stColumn"]:last-child .stButton > button:hover,
+.st-key-historial [data-testid="stColumn"]:last-child .stButton > button:hover * {
+    color: #F87171 !important; background: rgba(248, 113, 113, .12) !important;
+}
 .stButton > button:not([kind="primary"]):not([kind="tertiary"]), .stDownloadButton > button,
 [data-testid="stPopover"] button,
 [data-testid="stButtonGroup"] button {
@@ -469,6 +496,10 @@ if "mensajes" not in st.session_state:
 if "conversaciones" not in st.session_state:
     st.session_state.conversaciones = {}      # id -> conversación (ver ethicai/historial.py)
     st.session_state.historial_cargado = False
+    st.session_state.propias = set()          # conversaciones que tocó esta pestaña
+    st.session_state.borrados = set()         # conversaciones que borró esta pestaña
+    st.session_state.vaciar = None            # marca de "borrar todo el historial"
+    st.session_state.leido_previo = None      # último contenido leído del navegador
 
 try:
     with st.spinner(t("cargando", L)):
@@ -541,18 +572,52 @@ def exportar_markdown() -> str:
 # ejecución, Python le pasa el historial actualizado para que lo escriba.
 
 JS_ALMACEN = """
+const CLAVE = "ethicai.historial.v1";
+const CLAVE_VACIADO = "ethicai.historial.vaciado";
+let oyente = null;
+
+function leer() {
+    try {
+        const v = JSON.parse(window.localStorage.getItem(CLAVE) || "[]");
+        return Array.isArray(v) ? v : [];
+    } catch (e) { return []; }
+}
+
 export default function(component) {
     const { data, setStateValue } = component;
-    const CLAVE = "ethicai.historial.v1";
     if (!data) return;
+
+    // Si otra pestaña cambia el historial, se le pasa a Python para mostrarlo
+    if (oyente) window.removeEventListener("storage", oyente);
+    oyente = (e) => { if (e.key === CLAVE) setStateValue("cargado", e.newValue || ""); };
+    window.addEventListener("storage", oyente);
+
     if (data.pedir) {
         let valor = "";
         try { valor = window.localStorage.getItem(CLAVE) || ""; } catch (e) {}
         setStateValue("cargado", valor);
     }
-    if (typeof data.guardar === "string") {
-        try { window.localStorage.setItem(CLAVE, data.guardar); } catch (e) {}
-    }
+    if (typeof data.guardar !== "string") return;
+    try {
+        // "Borrar historial" se aplica una sola vez por marca
+        if (data.vaciar && window.localStorage.getItem(CLAVE_VACIADO) !== data.vaciar) {
+            window.localStorage.removeItem(CLAVE);
+            window.localStorage.setItem(CLAVE_VACIADO, data.vaciar);
+        }
+        // Se fusiona con lo guardado (puede venir de otras pestañas): cada
+        // conversación se reemplaza solo por una versión igual o más reciente
+        const porId = new Map(leer().map(c => [c.id, c]));
+        for (const c of JSON.parse(data.guardar)) {
+            const previa = porId.get(c.id);
+            if (!previa || (c.fecha || "") >= (previa.fecha || "")) porId.set(c.id, c);
+        }
+        for (const id of data.borrados || []) porId.delete(id);
+        const lista = [...porId.values()]
+            .sort((a, b) => (b.fecha || "").localeCompare(a.fecha || ""))
+            .slice(0, data.maximo || 30);
+        const nuevo = JSON.stringify(lista);
+        if (nuevo !== window.localStorage.getItem(CLAVE)) window.localStorage.setItem(CLAVE, nuevo);
+    } catch (e) {}
 }
 """
 almacen_local = st.components.v2.component("ethicai_almacen", js=JS_ALMACEN)
@@ -566,6 +631,7 @@ def sincronizar_conversacion() -> None:
     previa = st.session_state.conversaciones.get(st.session_state.conv_id)
     # La fecha solo cambia cuando hay mensajes nuevos, para ordenar por actividad
     fecha = previa["fecha"] if previa and len(previa["mensajes"]) == len(mensajes) else None
+    st.session_state.propias.add(st.session_state.conv_id)
     st.session_state.conversaciones[st.session_state.conv_id] = historial.empaquetar(
         st.session_state.conv_id, mensajes, st.session_state.ultima,
         st.session_state.caso_pendiente, L, fecha)
@@ -591,12 +657,17 @@ def abrir_conversacion(conv_id: str) -> None:
 
 def eliminar_conversacion(conv_id: str) -> None:
     st.session_state.conversaciones.pop(conv_id, None)
+    st.session_state.propias.discard(conv_id)
+    st.session_state.borrados.add(conv_id)
     if conv_id == st.session_state.conv_id:
         estado_inicial()
 
 
 def borrar_historial() -> None:
     st.session_state.conversaciones = {}
+    st.session_state.propias = set()
+    st.session_state.borrados = set()
+    st.session_state.vaciar = historial.nuevo_id()
     estado_inicial()
 
 
@@ -604,20 +675,30 @@ sincronizar_conversacion()
 
 with st.sidebar:
     cargado = st.session_state.historial_cargado
+    # Solo se envían las conversaciones que tocó esta pestaña: el navegador
+    # las fusiona con lo guardado, sin pisar lo que hicieron otras pestañas
+    propias = {cid: st.session_state.conversaciones[cid] for cid in st.session_state.propias
+               if cid in st.session_state.conversaciones}
     almacen = almacen_local(
         key="almacen",
         data={"pedir": not cargado,
-              # No se escribe nada hasta haber leído lo guardado, para no pisarlo
-              "guardar": historial.a_json(st.session_state.conversaciones) if cargado else None},
+              # No se escribe nada hasta haber leído lo guardado
+              "guardar": historial.a_json(propias) if cargado else None,
+              "borrados": sorted(st.session_state.borrados),
+              "vaciar": st.session_state.vaciar,
+              "maximo": historial.MAX_CONVERSACIONES},
         on_cargado_change=lambda: None,
     )
     leido = getattr(almacen, "cargado", None)
-    if not cargado and leido is not None:
-        guardadas = historial.desde_json(leido)
-        guardadas.update(st.session_state.conversaciones)  # lo de esta sesión manda
-        st.session_state.conversaciones = guardadas
-        st.session_state.historial_cargado = True
-        st.rerun()
+    if leido is not None and leido != st.session_state.leido_previo:
+        # Primera lectura o cambio hecho en otra pestaña
+        st.session_state.leido_previo = leido
+        st.session_state.conversaciones = historial.fusionar(
+            st.session_state.conversaciones, leido,
+            st.session_state.propias, st.session_state.borrados)
+        if not cargado:
+            st.session_state.historial_cargado = True
+            st.rerun()
 
     st.button(t("nueva_conversacion", L), type="primary", icon=":material/edit_square:",
               use_container_width=True, on_click=estado_inicial)

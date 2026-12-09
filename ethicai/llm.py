@@ -12,6 +12,8 @@ config.MODELOS_RESPALDO y se deja de usar ese modelo durante un rato.
 from __future__ import annotations
 
 import json
+import re
+import logging
 import time
 
 from google import genai
@@ -20,6 +22,25 @@ from google.genai import types
 from ethicai import config
 
 PAUSA_MODELO_AGOTADO = 30 * 60  # segundos antes de volver a probar un modelo agotado
+PAUSA_MODELO_LENTO = 2 * 60      # segundos sin usar un modelo que no respondió a tiempo
+
+# Registro de tiempos y tokens de cada llamada (se ve en la consola del servidor)
+log = logging.getLogger("ethicai.llm")
+if not log.handlers:
+    _h = logging.StreamHandler()
+    _h.setFormatter(logging.Formatter("%(asctime)s [ethicai.llm] %(message)s", "%H:%M:%S"))
+    log.addHandler(_h)
+    log.setLevel(logging.INFO)
+    log.propagate = False
+
+
+def _registrar(operacion: str, modelo: str, inicio: float, uso=None) -> None:
+    tokens = ""
+    if uso is not None:
+        tokens = (f" entrada={getattr(uso, 'prompt_token_count', None)}"
+                  f" razonamiento={getattr(uso, 'thoughts_token_count', None)}"
+                  f" salida={getattr(uso, 'candidates_token_count', None)}")
+    log.info("%s %s %.1fs%s", operacion, modelo, time.perf_counter() - inicio, tokens)
 
 
 class ErrorModelo(RuntimeError):
@@ -34,6 +55,12 @@ def es_cuota_diaria(texto: str) -> bool:
     return "PerDay" in texto
 
 
+def es_demora(texto: str) -> bool:
+    """El modelo no respondió a tiempo (tiempo de espera del cliente o del servidor)."""
+    t = texto.lower()
+    return any(c in t for c in ("timed out", "timeout", "deadline_exceeded", "504"))
+
+
 def _reintentar(funcion, intentos: int = 4):
     """Reintenta ante límites por minuto (429) o errores temporales."""
     espera = 2.0
@@ -43,9 +70,11 @@ def _reintentar(funcion, intentos: int = 4):
         except Exception as e:  # la SDK lanza distintos tipos de error
             texto = str(e)
             temporal = any(c in texto for c in ("429", "500", "503", "RESOURCE_EXHAUSTED", "UNAVAILABLE"))
-            # Una cuota diaria no se recupera esperando unos segundos
-            if not temporal or es_cuota_diaria(texto) or i == intentos - 1:
+            # Una cuota diaria no se recupera esperando unos segundos, y si el
+            # modelo se demoró es mejor pasar a otro que volver a esperarlo
+            if not temporal or es_cuota_diaria(texto) or es_demora(texto) or i == intentos - 1:
                 raise ErrorModelo(texto) from e
+            log.warning("límite temporal (%s), reintento en %.0fs", texto[:60], espera)
             time.sleep(espera)
             espera *= 2
 
@@ -55,16 +84,22 @@ class ClienteGemini:
         clave = api_key or config.api_key()
         if not clave:
             raise ErrorModelo("Falta la variable GEMINI_API_KEY.")
-        self.cliente = genai.Client(api_key=clave)
+        self.cliente = genai.Client(
+            api_key=clave,
+            http_options=types.HttpOptions(timeout=int(config.TIEMPO_MAXIMO * 1000)))
         self.agotados: dict[str, float] = {}  # modelo -> momento en que agotó la cuota
+        self.lentos: dict[str, float] = {}    # modelo -> momento en que no respondió a tiempo
         self.ultimo_modelo = config.MODELO_CHAT
 
     # -- Selección de modelo ------------------------------------------------
     def _candidatos(self, principal: str) -> list[str]:
         ahora = time.time()
         orden = [principal] + [m for m in config.MODELOS_RESPALDO if m != principal]
-        libres = [m for m in orden if ahora - self.agotados.get(m, 0) > PAUSA_MODELO_AGOTADO]
-        return libres
+        libres = [m for m in orden if ahora - self.agotados.get(m, 0) > PAUSA_MODELO_AGOTADO
+                  and ahora - self.lentos.get(m, 0) > PAUSA_MODELO_LENTO]
+        # Si todos están en pausa por lentitud, se vuelve a intentar con todos
+        return libres or [m for m in orden
+                          if ahora - self.agotados.get(m, 0) > PAUSA_MODELO_AGOTADO]
 
     def _con_respaldo(self, principal: str, llamada):
         """Ejecuta llamada(modelo) con el primer modelo que tenga cuota."""
@@ -75,16 +110,29 @@ class ClienteGemini:
                 self.ultimo_modelo = modelo
                 return resultado
             except ErrorModelo as e:
+                if es_demora(str(e)):
+                    log.warning("%s no respondió en %.0fs; se prueba el siguiente modelo",
+                                modelo, config.TIEMPO_MAXIMO)
+                    self.lentos[modelo] = time.time()
+                    ultimo_error = e
+                    continue
                 if not es_cuota_diaria(str(e)):
                     raise
+                log.warning("%s agotó su cuota diaria; se prueba el siguiente modelo", modelo)
                 self.agotados[modelo] = time.time()
                 ultimo_error = e
+        if ultimo_error is not None and es_demora(str(ultimo_error)):
+            raise ErrorModelo(str(ultimo_error))
         raise CuotaAgotada(str(ultimo_error or "Todos los modelos agotaron su cuota diaria."))
 
     def _config(self, sistema: str, temperatura: float | None, **extra):
+        razonamiento = None
+        if config.NIVEL_RAZONAMIENTO:
+            razonamiento = types.ThinkingConfig(thinking_level=config.NIVEL_RAZONAMIENTO)
         return types.GenerateContentConfig(
             system_instruction=sistema,
             temperature=config.TEMPERATURA if temperatura is None else temperatura,
+            thinking_config=razonamiento,
             **extra,
         )
 
@@ -92,20 +140,39 @@ class ClienteGemini:
     def embeddings(self, textos: list[str], tipo: str = "RETRIEVAL_DOCUMENT") -> list[list[float]]:
         """Convierte textos en vectores. tipo: RETRIEVAL_DOCUMENT o RETRIEVAL_QUERY."""
         vectores: list[list[float]] = []
+        inicio = time.perf_counter()
         for i in range(0, len(textos), 50):  # lotes de 50 textos
             lote = textos[i:i + 50]
-            r = _reintentar(lambda: self.cliente.models.embed_content(
-                model=config.MODELO_EMBEDDINGS,
-                contents=lote,
-                config=types.EmbedContentConfig(task_type=tipo),
-            ))
+            # Al construir el índice se envían muchos textos seguidos y la capa
+            # gratuita limita los embeddings por minuto: si la API pide esperar
+            # (retryDelay), se espera lo indicado en vez de rendirse.
+            for intento in range(6):
+                try:
+                    r = _reintentar(lambda: self.cliente.models.embed_content(
+                        model=config.MODELO_EMBEDDINGS,
+                        contents=lote,
+                        config=types.EmbedContentConfig(task_type=tipo),
+                    ))
+                    break
+                except ErrorModelo as e:
+                    texto = str(e)
+                    if "429" not in texto or es_cuota_diaria(texto) or intento == 5:
+                        raise
+                    m = re.search(r"retryDelay['\"]?\s*:\s*['\"]?(\d+)", texto)
+                    espera = int(m.group(1)) + 2 if m else 30
+                    log.warning("límite de embeddings por minuto; se espera %ss (lote %d)",
+                                espera, i // 50 + 1)
+                    time.sleep(espera)
             vectores.extend(e.values for e in r.embeddings)
+        _registrar(f"embeddings({len(textos)})", config.MODELO_EMBEDDINGS, inicio)
         return vectores
 
     # -- Generación ---------------------------------------------------------
     def generar(self, sistema: str, mensaje: str, temperatura: float | None = None) -> str:
+        inicio = time.perf_counter()
         r = self._con_respaldo(config.MODELO_CHAT, lambda modelo: self.cliente.models.generate_content(
             model=modelo, contents=mensaje, config=self._config(sistema, temperatura)))
+        _registrar("generar", self.ultimo_modelo, inicio, getattr(r, "usage_metadata", None))
         return (r.text or "").strip()
 
     def generar_stream(self, sistema: str, mensaje: str, temperatura: float | None = None):
@@ -118,22 +185,29 @@ class ClienteGemini:
                 model=modelo, contents=mensaje, config=self._config(sistema, temperatura)))
             return flujo, next(flujo, None)
 
+        inicio = time.perf_counter()
         flujo, primero = self._con_respaldo(config.MODELO_CHAT, abrir)
+        log.info("stream %s primer trozo en %.1fs", self.ultimo_modelo, time.perf_counter() - inicio)
+        uso = getattr(primero, "usage_metadata", None)
         try:
             if primero is not None and primero.text:
                 yield primero.text
             for parte in flujo:
+                uso = getattr(parte, "usage_metadata", None) or uso
                 if parte.text:
                     yield parte.text
         except Exception as e:  # cortes a mitad de la respuesta
             raise ErrorModelo(str(e)) from e
+        _registrar("stream", self.ultimo_modelo, inicio, uso)
 
     def generar_json(self, sistema: str, mensaje: str, esquema: dict) -> dict:
         """Genera una respuesta estructurada que cumple el esquema JSON dado."""
+        inicio = time.perf_counter()
         r = self._con_respaldo(config.MODELO_CLASIFICADOR, lambda modelo: self.cliente.models.generate_content(
             model=modelo, contents=mensaje,
             config=self._config(sistema, 0.0, response_mime_type="application/json",
                                 response_json_schema=esquema)))
+        _registrar("clasificar", self.ultimo_modelo, inicio, getattr(r, "usage_metadata", None))
         try:
             return json.loads(r.text)
         except (json.JSONDecodeError, TypeError) as e:

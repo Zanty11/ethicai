@@ -49,6 +49,27 @@ def test_fragmentos_spj():
     assert all("statement of abiding principles" not in f.texto for f in spj)
 
 
+def test_negrita_doble():
+    assert ingesta.es_negrita_doble("EEll")
+    assert ingesta.es_negrita_doble("ppeerrii-ooddiissttaa")
+    assert not ingesta.es_negrita_doble("llevar")
+    assert not ingesta.es_negrita_doble("yy")          # muy corta para detectar sola
+    assert ingesta.colapsar_negrita_doble("EEll ddeerreecchhoo yy aa ppeerrii-ooddiissttaa") == \
+        "El derecho y a periodista"
+
+
+@pytest.mark.skipif(not list(FUENTES.glob("*FIP*.pdf")), reason="falta el PDF de la FIP")
+def test_fragmentos_fip():
+    fip = [f for f in ingesta.cargar_fuentes(FUENTES) if f.etiqueta.startswith("FIP")]
+    etiquetas = [f.etiqueta for f in fip]
+    assert etiquetas[0] == "FIP, Preámbulo"
+    assert etiquetas[1:] == [f"FIP, art. {n}" for n in range(1, 17)]
+    assert "secreto profesional" in fip[7].texto      # art. 7
+    # El preámbulo se separa del art. 16 y se lee sin letras duplicadas
+    assert "Artículo 19" in fip[0].texto and "ddeerreecchhoo" not in fip[0].texto
+    assert "derecho de toda persona" not in fip[-1].texto
+
+
 # ---------------------------------------------------------------------------
 # Citas
 # ---------------------------------------------------------------------------
@@ -313,6 +334,31 @@ def test_cuota_diaria_cambia_de_modelo(monkeypatch):
     assert usados == ["principal", "ligero", "ligero"]
 
 
+def test_modelo_lento_pasa_al_siguiente(monkeypatch):
+    c, usados = _cliente_falso(monkeypatch, set())
+    original = c.cliente.models.generate_content
+
+    def lento(model, contents, config):
+        if model == "principal":
+            usados.append(model)
+            raise RuntimeError("The read operation timed out")
+        return original(model, contents, config)
+
+    c.cliente.models.generate_content = lento
+    assert c.generar("s", "m") == "respuesta de ligero"
+    assert usados == ["principal", "ligero"]  # sin reintentar ni esperar al lento
+    # Durante la pausa no se vuelve a esperar al modelo lento, y no cuenta como cuota agotada
+    c.generar("s", "m")
+    assert usados == ["principal", "ligero", "ligero"]
+    assert "principal" not in c.agotados
+
+
+def test_razonamiento_configurado(monkeypatch):
+    monkeypatch.setattr(llm.config, "NIVEL_RAZONAMIENTO", "low")
+    cfg = llm.ClienteGemini(api_key="clave-de-prueba")._config("s", None)
+    assert cfg.thinking_config.thinking_level.value.lower() == "low"
+
+
 def test_todos_los_modelos_agotados(monkeypatch):
     c, _ = _cliente_falso(monkeypatch, {"principal", "ligero", "ligero-2"})
     with pytest.raises(llm.CuotaAgotada):
@@ -358,3 +404,57 @@ def test_historial_danado_no_rompe():
     assert historial.desde_json("esto no es json") == {}
     assert historial.desde_json('{"no": "es una lista"}') == {}
     assert historial.desde_json("") == {}
+
+
+def test_historial_fusion_entre_pestanas():
+    """Dos pestañas comparten el localStorage: ninguna debe borrar lo de la otra."""
+    import json
+    from ethicai import historial
+
+    def conv(cid, fecha, n=1):
+        return {"id": cid, "titulo": cid, "fecha": fecha,
+                "mensajes": [{"role": "user", "content": cid}] * n}
+
+    guardado = json.dumps([conv("a", "2026-12-08T10:00:00"), conv("x", "2026-12-08T09:00:00")])
+    # Esta pestaña creó "b" y continuó "x" (versión más nueva); "a" viene de otra
+    locales = {"b": conv("b", "2026-12-08T11:00:00"), "x": conv("x", "2026-12-08T12:00:00", 3)}
+    r = historial.fusionar(locales, guardado, propias={"b", "x"}, borrados=set())
+    assert set(r) == {"a", "b", "x"}
+    assert len(r["x"]["mensajes"]) == 3          # gana la versión más reciente
+
+    # Una conversación que esta pestaña no tocó se actualiza desde lo guardado
+    locales = {"a": conv("a", "2026-12-08T08:00:00")}
+    r = historial.fusionar(locales, guardado, propias=set(), borrados=set())
+    assert r["a"]["fecha"] == "2026-12-08T10:00:00"
+
+    # Lo borrado en esta pestaña no reaparece, y lo borrado en otra desaparece
+    r = historial.fusionar({"x": conv("x", "2026-12-08T09:00:00")}, guardado,
+                           propias=set(), borrados={"a"})
+    assert set(r) == {"x"}
+    r = historial.fusionar({"z": conv("z", "2026-12-08T07:00:00")}, guardado,
+                           propias=set(), borrados=set())
+    assert "z" not in r
+
+
+@pytest.mark.skipif(not list(FUENTES.glob("*UNESCO*.pdf")), reason="falta el PDF de la UNESCO")
+def test_fragmentos_unesco():
+    unesco = [f for f in ingesta.cargar_fuentes(FUENTES) if f.etiqueta.startswith("UNESCO")]
+    parrafos = [f for f in unesco if "párr." in f.etiqueta]
+    # Los 141 párrafos de la Recomendación (no los 3 de la resolución que la aprueba)
+    assert [f.etiqueta for f in parrafos] == [f"UNESCO, párr. {n}" for n in range(1, 142)]
+    assert parrafos[0].texto.startswith("La presente Recomendación trata")
+    assert any(f.etiqueta.startswith("UNESCO, Preámbulo") for f in unesco)
+    # Cada párrafo sabe en qué sección está, y los títulos no quedan en el texto
+    p112 = parrafos[111]
+    assert "Comunicación e información" in p112.apartado
+    assert all("ÁMBITO DE ACTUACIÓN" not in f.texto for f in parrafos)
+
+
+def test_analisis_responde_concreto_primero():
+    # El análisis abre con una respuesta directa a la pregunta del usuario
+    # y prioriza la aclaración que dio tras pedirle contexto.
+    for idioma, titulo in (("es", "En resumen"), ("en", "In short"), ("pt", "Em resumo")):
+        sistema = _prompts.sistema_tutor(idioma)
+        assert f"**{titulo}**" in sistema
+        assert sistema.index(f"**{titulo}**") < sistema.index("**", sistema.index(f"**{titulo}**") + 4)
+    assert "Aclaraciones" in _prompts.sistema_tutor("es")

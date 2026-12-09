@@ -151,7 +151,7 @@ class Asistente:
 
         clasif = self.clasificar(caso, historial, idioma)
         tipo = clasif["tipo"]
-        if caso_pendiente and tipo != "fuera_alcance":
+        if caso_pendiente and tipo not in ("fuera_alcance", "charla"):
             tipo = "caso"  # el usuario está completando el caso que se le pidió
 
         if tipo == "fuera_alcance":

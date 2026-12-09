@@ -79,7 +79,7 @@ def tipo_documento(nombre_archivo: str) -> str:
     return "generico"
 
 
-def dividir_numerados(texto: str, max_numero: int = 400) -> list[tuple[int, str]]:
+def dividir_numerados(texto: str, max_numero: int = 400, limpio: bool = True) -> list[tuple[int, str]]:
     """Divide un texto en bloques numerados 1., 2., 3., ...
 
     Solo acepta un número como inicio de bloque si es el siguiente de
@@ -99,7 +99,7 @@ def dividir_numerados(texto: str, max_numero: int = 400) -> list[tuple[int, str]
         fin = bloques[i + 1][1] if i + 1 < len(bloques) else len(texto)
         cuerpo = texto[inicio:fin]
         cuerpo = re.sub(r"^\s*\d{1,3}\s*\.\s+", "", cuerpo, count=1)
-        resultado.append((n, limpiar(cuerpo)))
+        resultado.append((n, limpiar(cuerpo) if limpio else cuerpo))
     return resultado
 
 
@@ -114,23 +114,105 @@ def ventanas(texto: str, palabras: int = 150, solape: int = 30) -> list[str]:
 # Divisores por documento
 # ---------------------------------------------------------------------------
 
+def es_negrita_doble(palabra: str, minimo: int = 4) -> bool:
+    """True si la palabra viene con cada carácter repetido ("EEll" = "El").
+
+    Pasa con textos en negrita que el PDF dibuja dos veces. Se admite un
+    guion suelto (corte de línea): "ppeerrii-ooddiissttaa". Para detectar se
+    exigen 4 caracteres; dentro de un bloque ya detectado basta con 2 ("yy")."""
+    partes = palabra.split("-")
+    return (len(palabra.replace("-", "")) >= minimo
+            and all(p and len(p) % 2 == 0 and p[0::2] == p[1::2] for p in partes))
+
+
+def colapsar_negrita_doble(texto: str) -> str:
+    return " ".join("".join(p[0::2] for p in w.split("-")) if es_negrita_doble(w, 2) else w
+                    for w in texto.split(" "))
+
+
 def fragmentar_fip(texto: str) -> list[Fragmento]:
     frags = []
+    preambulo = ""
     for n, cuerpo in dividir_numerados(texto, max_numero=16):
+        if n == 16:
+            # El preámbulo (en negrita doble en el PDF) y la nota final quedan
+            # pegados al último artículo: se separan
+            palabras = cuerpo.split(" ")
+            corte = next((i for i, w in enumerate(palabras) if es_negrita_doble(w)), None)
+            if corte is not None:
+                preambulo = colapsar_negrita_doble(" ".join(palabras[corte:]))
+                cuerpo = " ".join(palabras[:corte])
         frags.append(Fragmento(
             id=f"fip-{n:02d}", etiqueta=f"FIP, art. {n}",
             documento=DOCUMENTOS["fip"], apartado=f"Artículo {n}", texto=cuerpo))
+    if preambulo:
+        frags.insert(0, Fragmento(
+            id="fip-preambulo", etiqueta="FIP, Preámbulo",
+            documento=DOCUMENTOS["fip"], apartado="Preámbulo", texto=preambulo))
     return frags
 
 
+def separar_titulos(bloque: str) -> tuple[str, str]:
+    """Separa del final de un bloque los títulos de sección y números de página.
+
+    En el PDF de la UNESCO los títulos ("ÁMBITO DE ACTUACIÓN 9: ...") quedan
+    pegados al final del párrafo anterior. El texto de un párrafo termina en
+    una línea con punto, punto y coma o dos puntos; lo que sigue es título.
+    Devuelve (texto, título)."""
+    lineas = [l for l in bloque.split("\n") if not re.fullmatch(r"\s*\d{1,3}\s*", l)]
+    fin = max((i for i, l in enumerate(lineas) if re.search(r"[.;:]\s*$", l)), default=len(lineas) - 1)
+    texto = "\n".join(lineas[:fin + 1])
+    titulo = limpiar(" ".join(lineas[fin + 1:]))
+    return texto, titulo
+
+
+def nombre_seccion(titulo: str) -> str:
+    """Título legible: "ÁMBITO DE ACTUACIÓN 9: COMUNICACIÓN E INFORMACIÓN" ->
+    "Ámbito de actuación 9: Comunicación e información"."""
+    m = re.search(r"ÁMBITO DE ACTUACIÓN\s+(\d+)\s*:\s*(.+)", titulo)
+    if m:
+        return f"Ámbito de actuación {m.group(1)}: {m.group(2).strip().capitalize()}"
+    # "III.1 VALORES Respeto, ..." -> "Valores: Respeto, ..."
+    m = re.match(r"III\.\d\.?\s+(VALORES|PRINCIPIOS)\s+(.+)", titulo)
+    if m:
+        return f"{m.group(1).capitalize()}: {m.group(2).strip()}"
+    titulo = re.sub(r"\b([IVX]+(?:\.\d)?)\s*\.?\s+", r"\1. ", titulo, count=1)
+    return titulo[:1].upper() + titulo[1:].lower() if titulo.isupper() else titulo
+
+
 def fragmentar_unesco(texto: str) -> list[Fragmento]:
+    # El PDF trae portada, índice, el preámbulo de la Conferencia General
+    # (que termina con su propia lista 1., 2., 3.) y luego la Recomendación,
+    # cuya numeración vuelve a empezar en 1.
+    inicio = re.search(r"\n\s*1\s*\.\s+La presente Recomendaci", texto)
+    if not inicio:
+        return []
+    cuerpo = texto[inicio.start():]
     frags = []
-    for n, cuerpo in dividir_numerados(texto, max_numero=200):
-        if len(cuerpo.split()) < 8:  # títulos sueltos o restos de índice
-            continue
-        frags.append(Fragmento(
-            id=f"unesco-{n:03d}", etiqueta=f"UNESCO, párr. {n}",
-            documento=DOCUMENTOS["unesco"], apartado=f"Párrafo {n}", texto=cuerpo))
+
+    pre = list(re.finditer(r"Pre[áa]mbulo\s*\n\s*La Conferencia General", texto[:inicio.start()]))
+    if pre:
+        preambulo, _ = separar_titulos(texto[pre[-1].start():inicio.start()])
+        preambulo = re.sub(r"^Pre[áa]mbulo\s*", "", preambulo)
+        preambulo = re.sub(r"\s+[IVX]+\.\s*$", "", preambulo)  # "I." del título siguiente
+        for k, parte in enumerate(ventanas(preambulo), start=1):
+            frags.append(Fragmento(
+                id=f"unesco-preambulo-{k:02d}", etiqueta=f"UNESCO, Preámbulo, parte {k}",
+                documento=DOCUMENTOS["unesco"], apartado="Preámbulo", texto=parte))
+
+    seccion = "I. Ámbito de aplicación"
+    for n, bloque in dividir_numerados(cuerpo, max_numero=200, limpio=False):
+        texto_parrafo, titulo = separar_titulos(bloque)
+        texto_parrafo = limpiar(texto_parrafo)
+        if len(texto_parrafo.split()) >= 8:  # descarta restos sueltos
+            frags.append(Fragmento(
+                id=f"unesco-{n:03d}", etiqueta=f"UNESCO, párr. {n}",
+                documento=DOCUMENTOS["unesco"], apartado=f"Párrafo {n} ({seccion})",
+                texto=texto_parrafo))
+        if titulo:
+            # Un título puede traer sección y subsección ("III.1 VALORES Respeto...");
+            # se prefiere el ámbito de actuación o, si no, el título completo
+            seccion = nombre_seccion(titulo)[:160]
     return frags
 
 

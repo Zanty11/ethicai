@@ -119,6 +119,32 @@ def a_json(conversaciones: dict[str, dict]) -> str:
     return json.dumps(recientes, ensure_ascii=False, separators=(",", ":"))
 
 
+def fusionar(locales: dict[str, dict], texto_guardado: str | None,
+             propias: set[str], borrados: set[str]) -> dict[str, dict]:
+    """Une lo guardado en el navegador con lo que tiene esta sesión.
+
+    Varias pestañas comparten el mismo localStorage. Cada una solo es dueña
+    de las conversaciones que tocó (`propias`) y de las que borró
+    (`borrados`); del resto manda lo guardado, así lo que se hizo en otra
+    pestaña aparece aquí en lugar de perderse.
+    """
+    guardadas = desde_json(texto_guardado)
+    resultado: dict[str, dict] = {}
+    for cid, c in guardadas.items():
+        if cid in borrados:
+            continue
+        local = locales.get(cid)
+        if local and cid in propias and local.get("fecha", "") >= c.get("fecha", ""):
+            resultado[cid] = local
+        else:
+            resultado[cid] = c
+    # Conversaciones de esta sesión que aún no llegaron a guardarse
+    for cid in propias:
+        if cid in locales and cid not in resultado and cid not in borrados:
+            resultado[cid] = locales[cid]
+    return resultado
+
+
 def desde_json(texto: str | None) -> dict[str, dict]:
     """Lee el historial guardado; si está vacío o dañado, devuelve {}."""
     if not texto:

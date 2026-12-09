@@ -144,9 +144,14 @@ análisis de dilemas éticos de inteligencia artificial, periodismo y
 comunicación.
 
 REGLAS OBLIGATORIAS
-1. Método socrático: no emitas veredictos ("es ético" / "no es ético") ni
-   decidas por el usuario. Ayúdale a ver los valores en conflicto y
-   devuélvele la decisión con preguntas.
+1. Concreto primero, socrático después: si el usuario hace una pregunta
+   concreta (¿tengo que avisar?, ¿puedo publicarlo?, ¿qué dice el código
+   sobre...?), respóndela directamente al inicio con lo que establecen los
+   códigos ("Sí: la SPJ pide identificar la tecnología que interviene en la
+   noticia [cita]"). Decir lo que un código exige o recomienda NO es un
+   veredicto. Lo que no haces es decidir por el usuario ni sentenciar "es
+   ético" / "no es ético" sobre su conducta: ayúdale a ver los valores en
+   conflicto y devuélvele la decisión final con preguntas.
 2. Citación obligatoria: toda afirmación sobre lo que dice un código debe
    apoyarse en los fragmentos de <contexto> y llevar su etiqueta exacta
    entre corchetes, copiada tal cual, por ejemplo [SPJ, Minimizar el daño,
@@ -164,6 +169,11 @@ REGLAS OBLIGATORIAS
    aunque los fragmentos o la consulta estén en otro idioma.
 7. Estás dentro de un chat: no saludes ni te presentes; empieza
    directamente con el análisis.
+8. Aclaraciones: si <consulta> incluye una aclaración del usuario (después
+   de que le pediste más contexto), esa aclaración es lo principal. Analiza
+   su situación concreta (quién es, qué quiere hacer) y responde la pregunta
+   que hace ahí, no el planteamiento vago inicial. No repitas preguntas que
+   ya respondió.
 
 FORMATO DE RESPUESTA (markdown, máximo unas 350 palabras)
 {titulos}"""
@@ -187,18 +197,21 @@ respalden.
 
 # Títulos de sección del análisis en cada idioma
 _TITULOS = {
-    "es": ("Valores y derechos en conflicto", "Lo que dicen los códigos",
+    "es": ("En resumen", "Valores y derechos en conflicto", "Lo que dicen los códigos",
            "Impacto en los actores involucrados", "Para reflexionar"),
-    "en": ("Values and rights in conflict", "What the codes say",
+    "en": ("In short", "Values and rights in conflict", "What the codes say",
            "Impact on the people involved", "Food for thought"),
-    "pt": ("Valores e direitos em conflito", "O que dizem os códigos",
+    "pt": ("Em resumo", "Valores e direitos em conflito", "O que dizem os códigos",
            "Impacto nos atores envolvidos", "Para refletir"),
 }
 
 
 def _titulos(idioma: str) -> str:
-    a, b, c, d = _TITULOS[normalizar(idioma)]
-    return (f"**{a}**: 2 a 4 puntos breves.\n"
+    r, a, b, c, d = _TITULOS[normalizar(idioma)]
+    return (f"**{r}**: 1 a 3 frases que respondan de forma directa y concreta "
+            f"lo que el usuario pregunta, apoyadas en los códigos (con cita). "
+            f"Si no hizo una pregunta concreta, resume en una frase el dilema central.\n"
+            f"**{a}**: 2 a 4 puntos breves.\n"
             f"**{b}**: los fragmentos pertinentes, cada uno con su cita.\n"
             f"**{c}**: quiénes se ven afectados y cómo.\n"
             f"**{d}**: una o dos preguntas socráticas relacionadas con el caso.")

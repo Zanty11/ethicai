@@ -51,3 +51,11 @@ UMBRAL_SIMILITUD = float(_leer("ETHICAI_UMBRAL", "0.60"))
 # Generación
 TEMPERATURA = float(_leer("ETHICAI_TEMPERATURA", "0.3"))
 TURNOS_HISTORIAL = 10  # mensajes previos que se envían como contexto
+# Nivel de razonamiento interno del modelo (minimal, low, medium, high).
+# Con el nivel por defecto, gemini-3.5-flash dedicaba de 6 a 17 s a "pensar"
+# antes de escribir la primera palabra; "low" lo reduce mucho.
+NIVEL_RAZONAMIENTO = _leer("ETHICAI_RAZONAMIENTO", "low").strip().lower()
+# Segundos máximos de espera por una respuesta (o por el primer trozo).
+# La capa gratuita a veces tarda minutos; pasado este tiempo se usa el
+# siguiente modelo de MODELOS_RESPALDO.
+TIEMPO_MAXIMO = float(_leer("ETHICAI_TIEMPO_MAXIMO", "20"))

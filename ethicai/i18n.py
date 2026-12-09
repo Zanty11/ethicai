@@ -47,6 +47,7 @@ TEXTOS: dict[str, dict] = {
         "aviso": ("EthicAI no emite veredictos ni sustituye tu criterio. Las respuestas "
                   "pueden contener errores: verifica siempre las citas en el documento original."),
         "acerca": "Acerca de y privacidad",
+        "acerca_externo": ("Si Google Gemini no está disponible (límite de uso o falla del servicio), tu mensaje se envía a la API de {proveedor} para poder responder."),
         "acerca_texto": (
             "**Qué es.** EthicAI es un sistema automatizado: usa un modelo de IA generativa "
             "(Google Gemini) que busca en su base de conocimiento y redacta una respuesta. "
@@ -211,6 +212,7 @@ TEXTOS: dict[str, dict] = {
         "aviso": ("EthicAI does not hand down verdicts or replace your judgement. Answers "
                   "may contain errors: always check the citations in the original document."),
         "acerca": "About & privacy",
+        "acerca_externo": ("If Google Gemini is unavailable (usage limit or service outage), your message is sent to the {proveedor} API so it can still be answered."),
         "acerca_texto": (
             "**What it is.** EthicAI is an automated system: it uses a generative AI model "
             "(Google Gemini) that searches its knowledge base and writes an answer. "
@@ -375,6 +377,7 @@ TEXTOS: dict[str, dict] = {
         "aviso": ("O EthicAI não emite veredictos nem substitui o seu critério. As respostas "
                   "podem conter erros: verifique sempre as citações no documento original."),
         "acerca": "Sobre e privacidade",
+        "acerca_externo": ("Se o Google Gemini não estiver disponível (limite de uso ou falha do serviço), sua mensagem é enviada à API da {proveedor} para poder responder."),
         "acerca_texto": (
             "**O que é.** O EthicAI é um sistema automatizado: usa um modelo de IA generativa "
             "(Google Gemini) que pesquisa sua base de conhecimento e redige uma resposta. "

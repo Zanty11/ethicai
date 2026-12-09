@@ -11,6 +11,14 @@ from ethicai.indice import Indice
 from ethicai.orquestador import Asistente
 from tests.simulado import ClienteSimulado
 
+
+@pytest.fixture(autouse=True)
+def _sin_proveedor_externo(monkeypatch):
+    # Aunque secrets.toml tenga la clave del proveedor externo, las pruebas
+    # no la usan (las del respaldo externo la activan a propósito)
+    from ethicai import config
+    monkeypatch.setattr(config, "externo_api_key", lambda: "")
+
 RAIZ = Path(__file__).resolve().parent.parent
 FUENTES = RAIZ / "data" / "fuentes"
 
@@ -666,3 +674,121 @@ def test_corte_de_red_cambia_de_modelo(monkeypatch):
     c.cliente.models.generate_content = cortado
     assert c.generar("s", "m") == "respuesta de ligero"
     assert usados == ["principal", "ligero"]
+
+
+# -- Proveedor externo de respaldo ---------------------------------------------
+
+class _RespuestaHttp:
+    def __init__(self, status=200, datos=None, lineas=None, texto=""):
+        self.status_code, self._datos, self._lineas, self.text = status, datos, lineas or [], texto
+        self.encoding = None  # como requests con text/event-stream sin charset
+
+    def json(self):
+        return self._datos
+
+    def iter_lines(self, decode_unicode=False):
+        # Igual que requests: decodifica los bytes UTF-8 con self.encoding
+        # (ISO-8859-1 si nadie lo cambió)
+        for linea in self._lineas:
+            yield linea.encode("utf-8").decode(self.encoding or "iso-8859-1")
+
+    def close(self):
+        pass
+
+
+def _con_externo(monkeypatch, respuesta):
+    """Cliente con Gemini sin cuota en todos sus modelos y un proveedor externo
+    falso; devuelve el cliente, los modelos de Gemini usados y las peticiones."""
+    from ethicai import config, externo
+    monkeypatch.setattr(config, "externo_api_key", lambda: "clave-externa")
+    peticiones = []
+
+    def post(url, json, stream, headers, timeout):
+        peticiones.append({"url": url, "cuerpo": json, "stream": stream, "headers": headers})
+        if isinstance(respuesta, Exception):
+            raise respuesta
+        return respuesta
+
+    monkeypatch.setattr(externo.requests, "post", post)
+    c, usados = _cliente_falso(monkeypatch, {"principal", "ligero", "ligero-2"})
+    monkeypatch.setattr(llm.config, "MODELO_CLASIFICADOR", "principal")
+    return c, usados, peticiones
+
+
+def test_sin_clave_externa_no_hay_proveedor_externo(monkeypatch):
+    c, _ = _cliente_falso(monkeypatch, set())
+    assert c.externo is None
+
+
+def test_gemini_sin_cuota_pasa_al_proveedor_externo(monkeypatch):
+    datos = {"choices": [{"message": {"content": " respuesta externa "}}]}
+    c, usados, peticiones = _con_externo(monkeypatch, _RespuestaHttp(datos=datos))
+    assert c.generar("sistema", "mensaje") == "respuesta externa"
+    assert usados == ["principal", "ligero", "ligero-2"]  # primero se agota Gemini
+    p = peticiones[0]
+    assert p["url"].endswith("/chat/completions")
+    assert p["headers"]["Authorization"] == "Bearer clave-externa"
+    assert p["cuerpo"]["messages"][0] == {"role": "system", "content": "sistema"}
+    assert c.ultimo_modelo.startswith(llm.config.EXTERNO_NOMBRE)
+
+
+def test_proveedor_externo_en_streaming(monkeypatch):
+    lineas = ['data: {"choices":[{"delta":{"content":"Hola"}}]}', "",
+              ': comentario', 'data: {"choices":[{"delta":{"content":" mundo, ¿qué tal? ñ"}}]}',
+              'data: {"choices":[{"delta":{}}]}', "data: [DONE]"]
+    c, _, peticiones = _con_externo(monkeypatch, _RespuestaHttp(lineas=lineas))
+    assert "".join(c.generar_stream("s", "m")) == "Hola mundo, ¿qué tal? ñ"  # acentos intactos
+    assert peticiones[0]["stream"] is True and peticiones[0]["cuerpo"]["stream"] is True
+
+
+def test_proveedor_externo_en_modo_json(monkeypatch):
+    datos = {"choices": [{"message": {"content": '{"tipo": "caso", "en_alcance": true}'}}]}
+    c, _, peticiones = _con_externo(monkeypatch, _RespuestaHttp(datos=datos))
+    esquema = {"type": "object", "properties": {"tipo": {"type": "string"}}}
+    assert c.generar_json("s", "m", esquema) == {"tipo": "caso", "en_alcance": True}
+    cuerpo = peticiones[0]["cuerpo"]
+    assert cuerpo["response_format"] == {"type": "json_object"}
+    assert '"tipo"' in cuerpo["messages"][0]["content"]  # el esquema va en las instrucciones
+
+
+def test_si_el_externo_tambien_falla_se_informa_el_error_de_gemini(monkeypatch):
+    c, _, _ = _con_externo(monkeypatch, _RespuestaHttp(status=429, texto="rate limit"))
+    with pytest.raises(llm.CuotaAgotada):
+        c.generar("s", "m")
+
+
+def test_corte_de_red_en_todo_gemini_usa_el_externo_sin_esperar(monkeypatch):
+    # Con proveedor externo, el último modelo de Gemini no reintenta con espera
+    datos = {"choices": [{"message": {"content": "ok"}}]}
+    c, usados, _ = _con_externo(monkeypatch, _RespuestaHttp(datos=datos))
+
+    def cortado(model, contents, config):
+        usados.append(model)
+        raise RuntimeError("ConnectError: [WinError 10054] conexión interrumpida")
+
+    c.cliente.models.generate_content = cortado
+    assert c.generar("s", "m") == "ok"
+    assert usados == ["principal", "ligero", "ligero-2"]
+
+
+@pytest.mark.parametrize("con_externo", [False, True])
+def test_aviso_de_privacidad_menciona_proveedor_externo(monkeypatch, tmp_path, con_externo):
+    # Si hay proveedor externo configurado, "Acerca de y privacidad" lo declara
+    if not list(FUENTES.glob("*.pdf")):
+        pytest.skip("no hay PDF en data/fuentes")
+    from streamlit.testing.v1 import AppTest
+    import streamlit as st
+    import ethicai.llm
+    from ethicai import config
+
+    st.cache_resource.clear()
+    cliente = ClienteSimulado()
+    cliente.externo = object() if con_externo else None
+    monkeypatch.setattr(ethicai.llm, "ClienteGemini", lambda *a, **k: cliente)
+    monkeypatch.setattr(config, "CARPETA_INDICE", tmp_path / "indice")
+    monkeypatch.setattr(config, "EXTERNO_NOMBRE", "ProveedorX")
+
+    at = AppTest.from_file(str(RAIZ / "app.py"), default_timeout=30).run()
+    assert not at.exception
+    textos = " ".join(m.value for m in at.markdown)
+    assert ("ProveedorX" in textos) is con_externo

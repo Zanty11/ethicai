@@ -56,6 +56,30 @@ es obligatoria; la clave nunca va en el código.
 | `ETHICAI_PAUSA_LENTO` | `15` | Minutos sin usar un modelo que no respondió a tiempo |
 | `ETHICAI_FECHA_CORPUS` | `2026-12-08` | Fecha de actualización de la base (se muestra en "Acerca de") |
 | `ETHICAI_MAX_CARACTERES` | `2000` | Largo máximo de un mensaje |
+| `ETHICAI_EXTERNO_API_KEY` | — | Clave del proveedor externo de respaldo (opcional, ver abajo) |
+| `ETHICAI_EXTERNO_NOMBRE` | `Groq` | Nombre del proveedor (se muestra en "Acerca de y privacidad") |
+| `ETHICAI_EXTERNO_URL` | `https://api.groq.com/openai/v1` | URL de su API compatible con OpenAI |
+| `ETHICAI_EXTERNO_MODELO` | `openai/gpt-oss-120b` | Modelo del proveedor externo |
+| `ETHICAI_EXTERNO_RAZONAMIENTO` | `low` | `reasoning_effort` del modelo externo (vacío si no lo admite) |
+| `ETHICAI_EXTERNO_TIEMPO_MAXIMO` | `30` | Segundos de espera al proveedor externo |
+
+### Proveedor externo de respaldo (opcional)
+
+Si los tres modelos de Gemini fallan (cuota diaria agotada, servicio saturado
+o caído, cortes de red), EthicAI puede responder con otro proveedor en lugar
+de mostrar un error. No se mezclan respuestas de varios modelos: Gemini
+responde siempre que puede y el proveedor externo solo entra cuando Gemini no
+puede. Así las citas siguen siendo coherentes y la latencia no aumenta.
+
+- Por defecto se usa Groq con `openai/gpt-oss-120b` (tiene capa gratuita):
+  crea una clave en [console.groq.com/keys](https://console.groq.com/keys) y
+  pégala como `ETHICAI_EXTERNO_API_KEY`. Sirve cualquier API compatible con
+  OpenAI cambiando `ETHICAI_EXTERNO_URL` y `ETHICAI_EXTERNO_MODELO`.
+- Sin esa clave no se usa ningún otro proveedor.
+- La búsqueda en la base de conocimiento sigue usando los embeddings de
+  Gemini, porque el índice está calculado con ellos.
+- Cuando está configurado, "Acerca de y privacidad" avisa que el mensaje puede
+  enviarse a ese proveedor.
 
 ## Agregar documentos a la base de conocimiento
 
@@ -95,7 +119,8 @@ ethicai/
   catalogo.py              fichas de los documentos (data/fuentes/catalogo.json)
   ingesta.py               PDF -> fragmentos con su página
   indice.py                embeddings e índice vectorial
-  llm.py                   cliente de Gemini con reintentos
+  llm.py                   cliente de Gemini con reintentos y modelos de respaldo
+  externo.py               proveedor externo de respaldo (API compatible con OpenAI)
   prompts.py               mensajes, prompt de sistema y perspectivas éticas
   orquestador.py           flujo conversacional
   citas.py                 verificación de citas

@@ -7,6 +7,9 @@ Cuotas de la capa gratuita: cada modelo tiene un límite de solicitudes por
 minuto y por día. Los límites por minuto se resuelven reintentando; cuando
 un modelo agota su cuota DIARIA, se pasa al siguiente de
 config.MODELOS_RESPALDO y se deja de usar ese modelo durante un rato.
+
+Si ningún modelo de Gemini puede responder y hay un proveedor externo
+configurado (ETHICAI_EXTERNO_API_KEY, ver externo.py), la generación pasa a él.
 """
 
 from __future__ import annotations
@@ -104,6 +107,10 @@ class ClienteGemini:
         self.lentos: dict[str, float] = {}    # modelo -> momento en que no respondió a tiempo
         self.ocupados: dict[str, float] = {}  # modelo -> momento en que llegó al límite por minuto
         self.ultimo_modelo = config.MODELO_CHAT
+        self.externo = None  # proveedor externo de respaldo (opcional)
+        if config.externo_api_key():
+            from ethicai.externo import ClienteExterno
+            self.externo = ClienteExterno()
 
     # -- Selección de modelo ------------------------------------------------
     def _candidatos(self, principal: str) -> list[str]:
@@ -120,7 +127,9 @@ class ClienteGemini:
         ultimo_error = None
         candidatos = self._candidatos(principal)
         for n, modelo in enumerate(candidatos):
-            es_ultimo = n == len(candidatos) - 1
+            # Con proveedor externo, el último Gemini no reintenta con espera:
+            # es más rápido pasar al externo
+            es_ultimo = n == len(candidatos) - 1 and self.externo is None
             try:
                 # Cada modelo tiene su propio límite por minuto: si hay otro
                 # disponible, se cambia en el acto en vez de esperar a este.
@@ -146,9 +155,25 @@ class ClienteGemini:
                 log.warning("%s agotó su cuota diaria; se prueba el siguiente modelo", modelo)
                 self.agotados[modelo] = time.time()
                 ultimo_error = e
-        if ultimo_error is not None and es_demora(str(ultimo_error)):
+        if ultimo_error is not None and (es_demora(str(ultimo_error))
+                                         or es_temporal(str(ultimo_error))):
             raise ErrorModelo(str(ultimo_error))
         raise CuotaAgotada(str(ultimo_error or "Todos los modelos agotaron su cuota diaria."))
+
+    def _o_externo(self, error: ErrorModelo, operacion):
+        """Gemini falló: si hay proveedor externo, responde él; si no, o si
+        también falla, se informa el error de Gemini."""
+        if self.externo is None:
+            raise error
+        log.warning("Gemini no pudo responder (%s); se usa %s",
+                    str(error)[:80], self.externo.etiqueta)
+        try:
+            resultado = operacion(self.externo)
+        except ErrorModelo as e:
+            log.warning("%s tampoco pudo responder: %s", self.externo.etiqueta, str(e)[:120])
+            raise error from e
+        self.ultimo_modelo = self.externo.etiqueta
+        return resultado
 
     def _config(self, sistema: str, temperatura: float | None, **extra):
         razonamiento = None
@@ -195,8 +220,11 @@ class ClienteGemini:
     # -- Generación ---------------------------------------------------------
     def generar(self, sistema: str, mensaje: str, temperatura: float | None = None) -> str:
         inicio = time.perf_counter()
-        r = self._con_respaldo(config.MODELO_CHAT, lambda modelo: self.cliente.models.generate_content(
-            model=modelo, contents=mensaje, config=self._config(sistema, temperatura)))
+        try:
+            r = self._con_respaldo(config.MODELO_CHAT, lambda modelo: self.cliente.models.generate_content(
+                model=modelo, contents=mensaje, config=self._config(sistema, temperatura)))
+        except ErrorModelo as e:
+            return self._o_externo(e, lambda ext: ext.generar(sistema, mensaje, temperatura))
         _registrar("generar", self.ultimo_modelo, inicio, getattr(r, "usage_metadata", None))
         return (r.text or "").strip()
 
@@ -211,7 +239,11 @@ class ClienteGemini:
             return flujo, next(flujo, None)
 
         inicio = time.perf_counter()
-        flujo, primero = self._con_respaldo(config.MODELO_CHAT, abrir)
+        try:
+            flujo, primero = self._con_respaldo(config.MODELO_CHAT, abrir)
+        except ErrorModelo as e:
+            yield from self._o_externo(e, lambda ext: ext.generar_stream(sistema, mensaje, temperatura))
+            return
         log.info("stream %s primer trozo en %.1fs", self.ultimo_modelo, time.perf_counter() - inicio)
         uso = getattr(primero, "usage_metadata", None)
         try:
@@ -228,10 +260,13 @@ class ClienteGemini:
     def generar_json(self, sistema: str, mensaje: str, esquema: dict) -> dict:
         """Genera una respuesta estructurada que cumple el esquema JSON dado."""
         inicio = time.perf_counter()
-        r = self._con_respaldo(config.MODELO_CLASIFICADOR, lambda modelo: self.cliente.models.generate_content(
-            model=modelo, contents=mensaje,
-            config=self._config(sistema, 0.0, response_mime_type="application/json",
-                                response_json_schema=esquema)))
+        try:
+            r = self._con_respaldo(config.MODELO_CLASIFICADOR, lambda modelo: self.cliente.models.generate_content(
+                model=modelo, contents=mensaje,
+                config=self._config(sistema, 0.0, response_mime_type="application/json",
+                                    response_json_schema=esquema)))
+        except ErrorModelo as e:
+            return self._o_externo(e, lambda ext: ext.generar_json(sistema, mensaje, esquema))
         _registrar("clasificar", self.ultimo_modelo, inicio, getattr(r, "usage_metadata", None))
         try:
             return json.loads(r.text)

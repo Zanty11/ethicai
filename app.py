@@ -830,6 +830,8 @@ with st.sidebar:
                                for doc in asistente.indice.resumen())
         st.markdown(t("acerca_texto", L, fecha=fecha_legible(config.FECHA_CORPUS, L),
                       documentos=documentos))
+        if getattr(asistente.cliente, "externo", None) is not None:
+            st.markdown(t("acerca_externo", L, proveedor=config.EXTERNO_NOMBRE))
     st.caption(t("aviso", L))
     st.markdown(f'<div class="eth-creditos">{t("creditos", L)}</div>', unsafe_allow_html=True)
 

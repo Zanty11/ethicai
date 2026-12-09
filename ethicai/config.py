@@ -70,3 +70,22 @@ FECHA_CORPUS = _leer("ETHICAI_FECHA_CORPUS", "2026-12-08")
 
 # Largo máximo de un mensaje del usuario (el cuadro de texto no deja escribir más)
 MAX_CARACTERES = int(_leer("ETHICAI_MAX_CARACTERES", "2000"))
+
+# Proveedor externo de respaldo (opcional). Solo se usa si Gemini no puede
+# responder: cuotas agotadas, servicio saturado o caído, o cortes de red.
+# Sirve cualquier API compatible con OpenAI (/chat/completions); por defecto,
+# Groq. Sin clave, no se usa y ningún mensaje sale hacia otro proveedor.
+# Los embeddings siguen siempre en Gemini: el índice está calculado con ellos.
+
+
+def externo_api_key() -> str:
+    return _leer("ETHICAI_EXTERNO_API_KEY", "")
+
+
+EXTERNO_NOMBRE = _leer("ETHICAI_EXTERNO_NOMBRE", "Groq")
+EXTERNO_URL = _leer("ETHICAI_EXTERNO_URL", "https://api.groq.com/openai/v1").rstrip("/")
+EXTERNO_MODELO = _leer("ETHICAI_EXTERNO_MODELO", "openai/gpt-oss-120b")
+# reasoning_effort del modelo (low, medium, high); vacío si el proveedor no lo admite
+EXTERNO_RAZONAMIENTO = _leer("ETHICAI_EXTERNO_RAZONAMIENTO", "low").strip().lower()
+# Segundos de espera: es el último recurso, así que se le da más margen
+EXTERNO_TIEMPO_MAXIMO = float(_leer("ETHICAI_EXTERNO_TIEMPO_MAXIMO", "30"))

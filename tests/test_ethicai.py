@@ -155,7 +155,10 @@ def test_app_flujo_basico(monkeypatch, tmp_path):
 
     at = AppTest.from_file(str(RAIZ / "app.py"), default_timeout=30).run()
     assert not at.exception
-    assert "EthicAI" in at.chat_message[0].markdown[0].value
+    # Pantalla de bienvenida en lugar del saludo como mensaje
+    assert not at.chat_message
+    assert any("¿Qué dilema quieres analizar hoy?" in m.value for m in at.markdown)
+    assert len([b for b in at.button if b.key and b.key.startswith("su_")]) == 3
 
     # Elegir la opción de dilemas de IA y luego un ejemplo
     next(b for b in at.button if "IA en medios" in b.label).click().run()
@@ -344,7 +347,7 @@ def test_historial_titulos_y_limites():
     largo = "a" * 100
     assert historial.titulo([{"role": "user", "content": largo}], "es").endswith("…")
     assert historial.titulo([{"role": "user", "i18n": ["opciones", "codigos"]}], "en") == \
-        "📚 Look up ethics codes"
+        "Look up ethics codes"
     assert not historial.tiene_contenido([{"role": "assistant", "i18n": ["saludo"]}])
     muchas = {str(i): {"id": str(i), "fecha": f"2026-01-{i % 28 + 1:02d}T10:{i % 60:02d}",
                        "mensajes": []} for i in range(50)}

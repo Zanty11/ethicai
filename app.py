@@ -22,7 +22,10 @@ from ethicai.orquestador import Asistente
 
 st.set_page_config(page_title="EthicAI · UTPL", page_icon="⚖️", layout="centered")
 
-AVATAR = {"assistant": "⚖️", "user": "🧑‍🎓"}
+AVATAR = {"assistant": ":material/balance:", "user": ":material/person:"}
+# Íconos de las cuatro opciones (Material Symbols, se ven igual en todos los sistemas)
+ICONOS = {"ia_medios": "smart_toy", "periodismo": "newspaper",
+          "caso_propio": "edit_note", "codigos": "menu_book"}
 
 
 # ---------------------------------------------------------------------------
@@ -37,42 +40,128 @@ html, body, [class*="css"], .stMarkdown, button, input, textarea {
     font-family: 'Inter', system-ui, sans-serif;
 }
 #MainMenu, footer {visibility: hidden;}
-.block-container {padding-top: 2rem; padding-bottom: 6rem; max-width: 820px;}
+/* Sin la barra de herramientas de Streamlit (Deploy, menú): solo queda el
+   botón para abrir la barra lateral */
+[data-testid="stToolbarActions"], [data-testid="stMainMenu"], .stAppDeployButton,
+[data-testid="stAppDeployButton"], [data-testid="stDecoration"] {display: none !important;}
+[data-testid="stHeader"] {background: transparent !important;}
+.block-container {padding-top: 1.6rem; padding-bottom: 6rem; max-width: 820px;}
 
-/* Cabecera */
-.eth-hero {
-    background: linear-gradient(135deg, #1E3A8A 0%, #3B5BDB 55%, #7C3AED 100%);
-    border-radius: 18px;
-    padding: 1.6rem 1.8rem 1.4rem;
-    color: #fff;
-    box-shadow: 0 10px 30px rgba(30, 58, 138, .25);
-    margin-bottom: .6rem;
+/* Barra superior compacta */
+/* Lo fijo es el envoltorio: el bloque interno solo mide lo que la barra */
+[data-testid="stLayoutWrapper"]:has(> .st-key-barra) {
+    position: sticky; top: 0; z-index: 50;
+    background: var(--eth-fondo, #fff);
+    border-bottom: 1px solid rgba(128,128,128,.14);
+    padding: .35rem 0 .55rem; margin-bottom: .4rem;
 }
-.eth-hero h1 {
-    font-size: 2.1rem; font-weight: 700; margin: 0; padding: 0;
-    color: #fff; letter-spacing: -.02em;
+/* La cabecera de Streamlit es transparente y no debe tapar los clics */
+[data-testid="stHeader"] {pointer-events: none;}
+[data-testid="stHeader"] button {pointer-events: auto;}
+/* Con la barra lateral cerrada, Streamlit pone su botón arriba a la
+   izquierda: se deja sitio para que no tape el logo */
+body:has([data-testid="stExpandSidebarButton"]) .st-key-barra {padding-left: 2.8rem;}
+.eth-marca {display: flex; align-items: center; gap: .6rem; min-width: 0;}
+.eth-logo {
+    flex: none; width: 34px; height: 34px; border-radius: 10px;
+    display: grid; place-items: center; font-size: 1.05rem;
+    background: linear-gradient(135deg, #1E3A8A, #3B5BDB 60%, #7C3AED);
+    box-shadow: 0 4px 12px rgba(59, 91, 219, .3);
 }
-.eth-hero p {margin: .35rem 0 0; opacity: .92; font-size: 1rem; line-height: 1.45;}
+.eth-marca b {font-size: 1.05rem; font-weight: 700; letter-spacing: -.01em;}
+.eth-marca small {
+    display: block; font-size: .78rem; opacity: .6; line-height: 1.25;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.eth-marca > div {min-width: 0;}
+.st-key-barra [data-testid="stPopover"] button {
+    border-radius: 10px; padding: .3rem .7rem; font-size: .85rem;
+}
+
+/* Pantalla de bienvenida */
+.eth-bienvenida {text-align: center; padding: 1.6rem 0 1.2rem;}
+.eth-bienvenida .eth-logo {
+    width: 64px; height: 64px; border-radius: 20px; font-size: 1.9rem;
+    margin: 0 auto 1rem; box-shadow: 0 12px 30px rgba(59, 91, 219, .35);
+}
 .eth-badge {
-    display: inline-block; font-size: .72rem; font-weight: 600;
-    letter-spacing: .06em; text-transform: uppercase;
-    background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.3);
-    border-radius: 999px; padding: .18rem .65rem; margin-bottom: .7rem;
+    display: inline-block; font-size: .7rem; font-weight: 600;
+    letter-spacing: .07em; text-transform: uppercase; color: #3B5BDB;
+    background: rgba(59, 91, 219, .08); border: 1px solid rgba(59, 91, 219, .2);
+    border-radius: 999px; padding: .2rem .7rem; margin-bottom: .8rem;
+}
+.eth-bienvenida h1 {
+    font-size: 2rem; font-weight: 700; letter-spacing: -.025em;
+    line-height: 1.2; margin: 0; padding: 0;
+}
+.eth-bienvenida p {
+    max-width: 520px; margin: .6rem auto 0; font-size: 1rem;
+    line-height: 1.5; opacity: .68;
+}
+.eth-seccion {
+    font-size: .78rem; font-weight: 600; letter-spacing: .05em;
+    text-transform: uppercase; opacity: .55; margin: 1.1rem 0 .4rem;
 }
 
-/* Mensajes */
+/* Mensajes: burbujas. EthicAI a la izquierda sin caja; el usuario a la
+   derecha en azul */
 [data-testid="stChatMessage"] {
-    border-radius: 14px;
-    padding: .9rem 1rem;
-    border: 1px solid rgba(128,128,128,.16);
-    background: rgba(128,128,128,.035);
+    background: transparent; border: none; padding: .45rem 0; gap: .8rem;
 }
-[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]),
+[data-testid="stChatMessage"] > div:first-child {
+    width: 34px; height: 34px; border-radius: 10px; color: #fff;
+    background: linear-gradient(135deg, #1E3A8A, #3B5BDB 60%, #7C3AED);
+}
+[data-testid="stChatMessage"] > div:first-child * {color: #fff !important;}
 [data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) {
-    background: rgba(59, 91, 219, .08);
-    border-color: rgba(59, 91, 219, .22);
+    flex-direction: row-reverse;
 }
+[data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) > div:first-child {
+    display: none;
+}
+[data-testid="stChatMessageContent"][aria-label="Chat message from user"] {
+    flex: 0 1 auto; width: auto; max-width: 80%; margin-left: auto;
+    background: linear-gradient(135deg, #1E3A8A, #3B5BDB);
+    border-radius: 18px 18px 4px 18px; padding: .6rem 1rem;
+    box-shadow: 0 4px 14px rgba(30, 58, 138, .18);
+}
+[data-testid="stChatMessageContent"][aria-label="Chat message from user"] > div {width: auto !important;}
+[data-testid="stChatMessageContent"][aria-label="Chat message from user"] * {color: #fff !important;}
+[data-testid="stChatMessageContent"][aria-label="Chat message from user"] p:last-child {margin-bottom: 0;}
+[data-testid="stChatMessageContent"][aria-label="Chat message from user"] [data-testid="stMarkdownContainer"] {
+    margin-bottom: 0 !important;
+}
+/* Mientras se genera una respuesta, Streamlit deja en gris los elementos de
+   la ejecución anterior (opciones, sugerencias); mejor no mostrarlos */
+[data-testid="stMain"] [data-stale="true"] {visibility: hidden;}
 [data-testid="stChatMessage"] h4 {margin-top: 0;}
+
+/* Entrada de chat */
+[data-testid="stChatInput"] {
+    border-radius: 16px !important;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, .08);
+}
+
+/* Preguntas sugeridas */
+.st-key-sugerencias {justify-content: center; gap: .5rem;}
+.st-key-sugerencias .stButton > button {
+    border-radius: 999px; font-size: .85rem; padding: .35rem .9rem; min-height: 0;
+}
+
+@media (max-width: 640px) {
+    [data-testid="stMainBlockContainer"] {padding-top: .6rem !important; padding-bottom: 1.5rem !important;}
+    .eth-bienvenida {padding: .6rem 0 .4rem;}
+    .eth-bienvenida .eth-badge {display: none;}
+    .eth-bienvenida h1 {font-size: 1.4rem;}
+    .eth-bienvenida p {font-size: .9rem; margin-top: .4rem;}
+    .st-key-sugerencias .stButton > button {white-space: normal; text-align: center;}
+    .st-key-sugerencias .stButton p {white-space: normal !important;}
+    .eth-marca small {display: none;}
+    .st-key-menu .stButton > button {min-height: 0 !important; padding: .6rem .9rem;}
+    .st-key-menu [data-testid="stColumn"] {min-width: calc(50% - .5rem) !important;}
+    .st-key-menu .stButton p + p {display: none !important;}
+    [data-testid="stChatMessageContent"][aria-label="Chat message from user"] {max-width: 88%;}
+}
 
 /* Botones */
 .stButton > button {
@@ -94,7 +183,7 @@ html, body, [class*="css"], .stMarkdown, button, input, textarea {
     justify-content: flex-start;
     padding: .8rem 1rem;
 }
-.st-key-menu .stButton > button {min-height: 100px; align-items: flex-start;}
+.st-key-menu .stButton > button {min-height: 112px; align-items: flex-start;}
 .st-key-menu .stButton > button > div,
 .st-key-ejemplos .stButton > button > div,
 .st-key-menu .stButton > button span,
@@ -110,6 +199,10 @@ html, body, [class*="css"], .stMarkdown, button, input, textarea {
 }
 .st-key-menu .stButton p:first-child {font-weight: 600; font-size: 1rem; margin-bottom: .25rem;}
 .st-key-menu .stButton p + p {font-size: .85rem; opacity: .7; font-weight: 400;}
+.st-key-menu .stButton span[role="img"] {width: auto !important;
+    color: #3B5BDB; font-size: 1.25rem; vertical-align: -4px; margin-right: .3rem;
+}
+.st-key-menu .stButton > button {border-radius: 14px; border-color: rgba(128,128,128,.2);}
 /* Ejemplos */
 .st-key-ejemplos .stButton > button {text-align: left; justify-content: flex-start; padding: .65rem 1rem;}
 
@@ -215,7 +308,7 @@ if OSCURO:
     --eth-accent: #A5B4FC;
 }
 .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"],
-[data-testid="stHeader"], [data-testid="stBottom"], [data-testid="stBottom"] > div,
+[data-testid="stBottom"], [data-testid="stBottom"] > div,
 [data-testid="stBottomBlockContainer"] {
     background-color: var(--eth-bg) !important;
 }
@@ -234,19 +327,21 @@ if OSCURO:
 [data-testid="stToolbar"] * {color: var(--eth-muted) !important;}
 hr {border-color: var(--eth-border) !important;}
 
-/* Mensajes */
-[data-testid="stChatMessage"] {
-    background: var(--eth-surface) !important;
-    border-color: var(--eth-border) !important;
+/* Mensajes y barra superior */
+[data-testid="stLayoutWrapper"]:has(> .st-key-barra) {background: var(--eth-bg) !important;
+    border-color: var(--eth-border) !important;}
+[data-testid="stChatMessageContent"][aria-label="Chat message from user"] {
+    background: linear-gradient(135deg, #3730A3, #4F46E5) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .35) !important;
 }
-[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]),
-[data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) {
-    background: rgba(99, 102, 241, .16) !important;
-    border-color: rgba(129, 140, 248, .35) !important;
+.eth-badge {color: var(--eth-accent) !important; background: rgba(129,140,248,.12) !important;
+            border-color: rgba(129,140,248,.3) !important;}
+.st-key-menu .stButton span[role="img"] {color: var(--eth-accent) !important;}
+[data-testid="stPopoverBody"] {
+    background: var(--eth-surface) !important; border: 1px solid var(--eth-border) !important;
 }
-[data-testid="stChatMessage"] [data-testid^="stChatMessageAvatar"] {
-    background: rgba(148,163,184,.16) !important;
-}
+[data-testid="stPopoverBody"] label, [data-testid="stPopoverBody"] label * {color: var(--eth-muted) !important;}
+[data-testid="stChatInput"] {box-shadow: 0 6px 24px rgba(0, 0, 0, .35) !important;}
 [data-testid="stChatMessage"] code {background: rgba(148,163,184,.15); color: var(--eth-accent);}
 
 /* Botones y controles */
@@ -295,7 +390,6 @@ hr {border-color: var(--eth-border) !important;}
 [data-testid="stSidebar"] .eth-doc {border-color: var(--eth-border);}
 [data-testid="stSidebar"] .eth-doc span.n {background: rgba(129,140,248,.18); color: var(--eth-accent);}
 [data-testid="stSpinner"] * {color: var(--eth-muted) !important;}
-.eth-hero {box-shadow: 0 10px 30px rgba(0, 0, 0, .45);}
 </style>
 """, unsafe_allow_html=True)
 
@@ -357,25 +451,42 @@ except FileNotFoundError as e:
 # Cabecera
 # ---------------------------------------------------------------------------
 
-st.markdown(f"""
-<div class="eth-hero">
+# La entrada se lee antes de dibujar la página (st.chat_input queda fijo
+# abajo igualmente): así se sabe si hay que mostrar la bienvenida o la
+# respuesta en curso, y no se dibujan botones mientras se genera.
+escrito = st.chat_input(t("placeholder", L))
+consulta = escrito or st.session_state.entrada
+st.session_state.entrada = None
+ocupado = bool(consulta or st.session_state.perspectiva)
+# Pantalla de bienvenida: conversación vacía y sin nada en curso
+BIENVENIDA = (st.session_state.menu and not ocupado
+              and not historial.tiene_contenido(st.session_state.mensajes))
+
+with st.container(key="barra", horizontal=True, vertical_alignment="center",
+                  horizontal_alignment="distribute"):
+    st.markdown(f"""
+<div class="eth-marca"><div class="eth-logo">⚖️</div>
+<div><b>EthicAI</b><small>{t("subtitulo", L)}</small></div></div>
+""", unsafe_allow_html=True, width="stretch")
+    with st.popover(t("ajustes", L), icon=":material/tune:", width="content"):
+        st.segmented_control(
+            t("idioma", L), options=list(IDIOMAS), format_func=IDIOMAS.get,
+            default=L, key="selector_idioma", on_change=cambiar_idioma,
+        )
+        st.segmented_control(
+            t("tema", L), options=["claro", "oscuro"],
+            format_func=lambda k: f":material/{'light_mode' if k == 'claro' else 'dark_mode'}: {t(k, L)}",
+            default=st.session_state.tema, key="selector_tema", on_change=cambiar_tema,
+        )
+
+if BIENVENIDA:
+    st.markdown(f"""
+<div class="eth-bienvenida">
   <span class="eth-badge">{t("insignia", L)}</span>
-  <h1>⚖️ EthicAI</h1>
-  <p>{t("subtitulo", L)}</p>
+  <h1>{t("bienvenida_titulo", L)}</h1>
+  <p>{t("bienvenida_texto", L)}</p>
 </div>
 """, unsafe_allow_html=True)
-
-with st.container(key="ajustes", horizontal=True, horizontal_alignment="distribute"):
-    st.segmented_control(
-        t("idioma", L), options=list(IDIOMAS), format_func=IDIOMAS.get,
-        default=L, key="selector_idioma", on_change=cambiar_idioma,
-        label_visibility="collapsed",
-    )
-    st.segmented_control(
-        t("tema", L), options=["claro", "oscuro"], format_func=lambda k: t(k, L),
-        default=st.session_state.tema, key="selector_tema", on_change=cambiar_tema,
-        label_visibility="collapsed",
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -474,10 +585,8 @@ with st.sidebar:
         st.session_state.historial_cargado = True
         st.rerun()
 
-    st.markdown("## ⚖️ EthicAI")
-    st.caption(t("subtitulo", L))
-    st.button(t("nueva_conversacion", L), type="primary", use_container_width=True,
-              on_click=estado_inicial)
+    st.button(t("nueva_conversacion", L), type="primary", icon=":material/edit_square:",
+              use_container_width=True, on_click=estado_inicial)
 
     st.markdown(f"**{t('historial', L)}**")
     conversaciones = historial.ordenar(st.session_state.conversaciones)
@@ -507,11 +616,12 @@ with st.sidebar:
     st.markdown(docs, unsafe_allow_html=True)
     st.download_button(
         t("descargar", L), data=exportar_markdown(), file_name=t("nombre_archivo", L),
-        mime="text/markdown", use_container_width=True,
+        mime="text/markdown", use_container_width=True, icon=":material/download:",
         disabled=len(st.session_state.mensajes) < 2,
     )
     if conversaciones:
-        with st.popover(t("borrar_historial", L), use_container_width=True):
+        with st.popover(t("borrar_historial", L), icon=":material/delete:",
+                        use_container_width=True):
             st.caption(t("confirmar_borrado", L))
             st.button(t("si_borrar", L), on_click=borrar_historial, use_container_width=True)
     st.caption(t("aviso", L))
@@ -523,7 +633,7 @@ with st.sidebar:
 # ---------------------------------------------------------------------------
 
 def mostrar_fuentes(fragmentos) -> None:
-    with st.expander(t("fragmentos_consultados", L)):
+    with st.expander(t("fragmentos_consultados", L), icon=":material/menu_book:"):
         for r in fragmentos:
             f = r.fragmento
             st.markdown(f"**[{f.etiqueta}]** · {t('similitud', L)} {r.similitud:.2f}")
@@ -531,6 +641,8 @@ def mostrar_fuentes(fragmentos) -> None:
 
 
 for m in st.session_state.mensajes:
+    if m.get("i18n") == ["saludo"]:
+        continue  # la pantalla de bienvenida hace de saludo
     with st.chat_message(m["role"], avatar=AVATAR[m["role"]]):
         st.markdown(texto_mensaje(m))
         if m.get("citas_eliminadas"):
@@ -543,13 +655,7 @@ for m in st.session_state.mensajes:
 # Entrada del usuario
 # ---------------------------------------------------------------------------
 # El chat siempre está abierto: se puede escribir en cualquier momento, sin
-# usar las opciones. La entrada se lee antes de dibujar los botones para no
-# mostrarlos mientras se genera una respuesta.
-
-escrito = st.chat_input(t("placeholder", L))
-consulta = escrito or st.session_state.entrada
-st.session_state.entrada = None
-ocupado = bool(consulta or st.session_state.perspectiva)
+# usar las opciones. La entrada se lee al principio (ver la cabecera).
 
 
 # ---------------------------------------------------------------------------
@@ -570,15 +676,25 @@ if not ocupado:
             cols = st.columns(2)
             descripciones = t("opciones_desc", L)
             for i, (clave, etiqueta) in enumerate(t("opciones", L).items()):
-                if cols[i % 2].button(f"{etiqueta}\n\n{descripciones[clave]}",
+                if cols[i % 2].button(f":material/{ICONOS[clave]}: {etiqueta}\n\n{descripciones[clave]}",
                                       key=f"op_{clave}", use_container_width=True):
                     elegir_opcion(clave)
+                    st.rerun()
+
+    if BIENVENIDA:
+        st.markdown(f'<div class="eth-seccion" style="text-align:center">'
+                    f'{t("sugerencias_titulo", L)}</div>', unsafe_allow_html=True)
+        with st.container(key="sugerencias", horizontal=True):
+            for i, pregunta in enumerate(t("sugerencias", L)):
+                if st.button(pregunta, key=f"su_{i}", width="content"):
+                    st.session_state.entrada = pregunta
                     st.rerun()
 
     if st.session_state.ejemplos:
         with st.container(key="ejemplos"):
             for i, ejemplo in enumerate(t("ejemplos", L)[st.session_state.ejemplos]):
-                if st.button(f"💬 {ejemplo}", key=f"ej_{i}", use_container_width=True):
+                if st.button(ejemplo, key=f"ej_{i}", icon=":material/chat_bubble:",
+                             use_container_width=True):
                     st.session_state.entrada = ejemplo
                     st.session_state.ejemplos = None
                     st.rerun()
@@ -596,11 +712,11 @@ if not ocupado:
 
         if len(st.session_state.mensajes) > 2 and not st.session_state.menu:
             c1, c2 = st.columns(2)
-            if c1.button(t("nueva_consulta", L), use_container_width=True):
+            if c1.button(t("nueva_consulta", L), icon=":material/add:", use_container_width=True):
                 st.session_state.update(menu=True, ultima=None, caso_pendiente=None, ejemplos=None)
                 st.session_state.mensajes.append({"role": "assistant", "i18n": ["otro_caso"]})
                 st.rerun()
-            if c2.button(t("terminar", L), use_container_width=True):
+            if c2.button(t("terminar", L), icon=":material/check_circle:", use_container_width=True):
                 st.session_state.mensajes.append({"role": "assistant", "i18n": ["despedida"]})
                 st.session_state.update(terminado=True, ejemplos=None, ultima=None,
                                         caso_pendiente=None)

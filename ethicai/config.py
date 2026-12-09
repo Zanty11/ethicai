@@ -58,4 +58,15 @@ NIVEL_RAZONAMIENTO = _leer("ETHICAI_RAZONAMIENTO", "low").strip().lower()
 # Segundos máximos de espera por una respuesta (o por el primer trozo).
 # La capa gratuita a veces tarda minutos; pasado este tiempo se usa el
 # siguiente modelo de MODELOS_RESPALDO.
-TIEMPO_MAXIMO = float(_leer("ETHICAI_TIEMPO_MAXIMO", "20"))
+TIEMPO_MAXIMO = float(_leer("ETHICAI_TIEMPO_MAXIMO", "12"))
+# Minutos que se deja de usar un modelo que no respondió a tiempo. Con pausas
+# cortas, cada pocas preguntas el usuario volvía a esperar TIEMPO_MAXIMO
+# segundos antes de pasar al modelo de respaldo.
+PAUSA_MODELO_LENTO = float(_leer("ETHICAI_PAUSA_LENTO", "15")) * 60
+
+# Fecha de la última actualización de la base de conocimiento (se muestra en
+# "Acerca de y privacidad"); cámbiala al agregar o reemplazar documentos.
+FECHA_CORPUS = _leer("ETHICAI_FECHA_CORPUS", "2026-12-08")
+
+# Largo máximo de un mensaje del usuario (el cuadro de texto no deja escribir más)
+MAX_CARACTERES = int(_leer("ETHICAI_MAX_CARACTERES", "2000"))

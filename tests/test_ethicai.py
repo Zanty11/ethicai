@@ -484,3 +484,185 @@ def test_titulo_sin_emoji():
     assert historial.limpiar_titulo("📰 Dilemas periodísticos") == "Dilemas periodísticos"
     assert historial.limpiar_titulo("¿Puedo usar IA?") == "¿Puedo usar IA?"
     assert historial.titulo([{"role": "user", "content": "🤖  Dilemas de IA"}], "es") == "Dilemas de IA"
+
+
+@pytest.mark.parametrize("tipo_error", ["modelo", "inesperado"])
+def test_app_errores_sin_detalles_tecnicos(monkeypatch, tmp_path, tipo_error):
+    # Ante una falla del servicio o un error inesperado, el usuario ve un
+    # mensaje comprensible y la conversación sigue: nunca trazas, rutas ni claves.
+    if not list(FUENTES.glob("*.pdf")):
+        pytest.skip("no hay PDF en data/fuentes")
+    from streamlit.testing.v1 import AppTest
+    import ethicai.llm
+    from ethicai import config
+
+    detalle = "Traceback C:/servidor/interno/app.py clave=AIzaSECRETO"
+
+    def fallar(sistema, mensaje):
+        if tipo_error == "modelo":
+            raise ethicai.llm.ErrorModelo(detalle)
+        raise ValueError(detalle)
+
+    import streamlit as st
+    st.cache_resource.clear()  # que no reutilice el asistente de otra prueba
+    cliente = ClienteSimulado(respuesta=fallar)
+    monkeypatch.setattr(ethicai.llm, "ClienteGemini", lambda *a, **k: cliente)
+    monkeypatch.setattr(config, "CARPETA_INDICE", tmp_path / "indice")
+    monkeypatch.setattr(config, "UMBRAL_SIMILITUD", 0.0)
+
+    at = AppTest.from_file(str(RAIZ / "app.py"), default_timeout=30).run()
+    # Un mensaje con solo espacios se ignora
+    at.chat_input[0].set_value("   ").run()
+    assert not at.chat_message
+
+    at.chat_input[0].set_value("¿Puedo publicar el nombre de una víctima menor de edad?").run()
+    assert not at.exception
+    ultimo = at.chat_message[-1].markdown[0].value
+    assert "⚠️" in ultimo
+    pagina = " ".join(m.value for m in at.markdown)
+    assert "SECRETO" not in pagina and "servidor/interno" not in pagina and "Traceback" not in pagina
+
+
+def test_limite_por_minuto_cambia_de_modelo_sin_esperar(monkeypatch):
+    # Cada modelo tiene su propio límite por minuto: ante un 429 se pasa al
+    # siguiente en el acto, sin las esperas de 2, 4 y 8 s del reintento.
+    c, usados = _cliente_falso(monkeypatch, set())
+    original = c.cliente.models.generate_content
+    esperas = []
+    monkeypatch.setattr(llm.time, "sleep", lambda s: esperas.append(s))
+
+    def saturado(model, contents, config):
+        if model == "principal":
+            usados.append(model)
+            raise RuntimeError("429 RESOURCE_EXHAUSTED. GenerateRequestsPerMinutePerProjectPerModel")
+        return original(model, contents, config)
+
+    c.cliente.models.generate_content = saturado
+    assert c.generar("s", "m") == "respuesta de ligero"
+    assert usados == ["principal", "ligero"] and esperas == []
+    # Durante el minuto siguiente no se insiste con el modelo saturado
+    c.generar("s", "m")
+    assert usados == ["principal", "ligero", "ligero"]
+    assert "principal" not in c.agotados
+
+
+def test_ultimo_modelo_con_limite_reintenta(monkeypatch):
+    # Si no queda otro modelo, sí se espera y se reintenta el último
+    c, usados = _cliente_falso(monkeypatch, {"principal", "ligero"})
+    original = c.cliente.models.generate_content
+    esperas = []
+    monkeypatch.setattr(llm.time, "sleep", lambda s: esperas.append(s))
+    fallos = {"n": 0}
+
+    def una_vez(model, contents, config):
+        if model == "ligero-2" and fallos["n"] == 0:
+            fallos["n"] += 1
+            raise RuntimeError("429 RESOURCE_EXHAUSTED per minute")
+        return original(model, contents, config)
+
+    c.cliente.models.generate_content = una_vez
+    assert c.generar("s", "m") == "respuesta de ligero-2"
+    assert esperas == [2.0]
+
+
+def test_aviso_de_transparencia():
+    # La rúbrica pide declarar que es automatizado, que no sustituye asesoría
+    # profesional, la fecha del corpus y qué pasa con los datos.
+    from ethicai.i18n import fecha_legible
+    assert fecha_legible("2026-12-08", "es") == "8 de diciembre de 2026"
+    assert fecha_legible("2026-12-08", "en") == "December 8, 2026"
+    for idioma, claves in (("es", ["automatizado", "asesoría jurídica", "Google Gemini", "navegador"]),
+                           ("en", ["automated", "legal or professional advice", "Google Gemini"]),
+                           ("pt", ["automatizado", "assessoria jurídica", "Google Gemini"])):
+        texto = i18n.t("acerca_texto", idioma, fecha="x", documentos="- doc")
+        assert all(c in texto for c in claves), idioma
+
+
+# -- Catálogo, páginas y reutilización de vectores ------------------------------
+
+def test_paginas_de_los_fragmentos():
+    if not list(FUENTES.glob("*UNESCO*.pdf")):
+        pytest.skip("falta el PDF de la UNESCO")
+    frags = {f.etiqueta: f for f in ingesta.cargar_fuentes(FUENTES)}
+    assert all(f.pagina >= 1 and f.archivo for f in frags.values())
+    # Coinciden con el índice impreso del PDF de la UNESCO
+    assert frags["UNESCO, párr. 112"].pagina == 36
+    assert frags["UNESCO, párr. 141"].pagina == 44
+    assert frags["SPJ, Minimizar el daño, pauta 3"].pagina == 2
+
+
+def test_documento_nuevo_con_articulos_y_ficha():
+    # Un documento del corpus que llegue sin formato conocido se divide por
+    # artículos y toma la sigla y el nombre de su ficha del catálogo
+    texto = "\n".join(
+        f"Artículo {n}. El periodista debe respetar la norma número {n} con rigor, "
+        f"veracidad y responsabilidad ante el público en todo momento."
+        for n in range(1, 7))
+    ficha = {"sigla": "CPE", "nombre": "Código de ética del periodista", "anio": 2020,
+             "tipo": "Código deontológico", "ambito": "Ecuador"}
+    frags = ingesta.fragmentar(texto, "codigo-ecuador.pdf", ficha)
+    assert [f.etiqueta for f in frags] == [f"CPE, art. {n}" for n in range(1, 7)]
+    assert frags[0].documento == "Código de ética del periodista (CPE, 2020)"
+    assert frags[2].texto.startswith("El periodista debe respetar la norma número 3")
+
+
+def test_catalogo_describe_cada_fuente():
+    from ethicai import catalogo
+    fichas = catalogo.cargar(FUENTES)
+    spj = catalogo.ficha_de(fichas, "SPJ-Code-of-Ethics-2026.pdf")
+    assert spj["ambito"] == "Estados Unidos" and spj["tipo"] == "Código deontológico"
+    assert catalogo.descripcion(spj) == "Código deontológico · Estados Unidos · 2026"
+    # Un PDF sin ficha usa el nombre del archivo como sigla
+    assert catalogo.ficha_de(fichas, "otro-documento.pdf")["sigla"] == "otro-documento"
+
+
+def test_contexto_situa_cada_fuente(indice):
+    from ethicai.orquestador import formatear_contexto
+    from ethicai.indice import Resultado
+    f = next(x for x in indice.fragmentos if x.etiqueta.startswith("SPJ"))
+    texto = formatear_contexto([Resultado(f, 0.9)], indice)
+    assert "Código deontológico" in texto and "Estados Unidos" in texto
+
+
+def test_indice_reutiliza_vectores(tmp_path, monkeypatch):
+    # Rehacer el índice solo pide a la API los textos nuevos o modificados
+    from ethicai import indice as mod
+    pedidos = []
+
+    class Contador(ClienteSimulado):
+        def embeddings(self, textos, tipo="RETRIEVAL_DOCUMENT"):
+            pedidos.append(len(textos))
+            return super().embeddings(textos, tipo)
+
+    frags = [ingesta.Fragmento(id=f"x-{i}", etiqueta=f"X, {i}", documento="X", apartado=str(i),
+                               texto=f"texto de prueba número {i}") for i in range(5)]
+    monkeypatch.setattr(mod, "cargar_fuentes", lambda carpeta: [ingesta.Fragmento(**f.a_dict()) for f in frags])
+    carpeta = tmp_path / "fuentes"; carpeta.mkdir()
+    mod.Indice.construir(carpeta, tmp_path / "indice", Contador())
+    assert pedidos == [5]
+    # Cambia la versión del índice y un fragmento: solo se recalcula ese
+    monkeypatch.setattr(mod, "VERSION_INDICE", mod.VERSION_INDICE + 1)
+    frags[2].texto = "texto modificado"
+    i = mod.Indice.construir(carpeta, tmp_path / "indice", Contador())
+    assert pedidos == [5, 1] and len(i.fragmentos) == 5
+
+
+def test_corte_de_red_cambia_de_modelo(monkeypatch):
+    # Un corte de conexión (WinError 10054) es temporal: se pasa al siguiente
+    # modelo en lugar de mostrar un error al usuario
+    c, usados = _cliente_falso(monkeypatch, set())
+    original = c.cliente.models.generate_content
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+
+    class ConnectError(Exception):
+        pass
+
+    def cortado(model, contents, config):
+        if model == "principal":
+            usados.append(model)
+            raise ConnectError("[WinError 10054] Se ha forzado la interrupción de una conexión")
+        return original(model, contents, config)
+
+    c.cliente.models.generate_content = cortado
+    assert c.generar("s", "m") == "respuesta de ligero"
+    assert usados == ["principal", "ligero"]

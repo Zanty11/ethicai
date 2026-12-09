@@ -37,12 +37,29 @@ TEXTOS: dict[str, dict] = {
         "claro": "Claro",
         "oscuro": "Oscuro",
         "cargando": "Preparando la base de conocimiento...",
-        "error_clave": "No se pudo conectar con Gemini: {e}\n\nRevisa la clave GEMINI_API_KEY.",
-        "error_fuentes": "{e}. Copia los PDF de la FIP, la SPJ y la UNESCO en data/fuentes/.",
+        "error_clave": ("El asistente no está disponible en este momento porque no pudo "
+                        "conectarse al servicio de IA. Si administras esta instalación, "
+                        "revisa la clave GEMINI_API_KEY."),
+        "error_fuentes": ("El asistente no está disponible porque falta su base de conocimiento. "
+                          "Si administras esta instalación, revisa la carpeta de fuentes."),
         "base_conocimiento": "Base de conocimiento",
         "fragmentos": "fragmentos",
         "aviso": ("EthicAI no emite veredictos ni sustituye tu criterio. Las respuestas "
                   "pueden contener errores: verifica siempre las citas en el documento original."),
+        "acerca": "Acerca de y privacidad",
+        "acerca_texto": (
+            "**Qué es.** EthicAI es un sistema automatizado: usa un modelo de IA generativa "
+            "(Google Gemini) que busca en su base de conocimiento y redacta una respuesta. "
+            "No es una persona.\n\n"
+            "**Sus límites.** Solo conoce los documentos de su base y puede equivocarse: "
+            "verifica las citas en el documento original. No emite veredictos y **no sustituye "
+            "la asesoría jurídica o profesional** ni tu propio criterio.\n\n"
+            "**Base de conocimiento** (actualizada el {fecha}):\n\n{documentos}\n\n"
+            "**Privacidad.** Tus conversaciones se guardan solo en este navegador y puedes "
+            "borrarlas cuando quieras. Para responder, tu mensaje se envía a la API de Google "
+            "Gemini. EthicAI no pide cuentas ni guarda datos personales en un servidor: evita "
+            "escribir datos personales o sensibles."
+        ),
         "reiniciar": "Reiniciar conversación",
         "descargar": "Descargar conversación",
         "nombre_archivo": "conversacion-ethicai.md",
@@ -53,6 +70,8 @@ TEXTOS: dict[str, dict] = {
         "copiar": "Copiar respuesta",
         "copiado": "Copiado",
         "similitud": "similitud",
+        "abrir_pagina": "Abrir en el documento original (pág. {p})",
+        "abrir_documento": "Abrir el documento original",
         "citas_eliminadas": "Se eliminaron citas que no correspondían a los fragmentos recuperados: {c}",
         "profundizar": "¿Quieres profundizar o contrastar el caso desde otra perspectiva ética?",
         "nueva_consulta": "Nueva consulta",
@@ -66,9 +85,10 @@ TEXTOS: dict[str, dict] = {
         "analizar_desde": "Analizar desde: {n}",
         "error_modelo": ("⚠️ No pude contactar al modelo en este momento (posible límite de la capa "
                          "gratuita). Intenta de nuevo en un minuto."),
-        "error_cuota": ("⏳ Se agotó por hoy la cuota gratuita de Google Gemini para esta clave "
-                        "(todos los modelos disponibles). Vuelve a intentarlo más tarde o usa "
-                        "otra clave de Google AI Studio en `.streamlit/secrets.toml`."),
+        "error_cuota": ("⏳ Por hoy se alcanzó el límite de consultas gratuitas del servicio de "
+                        "IA. Tu conversación está guardada: vuelve a intentarlo más tarde."),
+        "error_inesperado": ("⚠️ Algo salió mal al preparar la respuesta. Tu conversación sigue "
+                             "aquí: vuelve a enviar el mensaje o reformúlalo."),
         "historial": "Historial",
         "nueva_conversacion": "Nueva conversación",
         "conversacion_sin_titulo": "Nueva conversación",
@@ -181,12 +201,30 @@ TEXTOS: dict[str, dict] = {
         "claro": "Light",
         "oscuro": "Dark",
         "cargando": "Preparing the knowledge base...",
-        "error_clave": "Could not connect to Gemini: {e}\n\nCheck the GEMINI_API_KEY.",
-        "error_fuentes": "{e}. Copy the IFJ, SPJ and UNESCO PDFs into data/fuentes/.",
+        "error_clave": ("The assistant is not available right now because it could not "
+                        "connect to the AI service. If you manage this installation, "
+                        "check the GEMINI_API_KEY."),
+        "error_fuentes": ("The assistant is not available because its knowledge base is missing. "
+                          "If you manage this installation, check the sources folder."),
         "base_conocimiento": "Knowledge base",
         "fragmentos": "passages",
         "aviso": ("EthicAI does not hand down verdicts or replace your judgement. Answers "
                   "may contain errors: always check the citations in the original document."),
+        "acerca": "About & privacy",
+        "acerca_texto": (
+            "**What it is.** EthicAI is an automated system: it uses a generative AI model "
+            "(Google Gemini) that searches its knowledge base and writes an answer. "
+            "It is not a person.\n\n"
+            "**Its limits.** It only knows the documents in its knowledge base and can make "
+            "mistakes: check the citations in the original document. It does not hand down "
+            "verdicts and **does not replace legal or professional advice** or your own "
+            "judgement.\n\n"
+            "**Knowledge base** (updated on {fecha}):\n\n{documentos}\n\n"
+            "**Privacy.** Your conversations are saved only in this browser and you can delete "
+            "them at any time. To answer, your message is sent to the Google Gemini API. "
+            "EthicAI requires no account and stores no personal data on a server: avoid "
+            "writing personal or sensitive information."
+        ),
         "reiniciar": "Restart conversation",
         "descargar": "Download conversation",
         "nombre_archivo": "ethicai-conversation.md",
@@ -197,6 +235,8 @@ TEXTOS: dict[str, dict] = {
         "copiar": "Copy answer",
         "copiado": "Copied",
         "similitud": "similarity",
+        "abrir_pagina": "Open in the original document (p. {p})",
+        "abrir_documento": "Open the original document",
         "citas_eliminadas": "Citations that did not match the retrieved passages were removed: {c}",
         "profundizar": "Want to go deeper or look at the case from another ethical perspective?",
         "nueva_consulta": "New question",
@@ -210,9 +250,10 @@ TEXTOS: dict[str, dict] = {
         "analizar_desde": "Analyse from: {n}",
         "error_modelo": ("⚠️ I couldn't reach the model right now (possibly the free tier "
                          "limit). Please try again in a minute."),
-        "error_cuota": ("⏳ The free Google Gemini quota for this key is used up for today "
-                        "(all available models). Please try again later or use another "
-                        "Google AI Studio key in `.streamlit/secrets.toml`."),
+        "error_cuota": ("⏳ The free daily limit of the AI service has been reached. Your "
+                        "conversation is saved: please try again later."),
+        "error_inesperado": ("⚠️ Something went wrong while preparing the answer. Your "
+                             "conversation is still here: send the message again or rephrase it."),
         "historial": "History",
         "nueva_conversacion": "New chat",
         "conversacion_sin_titulo": "New chat",
@@ -324,12 +365,29 @@ TEXTOS: dict[str, dict] = {
         "claro": "Claro",
         "oscuro": "Escuro",
         "cargando": "Preparando a base de conhecimento...",
-        "error_clave": "Não foi possível conectar ao Gemini: {e}\n\nVerifique a chave GEMINI_API_KEY.",
-        "error_fuentes": "{e}. Copie os PDFs da FIJ, da SPJ e da UNESCO para data/fuentes/.",
+        "error_clave": ("O assistente não está disponível agora porque não conseguiu se "
+                        "conectar ao serviço de IA. Se você administra esta instalação, "
+                        "verifique a chave GEMINI_API_KEY."),
+        "error_fuentes": ("O assistente não está disponível porque falta a base de conhecimento. "
+                          "Se você administra esta instalação, verifique a pasta de fontes."),
         "base_conocimiento": "Base de conhecimento",
         "fragmentos": "trechos",
         "aviso": ("O EthicAI não emite veredictos nem substitui o seu critério. As respostas "
                   "podem conter erros: verifique sempre as citações no documento original."),
+        "acerca": "Sobre e privacidade",
+        "acerca_texto": (
+            "**O que é.** O EthicAI é um sistema automatizado: usa um modelo de IA generativa "
+            "(Google Gemini) que pesquisa sua base de conhecimento e redige uma resposta. "
+            "Não é uma pessoa.\n\n"
+            "**Seus limites.** Conhece apenas os documentos da sua base e pode errar: verifique "
+            "as citações no documento original. Não emite veredictos e **não substitui a "
+            "assessoria jurídica ou profissional** nem o seu próprio critério.\n\n"
+            "**Base de conhecimento** (atualizada em {fecha}):\n\n{documentos}\n\n"
+            "**Privacidade.** Suas conversas ficam salvas apenas neste navegador e você pode "
+            "apagá-las quando quiser. Para responder, sua mensagem é enviada à API do Google "
+            "Gemini. O EthicAI não pede contas nem guarda dados pessoais em um servidor: evite "
+            "escrever dados pessoais ou sensíveis."
+        ),
         "reiniciar": "Reiniciar conversa",
         "descargar": "Baixar conversa",
         "nombre_archivo": "conversa-ethicai.md",
@@ -340,6 +398,8 @@ TEXTOS: dict[str, dict] = {
         "copiar": "Copiar resposta",
         "copiado": "Copiado",
         "similitud": "similaridade",
+        "abrir_pagina": "Abrir no documento original (p. {p})",
+        "abrir_documento": "Abrir o documento original",
         "citas_eliminadas": "Foram removidas citações que não correspondiam aos trechos recuperados: {c}",
         "profundizar": "Quer aprofundar ou contrastar o caso a partir de outra perspectiva ética?",
         "nueva_consulta": "Nova consulta",
@@ -353,9 +413,10 @@ TEXTOS: dict[str, dict] = {
         "analizar_desde": "Analisar a partir de: {n}",
         "error_modelo": ("⚠️ Não consegui contatar o modelo agora (possível limite do plano "
                          "gratuito). Tente novamente em um minuto."),
-        "error_cuota": ("⏳ A cota gratuita do Google Gemini para esta chave acabou por hoje "
-                        "(todos os modelos disponíveis). Tente novamente mais tarde ou use "
-                        "outra chave do Google AI Studio em `.streamlit/secrets.toml`."),
+        "error_cuota": ("⏳ O limite diário gratuito do serviço de IA foi atingido. Sua "
+                        "conversa está salva: tente novamente mais tarde."),
+        "error_inesperado": ("⚠️ Algo deu errado ao preparar a resposta. Sua conversa continua "
+                             "aqui: envie a mensagem de novo ou reformule-a."),
         "historial": "Histórico",
         "nueva_conversacion": "Nova conversa",
         "conversacion_sin_titulo": "Nova conversa",
@@ -478,3 +539,25 @@ def nombre_documento(nombre_es: str, idioma: str | None) -> str:
         if nombre == nombre_es:
             return t("documentos", idioma)[clave]
     return nombre_es
+
+
+_MESES = {
+    "es": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+           "septiembre", "octubre", "noviembre", "diciembre"],
+    "en": ["January", "February", "March", "April", "May", "June", "July", "August",
+           "September", "October", "November", "December"],
+    "pt": ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
+           "setembro", "outubro", "novembro", "dezembro"],
+}
+
+
+def fecha_legible(fecha_iso: str, idioma: str | None) -> str:
+    """"2026-12-08" -> "8 de diciembre de 2026" (o "December 8, 2026")."""
+    from datetime import date
+    try:
+        d = date.fromisoformat(fecha_iso)
+    except (TypeError, ValueError):
+        return str(fecha_iso)
+    idioma = normalizar(idioma)
+    mes = _MESES[idioma][d.month - 1]
+    return f"{mes} {d.day}, {d.year}" if idioma == "en" else f"{d.day} de {mes} de {d.year}"

@@ -50,11 +50,16 @@ def formatear_historial(historial: list[dict], n: int = config.TURNOS_HISTORIAL)
     return "\n".join(lineas)
 
 
-def formatear_contexto(resultados: list[Resultado]) -> str:
+def formatear_contexto(resultados: list[Resultado], indice: Indice | None = None) -> str:
+    """Fragmentos para el modelo, cada uno con su etiqueta y de qué fuente es
+    (tipo de documento, ámbito y organismo), para que pueda situarla."""
     bloques = []
     for r in resultados:
         f = r.fragmento
-        bloques.append(f"[{f.etiqueta}] ({f.documento})\n{f.texto}")
+        ficha = indice.ficha(f) if indice is not None else {}
+        datos = " · ".join(str(ficha[c]) for c in ("tipo", "ambito", "organismo") if ficha.get(c))
+        cabecera = f"[{f.etiqueta}] ({f.documento}" + (f" — {datos}" if datos else "") + ")"
+        bloques.append(f"{cabecera}\n{f.texto}")
     return "\n\n".join(bloques)
 
 
@@ -114,7 +119,7 @@ class Asistente:
                  al_escribir: Escritor = None) -> tuple[str, list[str]]:
         texto = self._generar(
             prompts.sistema_tutor(idioma),
-            prompts.mensaje_tutor(caso, formatear_contexto(resultados),
+            prompts.mensaje_tutor(caso, formatear_contexto(resultados, self.indice),
                                   formatear_historial(historial), perspectiva),
             al_escribir,
         )
@@ -127,7 +132,7 @@ class Asistente:
                   al_escribir: Escritor = None) -> tuple[str, list[str]]:
         texto = self._generar(
             prompts.sistema_conversacion(idioma),
-            prompts.mensaje_conversacion(consulta, formatear_contexto(resultados),
+            prompts.mensaje_conversacion(consulta, formatear_contexto(resultados, self.indice),
                                          formatear_historial(historial), caso_actual),
             al_escribir,
         )

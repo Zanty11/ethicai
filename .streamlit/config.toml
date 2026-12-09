@@ -4,3 +4,7 @@ primaryColor = "#1E3A8A"
 
 [client]
 toolbarMode = "minimal"
+
+[server]
+# Sirve la carpeta static/ en /app/static/ (copias de los PDF para abrir las citas)
+enableStaticServing = true

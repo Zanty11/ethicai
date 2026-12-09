@@ -10,17 +10,22 @@ enlace directo a la versión en otro idioma.
 
 from __future__ import annotations
 
+import logging
+import shutil
 from datetime import datetime
+from pathlib import Path
+from urllib.parse import quote
 
 import streamlit as st
 
-from ethicai import citas, config, historial, prompts
-from ethicai.i18n import IDIOMAS, nombre_documento, normalizar, t
+from ethicai import catalogo, citas, config, historial, prompts
+from ethicai.i18n import IDIOMAS, fecha_legible, nombre_documento, normalizar, t
 from ethicai.indice import Indice
 from ethicai.llm import ClienteGemini, CuotaAgotada, ErrorModelo
 from ethicai.orquestador import Asistente
 
 st.set_page_config(page_title="EthicAI", page_icon="⚖️", layout="centered")
+log = logging.getLogger("ethicai.app")
 
 AVATAR = {"assistant": ":material/balance:", "user": ":material/person:"}
 # Íconos de las cuatro opciones (Material Symbols, se ven igual en todos los sistemas)
@@ -39,6 +44,16 @@ st.markdown("""
 
 html, body, [class*="css"], .stMarkdown, button, input, textarea {
     font-family: 'Inter', system-ui, sans-serif;
+}
+/* Texto secundario con contraste AA (4,5:1) en lugar de bajar la opacidad */
+:root {--eth-muted: #475569;}
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {color: var(--eth-muted);}
+[data-testid="stCaptionContainer"] {opacity: 1 !important;}  /* Streamlit le pone .6 */
+/* Foco visible al navegar con teclado (WCAG 2.4.7); el ratón no lo muestra */
+:root {--eth-foco: #3B5BDB;}
+button:focus-visible, a:focus-visible, [role="radio"]:focus-visible, [role="tab"]:focus-visible,
+summary:focus-visible, textarea:focus-visible, input:focus-visible {
+    outline: 2px solid var(--eth-foco) !important; outline-offset: 2px !important;
 }
 #MainMenu, footer {visibility: hidden;}
 /* Sin la barra de herramientas de Streamlit (Deploy, menú): solo queda el
@@ -75,7 +90,7 @@ body:has([data-testid="stExpandSidebarButton"]) [data-testid="stLayoutWrapper"]:
 }
 .eth-marca b {font-size: 1.05rem; font-weight: 700; letter-spacing: -.01em;}
 .eth-marca small {
-    display: block; font-size: .78rem; opacity: .6; line-height: 1.25;
+    display: block; font-size: .78rem; color: var(--eth-muted); line-height: 1.25;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .eth-marca > div {min-width: 0;}
@@ -114,7 +129,7 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
 }
 .eth-seccion {
     font-size: .78rem; font-weight: 600; letter-spacing: .05em;
-    text-transform: uppercase; opacity: .55; margin: 1.1rem 0 .4rem;
+    text-transform: uppercase; color: var(--eth-muted); margin: 1.1rem 0 .4rem;
 }
 
 /* Mensajes: burbujas. EthicAI a la izquierda sin caja; el usuario a la
@@ -265,7 +280,7 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
     background: rgba(59, 91, 219, .12); color: #3B5BDB;
     border-radius: 999px; padding: .1rem .5rem;
 }
-.eth-creditos {font-size: .75rem; opacity: .6; margin-top: 1rem;}
+.eth-creditos {font-size: .75rem; color: var(--eth-muted); margin-top: 1rem;}
 
 /* Botón principal (Nueva conversación) */
 .stButton > button[kind="primary"] {
@@ -361,7 +376,7 @@ if OSCURO:
 :root {
     --eth-bg: #0F172A; --eth-panel: #111827; --eth-surface: #1E293B;
     --eth-text: #E2E8F0; --eth-muted: #94A3B8; --eth-border: rgba(148,163,184,.25);
-    --eth-accent: #A5B4FC;
+    --eth-accent: #A5B4FC; --eth-foco: #A5B4FC;
 }
 .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"],
 [data-testid="stBottom"], [data-testid="stBottom"] > div,
@@ -488,10 +503,35 @@ hr {border-color: var(--eth-border) !important;}
 # Inicialización
 # ---------------------------------------------------------------------------
 
+CARPETA_PUBLICA = Path(__file__).resolve().parent / "static" / "fuentes"
+
+
+def publicar_pdfs() -> None:
+    """Copia los PDF de la base a static/fuentes/, que Streamlit sirve en
+    /app/static/fuentes/, para que cada cita abra el documento original."""
+    try:
+        CARPETA_PUBLICA.mkdir(parents=True, exist_ok=True)
+        for pdf in Path(config.CARPETA_FUENTES).glob("*.pdf"):
+            destino = CARPETA_PUBLICA / pdf.name
+            if not destino.exists() or destino.stat().st_size != pdf.stat().st_size:
+                shutil.copy2(pdf, destino)
+    except OSError:  # sin permisos de escritura: las citas se ven igual, sin enlace
+        log.warning("no se pudieron publicar los PDF", exc_info=True)
+
+
+def enlace_fuente(f) -> str | None:
+    """Enlace al PDF original en la página del fragmento (o None)."""
+    if not f.archivo or not (CARPETA_PUBLICA / f.archivo).exists():
+        return None
+    pagina = f"#page={f.pagina}" if f.pagina else ""
+    return f"app/static/fuentes/{quote(f.archivo)}{pagina}"
+
+
 @st.cache_resource(show_spinner=False)
 def cargar_asistente() -> Asistente:
     cliente = ClienteGemini()
     indice = Indice.construir(config.CARPETA_FUENTES, config.CARPETA_INDICE, cliente)
+    publicar_pdfs()
     return Asistente(cliente, indice)
 
 
@@ -533,11 +573,13 @@ if "conversaciones" not in st.session_state:
 try:
     with st.spinner(t("cargando", L)):
         asistente = cargar_asistente()
-except ErrorModelo as e:
-    st.error(t("error_clave", L, e=e))
+except ErrorModelo:
+    log.exception("no se pudo iniciar el asistente")
+    st.error(t("error_clave", L))
     st.stop()
-except FileNotFoundError as e:
-    st.error(t("error_fuentes", L, e=e))
+except FileNotFoundError:
+    log.exception("faltan las fuentes")
+    st.error(t("error_fuentes", L))
     st.stop()
 
 
@@ -548,7 +590,8 @@ except FileNotFoundError as e:
 # La entrada se lee antes de dibujar la página (st.chat_input queda fijo
 # abajo igualmente): así se sabe si hay que mostrar la bienvenida o la
 # respuesta en curso, y no se dibujan botones mientras se genera.
-escrito = st.chat_input(t("placeholder", L))
+escrito = st.chat_input(t("placeholder", L), max_chars=config.MAX_CARACTERES)
+escrito = (escrito or "").strip() or None  # un mensaje solo con espacios se ignora
 consulta = escrito or st.session_state.entrada
 st.session_state.entrada = None
 ocupado = bool(consulta or st.session_state.perspectiva)
@@ -702,6 +745,14 @@ def borrar_historial() -> None:
 
 sincronizar_conversacion()
 
+# La conversación abierta queda en la URL (?c=...): si la página se recarga o
+# Streamlit abre una sesión nueva tras un corte, se vuelve a la misma
+if historial.tiene_contenido(st.session_state.mensajes):
+    if st.query_params.get("c") != st.session_state.conv_id:
+        st.query_params["c"] = st.session_state.conv_id
+elif "c" in st.query_params and st.session_state.historial_cargado:
+    del st.query_params["c"]
+
 with st.sidebar:
     cargado = st.session_state.historial_cargado
     # Solo se envían las conversaciones que tocó esta pestaña: el navegador
@@ -727,6 +778,9 @@ with st.sidebar:
             st.session_state.propias, st.session_state.borrados)
         if not cargado:
             st.session_state.historial_cargado = True
+            pedida = st.query_params.get("c")
+            if pedida and pedida in st.session_state.conversaciones:
+                abrir_conversacion(pedida)
             st.rerun()
 
     st.button(t("nueva_conversacion", L), type="primary", icon=":material/edit_square:",
@@ -771,6 +825,11 @@ with st.sidebar:
                         use_container_width=True):
             st.caption(t("confirmar_borrado", L))
             st.button(t("si_borrar", L), on_click=borrar_historial, use_container_width=True)
+    with st.popover(t("acerca", L), icon=":material/info:", use_container_width=True):
+        documentos = "\n".join(f"- {nombre_documento(doc, L)}"
+                               for doc in asistente.indice.resumen())
+        st.markdown(t("acerca_texto", L, fecha=fecha_legible(config.FECHA_CORPUS, L),
+                      documentos=documentos))
     st.caption(t("aviso", L))
     st.markdown(f'<div class="eth-creditos">{t("creditos", L)}</div>', unsafe_allow_html=True)
 
@@ -807,10 +866,18 @@ def mostrar_fuentes(fragmentos, texto: str, i: int) -> None:
             citada = f.etiqueta.lower() in usadas
             with st.popover(f.etiqueta, icon=":material/format_quote:" if citada else ":material/menu_book:",
                             type="secondary" if citada else "tertiary", width="content"):
-                st.markdown(f"**{f.documento}**  \n{f.apartado}")
-                st.caption(f"{t('citada' if citada else 'consultada', L)} · "
-                           f"{t('similitud', L)} {r.similitud:.2f}")
+                st.markdown(f"**{nombre_documento(f.documento, L)}**  \n{f.apartado}")
+                ficha = asistente.indice.ficha(f)
+                datos = catalogo.descripcion(ficha)
+                st.caption(" · ".join(x for x in (
+                    datos, t("citada" if citada else "consultada", L),
+                    f"{t('similitud', L)} {r.similitud:.2f}") if x))
                 st.markdown(f"> {f.texto}")
+                enlace = enlace_fuente(f)
+                if enlace:
+                    texto_enlace = (t("abrir_pagina", L, p=f.pagina) if f.pagina
+                                    else t("abrir_documento", L))
+                    st.markdown(f":material/open_in_new: [{texto_enlace}]({enlace})")
 
 
 # Botón de copiar: componente mínimo con el portapapeles del navegador
@@ -979,10 +1046,19 @@ def historial_previo() -> list[dict]:
 
 
 def error_modelo(e: Exception) -> None:
-    if isinstance(e, CuotaAgotada):
+    """Avisa del error con un mensaje comprensible. El detalle técnico va solo
+    al registro del servidor: nunca se muestran trazas, rutas ni claves."""
+    # Se compara por nombre: al recargar el código en desarrollo, Streamlit
+    # crea clases nuevas y un isinstance() con las viejas fallaría.
+    clases = {c.__name__ for c in type(e).__mro__}
+    if CuotaAgotada.__name__ in clases:
         texto = t("error_cuota", L)
+    elif ErrorModelo.__name__ in clases:
+        log.warning("fallo del modelo: %s", e)
+        texto = t("error_modelo", L)
     else:
-        texto = f"{t('error_modelo', L)}\n\n`{str(e)[:200]}`"
+        log.exception("error inesperado al responder")
+        texto = t("error_inesperado", L)
     st.session_state.mensajes.append({"role": "assistant", "content": texto})
 
 
@@ -999,7 +1075,7 @@ def responder(texto_usuario: str, generar) -> None:
         try:
             r = generar(lambda txt: marcador.markdown(txt + " ▌"))
             guardar_respuesta(r)
-        except ErrorModelo as e:
+        except Exception as e:  # noqa: BLE001 - cualquier fallo se muestra sin trazas
             error_modelo(e)
     st.rerun()
 

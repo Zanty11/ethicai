@@ -28,6 +28,8 @@ class Fragmento:
     documento: str   # nombre del documento
     apartado: str    # artículo, principio o párrafo
     texto: str
+    archivo: str = ""  # PDF de origen (clave en data/fuentes/catalogo.json)
+    pagina: int = 0    # página del PDF donde empieza el fragmento (0 = desconocida)
 
     def a_dict(self) -> dict:
         return asdict(self)
@@ -52,11 +54,43 @@ PRINCIPIOS_SPJ = [
 # Utilidades
 # ---------------------------------------------------------------------------
 
+def extraer_paginas(ruta: Path) -> list[str]:
+    """Texto de cada página de un PDF."""
+    return [(p.extract_text() or "") for p in PdfReader(str(ruta)).pages]
+
+
 def extraer_texto(ruta: Path) -> str:
     """Extrae el texto de un PDF página por página."""
-    lector = PdfReader(str(ruta))
-    paginas = [(p.extract_text() or "") for p in lector.pages]
-    return "\n".join(paginas)
+    return "\n".join(extraer_paginas(ruta))
+
+
+def _compacto(texto: str) -> str:
+    """Texto sin espacios, guiones ni mayúsculas, para comparar con el PDF."""
+    return re.sub(r"[\s\-­]+", "", texto).lower()
+
+
+def asignar_paginas(frags: list[Fragmento], paginas: list[str]) -> None:
+    """Anota en cada fragmento la página donde empieza.
+
+    Busca el comienzo del fragmento (ya limpio) en el texto compacto de cada
+    página. Si no lo encuentra, por ejemplo por texto en negrita duplicado,
+    prueba con otro trozo y, si tampoco, hereda la página del anterior."""
+    compactas = [_compacto(colapsar_negrita_doble(p)) for p in paginas]
+    anterior = 1 if paginas else 0
+    for f in frags:
+        palabras = f.texto.split()
+        pagina = 0
+        for desde in (0, 8, 20):
+            muestra = _compacto(" ".join(palabras[desde:desde + 8]))
+            if len(muestra) < 15:
+                continue
+            # Se empieza en la página del fragmento anterior: los fragmentos van en orden
+            orden = list(range(max(anterior - 1, 0), len(compactas))) + list(range(0, max(anterior - 1, 0)))
+            pagina = next((i + 1 for i in orden if muestra in compactas[i]), 0)
+            if pagina:
+                break
+        f.pagina = pagina or anterior
+        anterior = f.pagina
 
 
 def limpiar(texto: str) -> str:
@@ -257,14 +291,56 @@ def fragmentar_spj(texto: str) -> list[Fragmento]:
     return frags
 
 
-def fragmentar_generico(texto: str, nombre: str) -> list[Fragmento]:
-    base = Path(nombre).stem
-    return [Fragmento(id=f"{base}-{i:03d}", etiqueta=f"{base}, parte {i}",
-                      documento=base, apartado=f"Parte {i}", texto=t)
+def dividir_articulos(texto: str) -> list[tuple[int, str]]:
+    """Divide por encabezados "Artículo 1", "Art. 2", ... en orden."""
+    candidatos = list(re.finditer(r"(?:(?<=\n)|^)\s*(?:ART[ÍI]CULO|Art[íi]culo|Art\.)\s*(\d{1,3})\b[ º°.:\-–]*",
+                                  texto))
+    bloques, esperado = [], 1
+    for m in candidatos:
+        if int(m.group(1)) == esperado:
+            bloques.append((esperado, m.start(), m.end()))
+            esperado += 1
+    resultado = []
+    for i, (n, _, fin_encabezado) in enumerate(bloques):
+        fin = bloques[i + 1][1] if i + 1 < len(bloques) else len(texto)
+        resultado.append((n, limpiar(texto[fin_encabezado:fin])))
+    return resultado
+
+
+def fragmentar_generico(texto: str, nombre: str, ficha: dict | None = None) -> list[Fragmento]:
+    """Para documentos sin un formato conocido (p. ej. los que se agreguen al corpus).
+
+    Si el documento está organizado en artículos ("Artículo 1", "Art. 2") o en
+    numerales ("1.", "2."), se hace un fragmento por cada uno; si no, por
+    ventanas de ~150 palabras. La sigla y el nombre salen del catálogo."""
+    from ethicai.catalogo import ficha_de, nombre_completo
+    ficha = ficha or ficha_de({}, nombre)
+    sigla = ficha.get("sigla") or Path(nombre).stem
+    documento = nombre_completo(ficha) or sigla
+    base = re.sub(r"[^a-z0-9]+", "-", sigla.lower()).strip("-") or "doc"
+
+    for dividir, abreviatura, apartado in ((dividir_articulos, "art.", "Artículo"),
+                                           (dividir_numerados, "núm.", "Numeral")):
+        partes = [(n, t) for n, t in dividir(texto) if len(t.split()) >= 8]
+        if len(partes) >= 5:  # estructura numerada real, no una lista suelta
+            frags = []
+            for n, cuerpo in partes:
+                # Un artículo muy largo se parte en ventanas para no diluir la búsqueda
+                trozos = ventanas(cuerpo, palabras=220, solape=40) if len(cuerpo.split()) > 260 else [cuerpo]
+                for k, trozo in enumerate(trozos, start=1):
+                    sufijo = f" ({k})" if len(trozos) > 1 else ""
+                    frags.append(Fragmento(
+                        id=f"{base}-{n:03d}" + (f"-{k}" if len(trozos) > 1 else ""),
+                        etiqueta=f"{sigla}, {abreviatura} {n}{sufijo}", documento=documento,
+                        apartado=f"{apartado} {n}", texto=trozo))
+            return frags
+
+    return [Fragmento(id=f"{base}-{i:03d}", etiqueta=f"{sigla}, parte {i}",
+                      documento=documento, apartado=f"Parte {i}", texto=t)
             for i, t in enumerate(ventanas(texto), start=1)]
 
 
-def fragmentar(texto: str, nombre_archivo: str) -> list[Fragmento]:
+def fragmentar(texto: str, nombre_archivo: str, ficha: dict | None = None) -> list[Fragmento]:
     tipo = tipo_documento(nombre_archivo)
     if tipo == "fip":
         frags = fragmentar_fip(texto)
@@ -275,14 +351,21 @@ def fragmentar(texto: str, nombre_archivo: str) -> list[Fragmento]:
     else:
         frags = []
     # Si el formato esperado no se reconoce, se usa la división genérica
-    return frags or fragmentar_generico(texto, nombre_archivo)
+    return frags or fragmentar_generico(texto, nombre_archivo, ficha)
 
 
 def cargar_fuentes(carpeta: Path) -> list[Fragmento]:
     """Lee todos los PDF de la carpeta y devuelve sus fragmentos."""
+    from ethicai import catalogo
+    fichas = catalogo.cargar(carpeta)
     fragmentos: list[Fragmento] = []
     for ruta in sorted(carpeta.glob("*.pdf")):
-        fragmentos.extend(fragmentar(extraer_texto(ruta), ruta.name))
+        paginas = extraer_paginas(ruta)
+        frags = fragmentar("\n".join(paginas), ruta.name, catalogo.ficha_de(fichas, ruta.name))
+        asignar_paginas(frags, paginas)
+        for f in frags:
+            f.archivo = ruta.name
+        fragmentos.extend(frags)
     return fragmentos
 
 

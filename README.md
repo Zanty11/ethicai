@@ -30,11 +30,45 @@ la ética de la IA**, y devuelve la decisión al usuario con preguntas.
    ```
 3. Crea una clave gratuita en [Google AI Studio](https://aistudio.google.com/apikey).
 4. Copia `.streamlit/secrets.toml.example` como `.streamlit/secrets.toml` y pega tu clave.
-5. Copia los PDF de la FIP y la UNESCO en `data/fuentes/` (ver `data/fuentes/LEEME.txt`).
-6. Ejecuta:
+5. Ejecuta (los PDF de la FIP, la SPJ y la UNESCO ya vienen en `data/fuentes/`):
    ```bash
    streamlit run app.py
    ```
+
+## Configuración
+
+Todos los parámetros se leen de `.streamlit/secrets.toml` (o de los *Secrets*
+de Streamlit Cloud) o, si no están ahí, de variables de entorno. Solo la clave
+es obligatoria; la clave nunca va en el código.
+
+| Variable | Por defecto | Qué controla |
+|---|---|---|
+| `GEMINI_API_KEY` | — | Clave de Google AI Studio (obligatoria) |
+| `ETHICAI_MODELO_CHAT` | `gemini-3.5-flash` | Modelo que redacta las respuestas |
+| `ETHICAI_MODELO_CLASIFICADOR` | `gemini-3.5-flash-lite` | Modelo que clasifica cada mensaje |
+| `ETHICAI_MODELOS_RESPALDO` | `gemini-3.5-flash-lite,gemini-3.1-flash-lite` | Modelos de respaldo si uno se agota, se satura o tarda |
+| `ETHICAI_MODELO_EMBEDDINGS` | `gemini-embedding-001` | Modelo de embeddings del índice |
+| `ETHICAI_TOP_K` | `4` | Fragmentos recuperados por consulta |
+| `ETHICAI_UMBRAL` | `0.60` | Similitud mínima para considerar que hay respaldo |
+| `ETHICAI_TEMPERATURA` | `0.3` | Temperatura de generación |
+| `ETHICAI_RAZONAMIENTO` | `low` | Nivel de razonamiento del modelo (menos = más rápido) |
+| `ETHICAI_TIEMPO_MAXIMO` | `12` | Segundos de espera antes de pasar al modelo de respaldo |
+| `ETHICAI_PAUSA_LENTO` | `15` | Minutos sin usar un modelo que no respondió a tiempo |
+| `ETHICAI_FECHA_CORPUS` | `2026-12-08` | Fecha de actualización de la base (se muestra en "Acerca de") |
+| `ETHICAI_MAX_CARACTERES` | `2000` | Largo máximo de un mensaje |
+
+## Agregar documentos a la base de conocimiento
+
+1. Copia el PDF en `data/fuentes/`.
+2. Agrega su ficha en `data/fuentes/catalogo.json` (sigla, nombre, organismo,
+   ámbito o país, tipo de documento, año, idioma y enlace oficial).
+3. Actualiza `ETHICAI_FECHA_CORPUS` y abre la app: el índice se rehace solo y
+   únicamente calcula los embeddings de los fragmentos nuevos.
+
+Los documentos con artículos ("Artículo 1", "Art. 2") o numerales ("1.", "2.")
+se dividen en un fragmento por artículo; los demás, en ventanas de unas 150
+palabras. Cada fragmento guarda su página, de modo que las citas abren el PDF
+en la página exacta. Para revisar el resultado: `python -m ethicai.ingesta`.
 
 ## Publicar en Streamlit Community Cloud (gratis)
 
@@ -58,13 +92,15 @@ python -m ethicai.ingesta   # muestra cómo quedaron los fragmentos
 app.py                     interfaz Streamlit
 ethicai/
   config.py                parámetros (modelos, top-k, umbral, temperatura)
-  ingesta.py               PDF -> fragmentos con metadatos
+  catalogo.py              fichas de los documentos (data/fuentes/catalogo.json)
+  ingesta.py               PDF -> fragmentos con su página
   indice.py                embeddings e índice vectorial
   llm.py                   cliente de Gemini con reintentos
   prompts.py               mensajes, prompt de sistema y perspectivas éticas
   orquestador.py           flujo conversacional
   citas.py                 verificación de citas
-data/fuentes/              PDF de la base de conocimiento
+data/fuentes/              PDF de la base de conocimiento y su catálogo
+static/fuentes/            copia de los PDF que sirve la app (se crea sola, no va a git)
 tests/                     pruebas automáticas (pytest)
 pruebas/                   40 consultas de prueba y script de evaluación
 ```
@@ -72,7 +108,8 @@ pruebas/                   40 consultas de prueba y script de evaluación
 ## Limitaciones
 
 - Depende de la capa gratuita de Google AI Studio, que tiene límites de
-  solicitudes por minuto.
+  solicitudes por minuto y por día. Cuando un modelo se satura, la app pasa
+  al siguiente sin esperar; con todos saturados, las respuestas tardan más.
 - La recuperación documental reduce las respuestas sin respaldo, pero no las
   elimina; el usuario debe verificar las citas en el documento original.
 - El umbral de similitud (0,60) es un valor inicial que debe calibrarse con

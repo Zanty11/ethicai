@@ -10,6 +10,9 @@ Descargas oficiales:
   SPJ:    https://www.spj.org/wp-content/uploads/2026/10/2026-10-04-Approved-SPJ-Code-of-Ethics.pdf
   UNESCO: https://unesdoc.unesco.org/ark:/48223/pf0000381137_spa
 
+Para agregar otro documento: copia el PDF aquí y añade su ficha en
+catalogo.json (sigla, nombre, organismo, ámbito, tipo, año, idioma y url).
+
 Después de agregar o cambiar un PDF, el índice se reconstruye solo la
-próxima vez que se abre la app. Para revisar cómo quedaron los fragmentos:
+próxima vez que se abre la app (solo se calculan los fragmentos nuevos). Para revisar cómo quedaron los fragmentos:
   python -m ethicai.ingesta

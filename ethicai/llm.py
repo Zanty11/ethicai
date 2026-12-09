@@ -22,7 +22,8 @@ from google.genai import types
 from ethicai import config
 
 PAUSA_MODELO_AGOTADO = 30 * 60  # segundos antes de volver a probar un modelo agotado
-PAUSA_MODELO_LENTO = 2 * 60      # segundos sin usar un modelo que no respondió a tiempo
+PAUSA_MODELO_LENTO = config.PAUSA_MODELO_LENTO  # ver config.py
+PAUSA_MODELO_OCUPADO = 60       # segundos sin usar un modelo que llegó a su límite por minuto
 
 # Registro de tiempos y tokens de cada llamada (se ve en la consola del servidor)
 log = logging.getLogger("ethicai.llm")
@@ -61,6 +62,19 @@ def es_demora(texto: str) -> bool:
     return any(c in t for c in ("timed out", "timeout", "deadline_exceeded", "504"))
 
 
+SENALES_TEMPORALES = (
+    "429", "500", "503", "RESOURCE_EXHAUSTED", "UNAVAILABLE",
+    # Cortes de red: la conexión se cayó antes de llegar a la API
+    "ConnectError", "ConnectionReset", "RemoteProtocolError", "Server disconnected",
+    "Connection reset", "10054", "10053",
+)
+
+
+def es_temporal(texto: str) -> bool:
+    """Límite por minuto, servicio saturado o corte de red: se recupera en segundos."""
+    return any(c in texto for c in SENALES_TEMPORALES) and not es_cuota_diaria(texto)
+
+
 def _reintentar(funcion, intentos: int = 4):
     """Reintenta ante límites por minuto (429) o errores temporales."""
     espera = 2.0
@@ -68,11 +82,10 @@ def _reintentar(funcion, intentos: int = 4):
         try:
             return funcion()
         except Exception as e:  # la SDK lanza distintos tipos de error
-            texto = str(e)
-            temporal = any(c in texto for c in ("429", "500", "503", "RESOURCE_EXHAUSTED", "UNAVAILABLE"))
+            texto = f"{type(e).__name__}: {e}"  # el tipo delata los cortes de red
             # Una cuota diaria no se recupera esperando unos segundos, y si el
             # modelo se demoró es mejor pasar a otro que volver a esperarlo
-            if not temporal or es_cuota_diaria(texto) or es_demora(texto) or i == intentos - 1:
+            if not es_temporal(texto) or es_demora(texto) or i == intentos - 1:
                 raise ErrorModelo(texto) from e
             log.warning("límite temporal (%s), reintento en %.0fs", texto[:60], espera)
             time.sleep(espera)
@@ -89,24 +102,30 @@ class ClienteGemini:
             http_options=types.HttpOptions(timeout=int(config.TIEMPO_MAXIMO * 1000)))
         self.agotados: dict[str, float] = {}  # modelo -> momento en que agotó la cuota
         self.lentos: dict[str, float] = {}    # modelo -> momento en que no respondió a tiempo
+        self.ocupados: dict[str, float] = {}  # modelo -> momento en que llegó al límite por minuto
         self.ultimo_modelo = config.MODELO_CHAT
 
     # -- Selección de modelo ------------------------------------------------
     def _candidatos(self, principal: str) -> list[str]:
         ahora = time.time()
         orden = [principal] + [m for m in config.MODELOS_RESPALDO if m != principal]
-        libres = [m for m in orden if ahora - self.agotados.get(m, 0) > PAUSA_MODELO_AGOTADO
-                  and ahora - self.lentos.get(m, 0) > PAUSA_MODELO_LENTO]
-        # Si todos están en pausa por lentitud, se vuelve a intentar con todos
-        return libres or [m for m in orden
-                          if ahora - self.agotados.get(m, 0) > PAUSA_MODELO_AGOTADO]
+        con_cuota = [m for m in orden if ahora - self.agotados.get(m, 0) > PAUSA_MODELO_AGOTADO]
+        libres = [m for m in con_cuota if ahora - self.lentos.get(m, 0) > PAUSA_MODELO_LENTO
+                  and ahora - self.ocupados.get(m, 0) > PAUSA_MODELO_OCUPADO]
+        # Si todos están en pausa por lentitud o límite por minuto, se prueban todos
+        return libres or con_cuota
 
     def _con_respaldo(self, principal: str, llamada):
         """Ejecuta llamada(modelo) con el primer modelo que tenga cuota."""
         ultimo_error = None
-        for modelo in self._candidatos(principal):
+        candidatos = self._candidatos(principal)
+        for n, modelo in enumerate(candidatos):
+            es_ultimo = n == len(candidatos) - 1
             try:
-                resultado = _reintentar(lambda: llamada(modelo))
+                # Cada modelo tiene su propio límite por minuto: si hay otro
+                # disponible, se cambia en el acto en vez de esperar a este.
+                # Solo con el último candidato se reintenta con espera.
+                resultado = _reintentar(lambda: llamada(modelo), intentos=4 if es_ultimo else 1)
                 self.ultimo_modelo = modelo
                 return resultado
             except ErrorModelo as e:
@@ -114,6 +133,12 @@ class ClienteGemini:
                     log.warning("%s no respondió en %.0fs; se prueba el siguiente modelo",
                                 modelo, config.TIEMPO_MAXIMO)
                     self.lentos[modelo] = time.time()
+                    ultimo_error = e
+                    continue
+                if es_temporal(str(e)) and not es_ultimo:
+                    log.warning("%s llegó a su límite por minuto; se prueba el siguiente modelo",
+                                modelo)
+                    self.ocupados[modelo] = time.time()
                     ultimo_error = e
                     continue
                 if not es_cuota_diaria(str(e)):

@@ -1,0 +1,33 @@
+{
+  "_instrucciones": "Una ficha por cada PDF de esta carpeta, con el nombre exacto del archivo como clave. sigla: prefijo de las citas (p. ej. 'FIP'). ambito: país o 'Internacional'. tipo: código deontológico, ley, manual de estilo, recomendación, guía, etc. url: enlace oficial (opcional). Los PDF sin ficha se usan igual, con el nombre del archivo como sigla.",
+  "Carta-FIP-2019.pdf": {
+    "sigla": "FIP",
+    "nombre": "Carta Mundial de Ética para Periodistas",
+    "organismo": "Federación Internacional de Periodistas (FIP)",
+    "ambito": "Internacional",
+    "tipo": "Código deontológico",
+    "anio": 2019,
+    "idioma": "es",
+    "url": "https://www.ifj.org/fileadmin/user_upload/Global_Charter_of_Ethics_SP.pdf"
+  },
+  "SPJ-Code-of-Ethics-2026.pdf": {
+    "sigla": "SPJ",
+    "nombre": "Código de Ética de la SPJ",
+    "organismo": "Society of Professional Journalists (SPJ)",
+    "ambito": "Estados Unidos",
+    "tipo": "Código deontológico",
+    "anio": 2026,
+    "idioma": "en",
+    "url": "https://www.spj.org/wp-content/uploads/2026/10/2026-10-04-Approved-SPJ-Code-of-Ethics.pdf"
+  },
+  "UNESCO-Recomendacion-IA.pdf": {
+    "sigla": "UNESCO",
+    "nombre": "Recomendación sobre la ética de la inteligencia artificial",
+    "organismo": "Organización de las Naciones Unidas para la Educación, la Ciencia y la Cultura (UNESCO)",
+    "ambito": "Internacional",
+    "tipo": "Recomendación de un organismo internacional",
+    "anio": 2021,
+    "idioma": "es",
+    "url": "https://unesdoc.unesco.org/ark:/48223/pf0000381137_spa"
+  }
+}

@@ -1,10 +1,10 @@
 # EthicAI ⚖️
 
 Asistente socrático para el análisis de dilemas éticos en inteligencia
-artificial, periodismo y comunicación. Proyecto del Reto DilemaBot,
-asignatura Fundamentos de Inteligencia Artificial, UTPL (2026).
+artificial, periodismo y comunicación, pensado para cualquier persona:
+estudiantes, periodistas, comunicadores, desarrolladores o curiosos.
 
-Autores: Santiago Matute y Andrés Cuenca.
+Autores: Santiago Matute y Andrés Cuenca (2026).
 
 EthicAI no emite veredictos: identifica los valores en conflicto, cita los
 artículos pertinentes de la **Carta Mundial de Ética para Periodistas (FIP)**,

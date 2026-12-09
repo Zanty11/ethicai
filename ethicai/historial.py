@@ -15,8 +15,9 @@ recuperan del índice actual (si un PDF cambió, los que ya no existen se omiten
 from __future__ import annotations
 
 import json
+import re
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from ethicai.i18n import t
 from ethicai.indice import Resultado
@@ -89,12 +90,46 @@ def titulo(mensajes: list[dict], idioma: str) -> str:
     """Primer mensaje escrito por el usuario (o la opción elegida), acortado."""
     for m in mensajes:
         if m.get("role") == "user" and m.get("content"):
-            texto = " ".join(m["content"].split())
+            texto = limpiar_titulo(m["content"])
             return texto if len(texto) <= LARGO_TITULO else texto[:LARGO_TITULO - 1].rstrip() + "…"
     for m in mensajes:
         if m.get("role") == "user" and m.get("i18n", [None])[0] == "opciones":
-            return t("opciones", idioma)[m["i18n"][1]]
+            return limpiar_titulo(t("opciones", idioma)[m["i18n"][1]])
     return t("conversacion_sin_titulo", idioma)
+
+
+def limpiar_titulo(texto: str) -> str:
+    """Quita emojis o símbolos del inicio ("📰 Dilemas periodísticos")."""
+    texto = " ".join(str(texto).split())
+    return re.sub(r"^[^\w¿¡\"'«(]+", "", texto) or texto
+
+
+GRUPOS = ("grupo_hoy", "grupo_ayer", "grupo_semana", "grupo_anteriores")
+
+
+def grupo_fecha(fecha: str, hoy: date | None = None) -> str:
+    """Clave i18n del grupo de una conversación según su fecha ISO."""
+    hoy = hoy or date.today()
+    try:
+        dia = datetime.fromisoformat(fecha).date()
+    except (TypeError, ValueError):
+        return "grupo_anteriores"
+    dias = (hoy - dia).days
+    if dias <= 0:
+        return "grupo_hoy"
+    if dias == 1:
+        return "grupo_ayer"
+    if dias < 7:
+        return "grupo_semana"
+    return "grupo_anteriores"
+
+
+def agrupar(conversaciones: dict[str, dict], hoy: date | None = None) -> list[tuple[str, list[dict]]]:
+    """[(clave_grupo, conversaciones más recientes primero)], solo grupos no vacíos."""
+    grupos: dict[str, list[dict]] = {g: [] for g in GRUPOS}
+    for c in ordenar(conversaciones):
+        grupos[grupo_fecha(c.get("fecha", ""), hoy)].append(c)
+    return [(g, lista) for g, lista in grupos.items() if lista]
 
 
 def empaquetar(conv_id: str, mensajes: list[dict], ultima, caso_pendiente,

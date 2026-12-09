@@ -458,3 +458,29 @@ def test_analisis_responde_concreto_primero():
         assert f"**{titulo}**" in sistema
         assert sistema.index(f"**{titulo}**") < sistema.index("**", sistema.index(f"**{titulo}**") + 4)
     assert "Aclaraciones" in _prompts.sistema_tutor("es")
+
+
+def test_historial_agrupado_por_fecha():
+    from datetime import date
+    from ethicai import historial
+    hoy = date(2026, 12, 9)
+    convs = {
+        "a": {"id": "a", "fecha": "2026-12-09T10:00:00"},
+        "b": {"id": "b", "fecha": "2026-12-08T22:00:00"},
+        "c": {"id": "c", "fecha": "2026-12-04T09:00:00"},
+        "d": {"id": "d", "fecha": "2026-11-20T09:00:00"},
+        "e": {"id": "e", "fecha": "2026-12-09T18:00:00"},
+    }
+    grupos = historial.agrupar(convs, hoy)
+    assert [(g, [c["id"] for c in l]) for g, l in grupos] == [
+        ("grupo_hoy", ["e", "a"]), ("grupo_ayer", ["b"]),
+        ("grupo_semana", ["c"]), ("grupo_anteriores", ["d"])]
+    # Los grupos vacíos no aparecen
+    assert [g for g, _ in historial.agrupar({"a": convs["a"]}, hoy)] == ["grupo_hoy"]
+
+
+def test_titulo_sin_emoji():
+    from ethicai import historial
+    assert historial.limpiar_titulo("📰 Dilemas periodísticos") == "Dilemas periodísticos"
+    assert historial.limpiar_titulo("¿Puedo usar IA?") == "¿Puedo usar IA?"
+    assert historial.titulo([{"role": "user", "content": "🤖  Dilemas de IA"}], "es") == "Dilemas de IA"

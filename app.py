@@ -20,7 +20,7 @@ from ethicai.indice import Indice
 from ethicai.llm import ClienteGemini, CuotaAgotada, ErrorModelo
 from ethicai.orquestador import Asistente
 
-st.set_page_config(page_title="EthicAI · UTPL", page_icon="⚖️", layout="centered")
+st.set_page_config(page_title="EthicAI", page_icon="⚖️", layout="centered")
 
 AVATAR = {"assistant": ":material/balance:", "user": ":material/person:"}
 # Íconos de las cuatro opciones (Material Symbols, se ven igual en todos los sistemas)
@@ -62,6 +62,10 @@ html, body, [class*="css"], .stMarkdown, button, input, textarea {
 /* Con la barra lateral cerrada, Streamlit pone su botón arriba a la
    izquierda: se deja sitio para que no tape el logo */
 body:has([data-testid="stExpandSidebarButton"]) .st-key-barra {padding-left: 2.8rem;}
+/* Con la barra lateral cerrada, la barra sube a la fila del botón » (ahorra una fila) */
+body:has([data-testid="stExpandSidebarButton"]) [data-testid="stLayoutWrapper"]:has(> .st-key-barra) {
+    margin-top: -2.2rem;
+}
 .eth-marca {display: flex; align-items: center; gap: .6rem; min-width: 0;}
 .eth-logo {
     flex: none; width: 34px; height: 34px; border-radius: 10px;
@@ -81,6 +85,15 @@ body:has([data-testid="stExpandSidebarButton"]) .st-key-barra {padding-left: 2.8
 
 /* Pantalla de bienvenida */
 .eth-bienvenida {text-align: center; padding: 1.6rem 0 1.2rem;}
+/* En la bienvenida no hace falta el margen inferior de 6rem que Streamlit deja
+   para el chat: si la página es más alta que la pantalla, Streamlit la baja
+   sola y el saludo queda bajo la barra superior */
+body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: .5rem !important;}
+@media (max-height: 860px) {
+    .eth-bienvenida {padding: .5rem 0 .6rem;}
+    .eth-bienvenida .eth-badge {display: none;}
+    .eth-bienvenida p {margin-top: .35rem;}
+}
 .eth-bienvenida .eth-logo {
     width: 64px; height: 64px; border-radius: 20px; font-size: 1.9rem;
     margin: 0 auto 1rem; box-shadow: 0 12px 30px rgba(59, 91, 219, .35);
@@ -184,6 +197,13 @@ body:has([data-testid="stExpandSidebarButton"]) .st-key-barra {padding-left: 2.8
     .st-key-menu [data-testid="stColumn"] {min-width: calc(50% - .5rem) !important;}
     .st-key-menu .stButton p + p {display: none !important;}
     [data-testid="stChatMessageContent"][aria-label="Chat message from user"] {max-width: 88%;}
+    /* "Nueva consulta" y "Terminar" lado a lado en lugar de apilados */
+    .st-key-seguir [data-testid="stHorizontalBlock"] {flex-wrap: nowrap !important; gap: .5rem;}
+    .st-key-seguir [data-testid="stColumn"] {min-width: 0 !important; flex: 1 1 0 !important;}
+    .st-key-seguir .stButton > button {padding: .45rem .5rem; min-height: 0;}
+    /* Cuadro de texto de una sola línea mientras está vacío */
+    [data-testid="stChatInputTextArea"] {font-size: .92rem;}
+    [data-testid="stChatInputTextArea"]::placeholder {white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
 }
 
 /* Botones */
@@ -255,7 +275,16 @@ body:has([data-testid="stExpandSidebarButton"]) .st-key-barra {padding-left: 2.8
 .stButton > button[kind="primary"]:hover {color: #fff; filter: brightness(1.1);}
 
 /* Historial en la barra lateral */
-.st-key-historial [data-testid="stHorizontalBlock"] {gap: .1rem; margin-bottom: -.6rem;}
+.st-key-historial [data-testid="stHorizontalBlock"] {gap: .1rem; margin-bottom: -.6rem;
+    flex-wrap: nowrap !important;}
+/* En pantallas angostas Streamlit apila las columnas: título y ✕ siguen en una fila */
+.st-key-historial [data-testid="stColumn"] {min-width: 0 !important;}
+.st-key-historial [data-testid="stColumn"]:first-child {flex: 1 1 auto !important; width: auto !important;}
+.st-key-historial [data-testid="stColumn"]:last-child {flex: 0 0 2.2rem !important; width: 2.2rem !important;}
+.eth-grupo {
+    font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--eth-muted, #64748B); margin: .55rem 0 -.35rem .55rem;
+}
 .st-key-historial .stButton button {
     justify-content: flex-start; text-align: left; min-height: 0;
     padding: .32rem .55rem; font-size: .86rem; font-weight: 400;
@@ -704,20 +733,23 @@ with st.sidebar:
               use_container_width=True, on_click=estado_inicial)
 
     st.markdown(f"**{t('historial', L)}**")
-    conversaciones = historial.ordenar(st.session_state.conversaciones)
+    grupos = historial.agrupar(st.session_state.conversaciones)
+    conversaciones = [c for _, lista in grupos for c in lista]
     with st.container(key="historial"):
         if not conversaciones:
             st.caption(t("sin_historial", L))
-        for c in conversaciones:
-            actual = c["id"] == st.session_state.conv_id
-            col_titulo, col_borrar = st.columns([6, 1], vertical_alignment="center", gap="small")
-            col_titulo.button(
-                c["titulo"], key=f"conv_{c['id']}", use_container_width=True,
-                type="secondary" if actual else "tertiary", help=c["fecha"].replace("T", " ")[:16],
-                on_click=abrir_conversacion, args=(c["id"],),
-            )
-            col_borrar.button("✕", key=f"del_{c['id']}", type="tertiary", help=t("eliminar", L),
-                              on_click=eliminar_conversacion, args=(c["id"],))
+        for grupo, lista in grupos:
+            st.markdown(f'<div class="eth-grupo">{t(grupo, L)}</div>', unsafe_allow_html=True)
+            for c in lista:
+                actual = c["id"] == st.session_state.conv_id
+                col_titulo, col_borrar = st.columns([6, 1], vertical_alignment="center", gap="small")
+                col_titulo.button(
+                    historial.limpiar_titulo(c["titulo"]), key=f"conv_{c['id']}", use_container_width=True,
+                    type="secondary" if actual else "tertiary", help=c["fecha"].replace("T", " ")[:16],
+                    on_click=abrir_conversacion, args=(c["id"],),
+                )
+                col_borrar.button("✕", key=f"del_{c['id']}", type="tertiary", help=t("eliminar", L),
+                                  on_click=eliminar_conversacion, args=(c["id"],))
     if conversaciones:
         st.caption(t("historial_local", L))
 
@@ -907,7 +939,7 @@ if not ocupado:
                         st.rerun()
 
         if len(st.session_state.mensajes) > 2 and not st.session_state.menu:
-            c1, c2 = st.columns(2)
+            c1, c2 = st.container(key="seguir").columns(2)
             if c1.button(t("nueva_consulta", L), icon=":material/add:", use_container_width=True):
                 st.session_state.update(menu=True, ultima=None, caso_pendiente=None, ejemplos=None)
                 st.session_state.mensajes.append({"role": "assistant", "i18n": ["otro_caso"]})

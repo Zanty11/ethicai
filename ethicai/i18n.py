@@ -29,9 +29,9 @@ NOMBRE_PARA_MODELO = {
 TEXTOS: dict[str, dict] = {
     # -----------------------------------------------------------------------
     "es": {
-        "titulo_pagina": "EthicAI · UTPL",
+        "titulo_pagina": "EthicAI",
         "subtitulo": "Asistente socrático para dilemas éticos en IA, periodismo y comunicación",
-        "insignia": "UTPL · Fundamentos de IA",
+        "insignia": "Ética en IA y periodismo",
         "idioma": "Idioma",
         "tema": "Tema",
         "claro": "Claro",
@@ -74,13 +74,15 @@ TEXTOS: dict[str, dict] = {
         "conversacion_sin_titulo": "Nueva conversación",
         "sin_historial": "Tus conversaciones aparecerán aquí.",
         "historial_local": "Se guarda solo en este navegador.",
+        "grupo_hoy": "Hoy", "grupo_ayer": "Ayer",
+        "grupo_semana": "Últimos 7 días", "grupo_anteriores": "Anteriores",
         "eliminar": "Eliminar esta conversación",
         "borrar_historial": "Borrar historial",
         "confirmar_borrado": "¿Borrar todas las conversaciones guardadas en este navegador? No se puede deshacer.",
         "si_borrar": "Sí, borrar todo",
         "ejemplos_titulo": "Ejemplos",
         "tu": "Tú",
-        "creditos": "Santiago Matute y Andrés Cuenca · UTPL 2026",
+        "creditos": "Santiago Matute y Andrés Cuenca · 2026",
         "bienvenida_titulo": "¿Qué dilema quieres analizar hoy?",
         "bienvenida_texto": ("Te ayudo a identificar los valores en conflicto y a consultar los "
                              "códigos de ética. La decisión final es tuya."),
@@ -92,7 +94,7 @@ TEXTOS: dict[str, dict] = {
         ],
         "ajustes": "Ajustes",
         "saludo": (
-            "¡Hola! Soy **EthicAI**, un asistente de la UTPL que te acompaña en el "
+            "¡Hola! Soy **EthicAI**, un asistente que te acompaña en el "
             "análisis de dilemas éticos en inteligencia artificial, periodismo y "
             "comunicación.\n\n"
             "*No dicto juicios definitivos: te ayudo a identificar los valores en "
@@ -161,8 +163,7 @@ TEXTOS: dict[str, dict] = {
         },
         "despedida": (
             "Gracias por usar EthicAI. Recuerda que los códigos orientan, pero la "
-            "decisión y la responsabilidad son tuyas. ¡Éxitos en tu formación "
-            "profesional en la UTPL!"
+            "decisión y la responsabilidad son tuyas. ¡Éxitos!"
         ),
         "documentos": {
             "fip": "Carta Mundial de Ética para Periodistas (FIP, 2019)",
@@ -172,9 +173,9 @@ TEXTOS: dict[str, dict] = {
     },
     # -----------------------------------------------------------------------
     "en": {
-        "titulo_pagina": "EthicAI · UTPL",
+        "titulo_pagina": "EthicAI",
         "subtitulo": "A Socratic assistant for ethical dilemmas in AI, journalism and communication",
-        "insignia": "UTPL · Foundations of AI",
+        "insignia": "Ethics in AI & journalism",
         "idioma": "Language",
         "tema": "Theme",
         "claro": "Light",
@@ -217,13 +218,15 @@ TEXTOS: dict[str, dict] = {
         "conversacion_sin_titulo": "New chat",
         "sin_historial": "Your conversations will appear here.",
         "historial_local": "Saved only in this browser.",
+        "grupo_hoy": "Today", "grupo_ayer": "Yesterday",
+        "grupo_semana": "Previous 7 days", "grupo_anteriores": "Older",
         "eliminar": "Delete this conversation",
         "borrar_historial": "Clear history",
         "confirmar_borrado": "Delete all conversations saved in this browser? This cannot be undone.",
         "si_borrar": "Yes, delete all",
         "ejemplos_titulo": "Examples",
         "tu": "You",
-        "creditos": "Santiago Matute & Andrés Cuenca · UTPL 2026",
+        "creditos": "Santiago Matute & Andrés Cuenca · 2026",
         "bienvenida_titulo": "What dilemma would you like to explore today?",
         "bienvenida_texto": ("I help you identify the values in conflict and look up the ethics "
                              "codes. The final decision is yours."),
@@ -235,7 +238,7 @@ TEXTOS: dict[str, dict] = {
         ],
         "ajustes": "Settings",
         "saludo": (
-            "Hi! I'm **EthicAI**, a UTPL assistant that helps you analyse ethical "
+            "Hi! I'm **EthicAI**, an assistant that helps you analyse ethical "
             "dilemmas in artificial intelligence, journalism and communication.\n\n"
             "*I don't give final verdicts: I help you identify the values in conflict, "
             "consult the IFJ, SPJ and UNESCO codes and think through the consequences, "
@@ -303,8 +306,7 @@ TEXTOS: dict[str, dict] = {
         },
         "despedida": (
             "Thanks for using EthicAI. Remember: codes offer guidance, but the "
-            "decision and the responsibility are yours. Best of luck with your "
-            "professional training at UTPL!"
+            "decision and the responsibility are yours. Best of luck!"
         ),
         "documentos": {
             "fip": "IFJ Global Charter of Ethics for Journalists (2019)",
@@ -314,9 +316,9 @@ TEXTOS: dict[str, dict] = {
     },
     # -----------------------------------------------------------------------
     "pt": {
-        "titulo_pagina": "EthicAI · UTPL",
+        "titulo_pagina": "EthicAI",
         "subtitulo": "Assistente socrático para dilemas éticos em IA, jornalismo e comunicação",
-        "insignia": "UTPL · Fundamentos de IA",
+        "insignia": "Ética em IA e jornalismo",
         "idioma": "Idioma",
         "tema": "Tema",
         "claro": "Claro",
@@ -359,13 +361,15 @@ TEXTOS: dict[str, dict] = {
         "conversacion_sin_titulo": "Nova conversa",
         "sin_historial": "As suas conversas aparecerão aqui.",
         "historial_local": "Salvo apenas neste navegador.",
+        "grupo_hoy": "Hoje", "grupo_ayer": "Ontem",
+        "grupo_semana": "Últimos 7 dias", "grupo_anteriores": "Anteriores",
         "eliminar": "Excluir esta conversa",
         "borrar_historial": "Apagar histórico",
         "confirmar_borrado": "Apagar todas as conversas salvas neste navegador? Não é possível desfazer.",
         "si_borrar": "Sim, apagar tudo",
         "ejemplos_titulo": "Exemplos",
         "tu": "Você",
-        "creditos": "Santiago Matute e Andrés Cuenca · UTPL 2026",
+        "creditos": "Santiago Matute e Andrés Cuenca · 2026",
         "bienvenida_titulo": "Que dilema você quer analisar hoje?",
         "bienvenida_texto": ("Ajudo você a identificar os valores em conflito e a consultar os "
                              "códigos de ética. A decisão final é sua."),
@@ -377,7 +381,7 @@ TEXTOS: dict[str, dict] = {
         ],
         "ajustes": "Ajustes",
         "saludo": (
-            "Olá! Sou o **EthicAI**, um assistente da UTPL que acompanha você na "
+            "Olá! Sou o **EthicAI**, um assistente que acompanha você na "
             "análise de dilemas éticos em inteligência artificial, jornalismo e "
             "comunicação.\n\n"
             "*Não dou veredictos definitivos: ajudo você a identificar os valores em "
@@ -446,8 +450,7 @@ TEXTOS: dict[str, dict] = {
         },
         "despedida": (
             "Obrigado por usar o EthicAI. Lembre-se: os códigos orientam, mas a "
-            "decisão e a responsabilidade são suas. Sucesso na sua formação "
-            "profissional na UTPL!"
+            "decisão e a responsabilidade são suas. Sucesso!"
         ),
         "documentos": {
             "fip": "Carta Mundial de Ética para Jornalistas (FIJ, 2019)",

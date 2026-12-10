@@ -6,6 +6,10 @@ estudiantes, periodistas, comunicadores, desarrolladores o curiosos.
 
 Autores: Santiago Matute y Andrés Cuenca (2026).
 
+**Pruébalo en línea:** [ethic-ai.streamlit.app](https://ethic-ai.streamlit.app)
+(sin registro; si estuvo varios días sin visitas, pulsa el botón para
+despertarla y espera menos de un minuto).
+
 EthicAI no emite veredictos: identifica los valores en conflicto, cita los
 artículos pertinentes de la **Carta Mundial de Ética para Periodistas (FIP)**,
 el **Código de Ética de la SPJ (2026)** y la **Recomendación de la UNESCO sobre

@@ -840,6 +840,9 @@ def test_app_traduce_respuestas_al_cambiar_de_idioma(monkeypatch, tmp_path):
     at.chat_input[0].set_value("¿Qué dice la FIP sobre el plagio?").run()
     assert not at.exception
     assert not [b for b in at.button if b.key == "traducir"]  # mismo idioma: sin aviso
+    # Tras una respuesta solo se ofrece "Nueva consulta" (ya no existe "Terminar")
+    assert any(b.label == "Nueva consulta" for b in at.button)
+    assert not any(b.label == "Terminar" for b in at.button)
 
     # Se cambia la interfaz a portugués: la respuesta sigue en español
     at.session_state["idioma"] = "pt"

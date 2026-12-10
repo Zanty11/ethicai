@@ -213,10 +213,7 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
     .st-key-menu [data-testid="stColumn"] {min-width: calc(50% - .5rem) !important;}
     .st-key-menu .stButton p + p {display: none !important;}
     [data-testid="stChatMessageContent"][aria-label="Chat message from user"] {max-width: 88%;}
-    /* "Nueva consulta" y "Terminar" lado a lado en lugar de apilados */
-    .st-key-seguir [data-testid="stHorizontalBlock"] {flex-wrap: nowrap !important; gap: .5rem;}
-    .st-key-seguir [data-testid="stColumn"] {min-width: 0 !important; flex: 1 1 0 !important;}
-    .st-key-seguir .stButton > button {padding: .45rem .5rem; min-height: 0;}
+    .st-key-seguir .stButton > button {padding: .45rem .9rem; min-height: 0;}
     /* Cuadro de texto de una sola línea mientras está vacío */
     [data-testid="stChatInputTextArea"] {font-size: .92rem;}
     [data-testid="stChatInputTextArea"]::placeholder {white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
@@ -546,7 +543,6 @@ def estado_inicial() -> None:
     st.session_state.menu = True            # mostrar las cuatro opciones
     st.session_state.entrada = None         # consulta enviada por un botón
     st.session_state.perspectiva = None     # perspectiva elegida
-    st.session_state.terminado = False
     st.session_state.conv_id = historial.nuevo_id()  # conversación actual en el historial
     st.session_state.ver_original = False   # mostrar respuestas sin su traducción
 
@@ -1026,7 +1022,6 @@ mostrar_aviso_idioma()
 
 def elegir_opcion(clave: str) -> None:
     st.session_state.menu = False
-    st.session_state.terminado = False
     st.session_state.mensajes.append({"role": "user", "i18n": ["opciones", clave]})
     st.session_state.mensajes.append({"role": "assistant", "i18n": ["mensaje_opcion", clave]})
     st.session_state.ejemplos = clave if clave in t("ejemplos", L) else None
@@ -1061,29 +1056,23 @@ if not ocupado:
                     st.session_state.ejemplos = None
                     st.rerun()
 
-    if st.session_state.terminado:
-        st.info(t("terminada", L))
-    else:
-        if st.session_state.ultima is not None:
-            st.markdown(f'<div class="eth-seccion">{t("profundizar", L)}</div>',
-                        unsafe_allow_html=True)
-            with st.container(key="perspectivas", horizontal=True, gap="small"):
-                for clave, (nombre, _) in prompts.perspectivas(L).items():
-                    if st.button(nombre, key=f"pe_{clave}", width="content",
-                                 icon=f":material/{ICONOS_PERSPECTIVA.get(clave, 'psychology')}:"):
-                        st.session_state.perspectiva = clave
-                        st.rerun()
+    if st.session_state.ultima is not None:
+        st.markdown(f'<div class="eth-seccion">{t("profundizar", L)}</div>',
+                    unsafe_allow_html=True)
+        with st.container(key="perspectivas", horizontal=True, gap="small"):
+            for clave, (nombre, _) in prompts.perspectivas(L).items():
+                if st.button(nombre, key=f"pe_{clave}", width="content",
+                             icon=f":material/{ICONOS_PERSPECTIVA.get(clave, 'psychology')}:"):
+                    st.session_state.perspectiva = clave
+                    st.rerun()
 
-        if len(st.session_state.mensajes) > 2 and not st.session_state.menu:
-            c1, c2 = st.container(key="seguir").columns(2)
-            if c1.button(t("nueva_consulta", L), icon=":material/add:", use_container_width=True):
+    # Para cambiar de tema dentro del mismo chat; para empezar de cero está
+    # "Nueva conversación" en la barra lateral
+    if len(st.session_state.mensajes) > 2 and not st.session_state.menu:
+        with st.container(key="seguir"):
+            if st.button(t("nueva_consulta", L), icon=":material/add:", width="content"):
                 st.session_state.update(menu=True, ultima=None, caso_pendiente=None, ejemplos=None)
                 st.session_state.mensajes.append({"role": "assistant", "i18n": ["otro_caso"]})
-                st.rerun()
-            if c2.button(t("terminar", L), icon=":material/check_circle:", use_container_width=True):
-                st.session_state.mensajes.append({"role": "assistant", "i18n": ["despedida"]})
-                st.session_state.update(terminado=True, ejemplos=None, ultima=None,
-                                        caso_pendiente=None)
                 st.rerun()
 
 
@@ -1150,7 +1139,7 @@ def responder(texto_usuario: str, generar) -> None:
 
 
 if consulta:
-    st.session_state.update(menu=False, ejemplos=None, terminado=False)
+    st.session_state.update(menu=False, ejemplos=None)
     caso_actual = st.session_state.ultima.caso if st.session_state.ultima else None
     responder(consulta, lambda escribir: asistente.procesar(
         consulta, historial_previo(), st.session_state.caso_pendiente, idioma=L,

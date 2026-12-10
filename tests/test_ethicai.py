@@ -90,6 +90,25 @@ def test_verificar_elimina_citas_inventadas():
     assert eliminadas == ["FIP, art. 99"]
 
 
+def test_verificar_separa_citas_compuestas():
+    # En la batería, "[UNESCO, párr. 38, 40]" se borraba entera aunque ambos
+    # párrafos estaban entre los fragmentos recuperados
+    validas = ["UNESCO, párr. 38", "UNESCO, párr. 40", "FIP, art. 4", "FIP, art. 5"]
+    corregido, eliminadas = verificar("Uno [UNESCO, párr. 38, 40] y otro [FIP, art. 4 y 5].",
+                                      validas)
+    assert "[UNESCO, párr. 38; UNESCO, párr. 40]" in corregido
+    assert "[FIP, art. 4; FIP, art. 5]" in corregido and eliminadas == []
+    # Si uno de los números no fue recuperado, solo se elimina ese
+    corregido, eliminadas = verificar("[UNESCO, párr. 38, 99]", validas)
+    assert corregido == "[UNESCO, párr. 38]" and eliminadas == ["UNESCO, párr. 99"]
+    assert citas_usadas("[UNESCO, párr. 38, 40]") == ["UNESCO, párr. 38", "UNESCO, párr. 40"]
+    # Dos citas en el mismo corchete separadas por coma (batería beta, A02)
+    assert citas_usadas("[UNESCO, párr. 2, UNESCO, Preámbulo, parte 3]") == [
+        "UNESCO, párr. 2", "UNESCO, Preámbulo, parte 3"]
+    # Una cita simple no cambia
+    assert citas_usadas("[UNESCO, Preámbulo, parte 7]") == ["UNESCO, Preámbulo, parte 7"]
+
+
 def test_verificar_ignora_corchetes_que_no_son_citas():
     texto = "Una lista [opcional] y una cita [FIP, art. 1]."
     corregido, eliminadas = verificar(texto, ["FIP, art. 1"])
@@ -359,6 +378,31 @@ def test_modelo_lento_pasa_al_siguiente(monkeypatch):
     c.generar("s", "m")
     assert usados == ["principal", "ligero", "ligero"]
     assert "principal" not in c.agotados
+
+
+def test_primer_modelo_espera_menos_si_hay_respaldo(monkeypatch):
+    c, usados = _cliente_falso(monkeypatch, set())
+    monkeypatch.setattr(llm.config, "TIEMPO_PRIMER_INTENTO", 10)
+    monkeypatch.setattr(llm.config, "TIEMPO_MAXIMO", 12)
+    esperas = {}
+    original = c.cliente.models.generate_content
+
+    def registrar(model, contents, config):
+        esperas[model] = config.http_options.timeout
+        if model == "principal":
+            usados.append(model)
+            raise RuntimeError("The read operation timed out")
+        return original(model, contents, config)
+
+    c.cliente.models.generate_content = registrar
+    assert c.generar("s", "m") == "respuesta de ligero"
+    # 10 s al primero; al respaldo, el tiempo completo
+    assert esperas == {"principal": 10000, "ligero": 12000}
+    # Gemini no admite menos de 10 s: un valor menor se sube a 10
+    monkeypatch.setattr(llm.config, "TIEMPO_PRIMER_INTENTO", 5)
+    c.lentos.clear()
+    c.generar("s", "m")
+    assert esperas["principal"] == 10000
 
 
 def test_razonamiento_configurado(monkeypatch):

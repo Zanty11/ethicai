@@ -59,6 +59,13 @@ NIVEL_RAZONAMIENTO = _leer("ETHICAI_RAZONAMIENTO", "low").strip().lower()
 # La capa gratuita a veces tarda minutos; pasado este tiempo se usa el
 # siguiente modelo de MODELOS_RESPALDO.
 TIEMPO_MAXIMO = float(_leer("ETHICAI_TIEMPO_MAXIMO", "12"))
+# Espera para el primer modelo cuando hay otros de respaldo: en la batería
+# de pruebas, esperar los 12 s completos a un modelo saturado llevó varias
+# respuestas por encima de 15 s. Con el último modelo se espera TIEMPO_MAXIMO.
+# Gemini rechaza (400 INVALID_ARGUMENT) cualquier espera menor de 10 s.
+ESPERA_MINIMA_GEMINI = 10.0
+TIEMPO_PRIMER_INTENTO = max(ESPERA_MINIMA_GEMINI,
+                            float(_leer("ETHICAI_TIEMPO_PRIMER_INTENTO", "10")))
 # Minutos que se deja de usar un modelo que no respondió a tiempo. Con pausas
 # cortas, cada pocas preguntas el usuario volvía a esperar TIEMPO_MAXIMO
 # segundos antes de pasar al modelo de respaldo.

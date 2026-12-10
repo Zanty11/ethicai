@@ -107,6 +107,7 @@ class ClienteGemini:
         self.lentos: dict[str, float] = {}    # modelo -> momento en que no respondió a tiempo
         self.ocupados: dict[str, float] = {}  # modelo -> momento en que llegó al límite por minuto
         self.ultimo_modelo = config.MODELO_CHAT
+        self.espera = config.TIEMPO_MAXIMO  # segundos para la llamada en curso
         self.externo = None  # proveedor externo de respaldo (opcional)
         if config.externo_api_key():
             from ethicai.externo import ClienteExterno
@@ -130,6 +131,10 @@ class ClienteGemini:
             # Con proveedor externo, el último Gemini no reintenta con espera:
             # es más rápido pasar al externo
             es_ultimo = n == len(candidatos) - 1 and self.externo is None
+            # Al primero se le espera menos si hay a quién pasar
+            hay_otro = n < len(candidatos) - 1 or self.externo is not None
+            self.espera = (min(config.TIEMPO_PRIMER_INTENTO, config.TIEMPO_MAXIMO)
+                           if n == 0 and hay_otro else config.TIEMPO_MAXIMO)
             try:
                 # Cada modelo tiene su propio límite por minuto: si hay otro
                 # disponible, se cambia en el acto en vez de esperar a este.
@@ -140,7 +145,7 @@ class ClienteGemini:
             except ErrorModelo as e:
                 if es_demora(str(e)):
                     log.warning("%s no respondió en %.0fs; se prueba el siguiente modelo",
-                                modelo, config.TIEMPO_MAXIMO)
+                                modelo, self.espera)
                     self.lentos[modelo] = time.time()
                     ultimo_error = e
                     continue
@@ -183,6 +188,8 @@ class ClienteGemini:
             system_instruction=sistema,
             temperature=config.TEMPERATURA if temperatura is None else temperatura,
             thinking_config=razonamiento,
+            http_options=types.HttpOptions(
+                timeout=int(max(self.espera, config.ESPERA_MINIMA_GEMINI) * 1000)),
             **extra,
         )
 

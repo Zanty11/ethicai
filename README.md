@@ -52,7 +52,8 @@ es obligatoria; la clave nunca va en el código.
 | `ETHICAI_UMBRAL` | `0.60` | Similitud mínima para considerar que hay respaldo |
 | `ETHICAI_TEMPERATURA` | `0.3` | Temperatura de generación |
 | `ETHICAI_RAZONAMIENTO` | `low` | Nivel de razonamiento del modelo (menos = más rápido) |
-| `ETHICAI_TIEMPO_MAXIMO` | `12` | Segundos de espera antes de pasar al modelo de respaldo |
+| `ETHICAI_TIEMPO_MAXIMO` | `12` | Segundos de espera al último modelo disponible |
+| `ETHICAI_TIEMPO_PRIMER_INTENTO` | `10` | Segundos de espera al primer modelo cuando hay otro de respaldo (Gemini no admite menos de 10) |
 | `ETHICAI_PAUSA_LENTO` | `15` | Minutos sin usar un modelo que no respondió a tiempo |
 | `ETHICAI_FECHA_CORPUS` | `2026-12-08` | Fecha de actualización de la base (se muestra en "Acerca de") |
 | `ETHICAI_MAX_CARACTERES` | `2000` | Largo máximo de un mensaje |

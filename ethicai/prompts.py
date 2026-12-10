@@ -231,9 +231,13 @@ _TITULOS = {
 
 def _titulos(idioma: str) -> str:
     r, a, b, c, d = _TITULOS[normalizar(idioma)]
-    return (f"**{r}**: 1 a 3 frases que respondan de forma directa y concreta "
-            f"lo que el usuario pregunta, apoyadas en los códigos (con cita). "
-            f"Si no hizo una pregunta concreta, resume en una frase el dilema central.\n"
+    return (f"**{r}**: 1 a 3 frases que digan de forma directa y concreta qué "
+            f"establecen los códigos sobre lo que el usuario pregunta (con cita). "
+            f"No empieces con «sí» o «no» ni le digas lo que debe hacer: atribuye "
+            f"cada exigencia al código que la hace («la SPJ pide...»). Si el caso "
+            f"admite varias lecturas (por ejemplo, sátira frente a desinformación), "
+            f"dilo. Si no hizo una pregunta concreta, resume en una frase el "
+            f"dilema central.\n"
             f"**{a}**: 2 a 4 puntos breves.\n"
             f"**{b}**: los fragmentos pertinentes, cada uno con su cita.\n"
             f"**{c}**: quiénes se ven afectados y cómo.\n"

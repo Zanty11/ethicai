@@ -21,6 +21,30 @@ def _normalizar(texto: str) -> str:
     return re.sub(r"\s+", " ", texto.lower()).strip(" .")
 
 
+# "UNESCO, párr. 38, 40" o "FIP, art. 4 y 5": el modelo a veces junta en
+# una sola cita varios párrafos del mismo documento.
+_VARIOS_NUMEROS = re.compile(
+    r"^(.*\b(?:p[aá]rr|para|parág|art|pauta|guideline|diretriz|parte|part)\.?\s*)"
+    r"(\d+(?:\s*(?:,|\by\b|\band\b|\be\b)\s*\d+)+)\s*$", re.I)
+
+
+# "UNESCO, párr. 2, UNESCO, Preámbulo, parte 3": dos citas separadas por coma
+_OTRA_CITA = re.compile(r",\s*(?=(?:fip|spj|unesco)\b)", re.I)
+
+
+def separar(cita: str) -> list[str]:
+    """Separa una cita compuesta en citas simples; si no lo es, la devuelve
+    tal cual."""
+    simples = []
+    for parte in _OTRA_CITA.split(cita.strip()):
+        m = _VARIOS_NUMEROS.match(parte.strip())
+        if m:
+            simples += [m.group(1) + n for n in re.findall(r"\d+", m.group(2))]
+        else:
+            simples.append(parte.strip())
+    return simples
+
+
 def parece_cita(contenido: str) -> bool:
     """True si el texto entre corchetes tiene forma de cita a un código."""
     return bool(re.match(r"\s*(fip|spj|unesco)\b", contenido, flags=re.I))
@@ -39,7 +63,7 @@ def verificar(respuesta: str, etiquetas_validas: list[str]) -> tuple[str, list[s
         if not parece_cita(contenido):
             return m.group(0)  # no es una cita (p. ej. texto entre corchetes)
         # Admite varias citas separadas por ";" dentro del mismo corchete
-        partes = [p.strip() for p in contenido.split(";")]
+        partes = [s for p in contenido.split(";") for s in separar(p)]
         buenas = [p for p in partes if _normalizar(p) in validas]
         eliminadas.extend(p for p in partes if _normalizar(p) not in validas)
         return f"[{'; '.join(buenas)}]" if buenas else ""
@@ -55,5 +79,5 @@ def citas_usadas(respuesta: str) -> list[str]:
     for m in PATRON_CITA.finditer(respuesta):
         for p in m.group(1).split(";"):
             if parece_cita(p):
-                usadas.append(p.strip())
+                usadas.extend(separar(p))
     return usadas

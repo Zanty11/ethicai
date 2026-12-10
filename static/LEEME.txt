@@ -1,0 +1,4 @@
+Streamlit sirve esta carpeta en /app/static/ (server.enableStaticServing).
+Al arrancar, la app copia aquí los PDF de data/fuentes/ (en static/fuentes/,
+ignorada por git) para que cada cita abra el documento en la página citada.
+Este archivo existe para que la carpeta esté presente desde el despliegue.

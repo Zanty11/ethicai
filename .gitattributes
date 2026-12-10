@@ -1,0 +1,5 @@
+# El catálogo forma parte de la huella del índice (ethicai/indice.py): con
+# saltos de línea fijos, la huella es la misma en Windows, macOS y Linux y el
+# índice guardado se reutiliza sin releer los PDF.
+data/fuentes/catalogo.json text eol=lf
+data/indice/fragmentos.json text eol=lf

@@ -98,9 +98,21 @@ en la página exacta. Para revisar el resultado: `python -m ethicai.ingesta`.
 ## Publicar en Streamlit Community Cloud (gratis)
 
 1. Sube este proyecto a un repositorio de GitHub (sin `secrets.toml`).
-2. Entra a [share.streamlit.io](https://share.streamlit.io), elige el repositorio y `app.py`.
-3. En **Advanced settings → Secrets** pega `GEMINI_API_KEY = "tu-clave"`.
-4. Despliega. La primera carga construye el índice (unos segundos).
+2. Entra a [share.streamlit.io](https://share.streamlit.io) con tu cuenta de GitHub y
+   pulsa **Create app → Deploy a public app from GitHub**.
+3. Elige el repositorio, la rama `main` y el archivo `app.py`. En **App URL**
+   puedes poner un nombre corto (p. ej. `ethicai`).
+4. En **Advanced settings** elige **Python 3.12** y, en **Secrets**, pega:
+   ```toml
+   GEMINI_API_KEY = "tu-clave-de-google-ai-studio"
+   # Opcional, respaldo si Gemini no responde:
+   ETHICAI_EXTERNO_API_KEY = "tu-clave-de-groq"
+   ```
+5. Pulsa **Deploy**. La app usa el índice incluido en `data/indice/`, así que no
+   gasta cuota de embeddings al arrancar. Cada `git push` a `main` la actualiza.
+
+Las apps gratuitas se duermen tras varios días sin visitas; al abrirla de nuevo
+basta con pulsar el botón para despertarla (tarda menos de un minuto).
 
 ## Pruebas
 

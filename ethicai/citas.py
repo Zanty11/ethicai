@@ -73,6 +73,13 @@ def verificar(respuesta: str, etiquetas_validas: list[str]) -> tuple[str, list[s
     return corregida, eliminadas
 
 
+def clave(cita: str) -> str:
+    """Forma normalizada de una cita (sin tildes, mayúsculas ni espacios de
+    más) para emparejar la etiqueta que se ve en la respuesta con su
+    fragmento. El panel de citas de la interfaz normaliza igual en JavaScript."""
+    return _normalizar(cita)
+
+
 def citas_usadas(respuesta: str) -> list[str]:
     """Lista las citas presentes en una respuesta."""
     usadas = []

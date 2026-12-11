@@ -90,6 +90,19 @@ def test_verificar_elimina_citas_inventadas():
     assert eliminadas == ["FIP, art. 99"]
 
 
+def test_clave_empareja_cita_visible_con_fragmento():
+    # El panel de citas busca el fragmento por la clave de la insignia: tildes,
+    # mayúsculas, espacios y el punto final no deben impedir encontrarlo
+    from ethicai.citas import clave
+    assert clave("UNESCO, párr. 115") == clave("unesco,  parr. 115.")
+    assert clave("SPJ, Buscar la verdad, pauta 15") == "spj, buscar la verdad, pauta 15"
+    assert clave("SPJ, Buscar la verdad, pauta 1") != clave("SPJ, Buscar la verdad, pauta 15")
+    # Lo que deja el verificador en la respuesta tiene la misma clave que el fragmento
+    corregida, _ = verificar("Ver [unesco, PÁRR. 38, 40].", ["UNESCO, párr. 38", "UNESCO, párr. 40"])
+    claves = {clave(c) for c in citas_usadas(corregida)}
+    assert claves == {clave("UNESCO, párr. 38"), clave("UNESCO, párr. 40")}
+
+
 def test_verificar_separa_citas_compuestas():
     # En la batería, "[UNESCO, párr. 38, 40]" se borraba entera aunque ambos
     # párrafos estaban entre los fragmentos recuperados

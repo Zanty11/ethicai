@@ -187,6 +187,8 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
 }
 [class*="st-key-fuentes_"] .eth-seccion, [data-testid="stChatMessage"] .eth-seccion {margin-top: .6rem;}
 [class*="st-key-acciones_"] {margin-top: .1rem;}
+/* El componente del panel de citas no dibuja nada en su sitio (el panel va aparte) */
+[class*="st-key-panel_"] {display: none !important;}
 [class*="st-key-valoracion_"] button {opacity: .55;}
 [class*="st-key-valoracion_"] button:hover {opacity: 1;}
 [class*="st-key-valoracion_"] button[aria-checked="true"] {opacity: 1;}
@@ -517,12 +519,25 @@ def publicar_pdfs() -> None:
         log.warning("no se pudieron publicar los PDF", exc_info=True)
 
 
+VISOR_PDF = Path(__file__).resolve().parent / "static" / "pdfjs" / "web" / "viewer.html"
+PALABRAS_RESALTADAS = 80
+
+
 def enlace_fuente(f) -> str | None:
-    """Enlace al PDF original en la página del fragmento (o None)."""
+    """Enlace al PDF original en la página del fragmento (o None).
+
+    Con el visor PDF.js incluido en static/pdfjs/, el enlace lleva también el
+    texto del fragmento y el visor lo resalta (ver static/pdfjs/web/ethicai.mjs);
+    sin él, abre el PDF en el visor del navegador, en la página citada."""
     if not f.archivo or not (CARPETA_PUBLICA / f.archivo).exists():
         return None
-    pagina = f"#page={f.pagina}" if f.pagina else ""
-    return f"app/static/fuentes/{quote(f.archivo)}{pagina}"
+    pagina = f"page={f.pagina}" if f.pagina else ""
+    if VISOR_PDF.exists():
+        # Hasta 80 palabras: resalta un tramo largo sin enlaces de varios KB
+        cita = "cita=" + quote(" ".join(f.texto.split()[:PALABRAS_RESALTADAS]), safe="")
+        ancla = "&".join(x for x in (pagina, "pagemode=none", cita) if x)  # sin barra lateral
+        return f"app/static/pdfjs/web/viewer.html?file=../../fuentes/{quote(f.archivo)}#{ancla}"
+    return f"app/static/fuentes/{quote(f.archivo)}" + (f"#{pagina}" if pagina else "")
 
 
 @st.cache_resource(show_spinner=False)
@@ -880,9 +895,206 @@ def mostrar_fuentes(fragmentos, texto: str, i: int) -> None:
                 st.markdown(f"> {f.texto}")
                 enlace = enlace_fuente(f)
                 if enlace:
-                    texto_enlace = (t("abrir_pagina", L, p=f.pagina) if f.pagina
-                                    else t("abrir_documento", L))
-                    st.markdown(f":material/open_in_new: [{texto_enlace}]({enlace})")
+                    st.markdown(f":material/open_in_new: [{texto_enlace(f)}]({enlace})")
+        mostrar_panel_citas(fragmentos, i)
+
+
+def texto_enlace(f) -> str:
+    return t("abrir_pagina", L, p=f.pagina) if f.pagina else t("abrir_documento", L)
+
+
+def mostrar_panel_citas(fragmentos, i: int) -> None:
+    """Hace clicables las citas dentro de la respuesta: cada una abre a un
+    lado el texto citado y el enlace a su página en el documento original."""
+    ident = f"{st.session_state.conv_id}_{i}"
+    datos = {"id": ident, "citas": {},
+             "textos": {"ver": t("ver_cita", L), "cerrar": t("cerrar_cita", L)}}
+    for r in fragmentos:
+        f = r.fragmento
+        enlace = enlace_fuente(f)
+        datos["citas"][citas.clave(etiqueta_visible(f.etiqueta, L))] = {
+            "documento": nombre_documento(f.documento, L),
+            "meta": catalogo.descripcion(asistente.indice.ficha(f)),
+            "texto": f.texto,
+            "enlace": enlace,
+            "texto_enlace": texto_enlace(f) if enlace else None,
+        }
+    panel_citas(key=f"panel_{ident}", data=datos, width="content")
+
+
+# Panel lateral de citas. Un solo panel para toda la página: cada respuesta
+# registra sus citas y un único gestor de eventos abre el panel al pulsar una
+# insignia. Los textos se insertan con textContent (nunca como HTML).
+panel_citas = st.components.v2.component(
+    "ethicai_panel_citas",
+    html="<span hidden></span>",
+    js=r"""
+const CSS = `
+.stMarkdownBadge[data-eth-cita] {cursor: pointer; transition: filter .15s;}
+.stMarkdownBadge[data-eth-cita]:hover {filter: brightness(.93); text-decoration: underline;}
+.stMarkdownBadge[data-eth-cita]:focus-visible,
+.stMarkdownBadge.eth-cita-sel {outline: 2px solid var(--eth-foco, #3B5BDB); outline-offset: 2px;}
+.eth-panel {position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 92vw);
+  z-index: 1000001; box-sizing: border-box; padding: 20px 22px;
+  display: flex; flex-direction: column; gap: 12px;
+  background: var(--eth-panel, #FFFFFF); color: var(--eth-text, #0F172A);
+  border-left: 1px solid var(--eth-border, #E2E8F0);
+  box-shadow: -8px 0 24px rgba(15, 23, 42, .12);
+  font-family: 'Inter', system-ui, sans-serif;
+  transform: translateX(100%); visibility: hidden;
+  transition: transform .22s ease, visibility 0s linear .22s;}
+.eth-panel.abierto {transform: none; visibility: visible; transition: transform .22s ease;}
+.eth-panel-cab {display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;}
+.eth-panel-doc, .eth-panel-meta {font-size: .8rem; color: var(--eth-muted, #475569);}
+.eth-panel h2 {font-size: 1.05rem; font-weight: 600; line-height: 1.35;
+  margin: 2px 0 0; padding: 0; color: inherit;}
+.eth-panel-cerrar {all: unset; cursor: pointer; flex: none; display: grid; place-items: center;
+  width: 32px; height: 32px; border-radius: 8px; color: inherit;}
+.eth-panel-cerrar:hover {background: rgba(128, 128, 128, .14);}
+.eth-panel-cerrar:focus-visible, .eth-panel-enlace:focus-visible {
+  outline: 2px solid var(--eth-foco, #3B5BDB); outline-offset: 2px;}
+.eth-panel-texto {margin: 0; padding: 12px 14px; min-height: 0; overflow-y: auto;
+  border-left: 3px solid var(--eth-accent, #1E3A8A); border-radius: 0 8px 8px 0;
+  background: var(--eth-surface, #F8FAFC); line-height: 1.6; font-size: .95rem;
+  white-space: pre-wrap;}
+.eth-panel-enlace {display: inline-flex; align-items: center; gap: 6px; font-weight: 500;
+  color: var(--eth-accent, #1E3A8A); text-decoration: none;}
+.eth-panel-enlace:hover {text-decoration: underline;}
+.eth-panel-enlace[hidden] {display: none;}
+.eth-panel .ic {font-family: 'Material Symbols Rounded'; font-size: 20px; line-height: 1;
+  font-weight: normal;}
+@media (max-width: 640px) {
+  .eth-panel {top: auto; left: 0; width: auto; max-height: 75vh; border-left: 0;
+    border-top: 1px solid var(--eth-border, #E2E8F0); border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 24px rgba(15, 23, 42, .15); transform: translateY(100%);}
+}
+@media (prefers-reduced-motion: reduce) {.eth-panel, .eth-panel.abierto {transition: none;}}
+`;
+
+const MENSAJE = '[data-testid="stChatMessage"]';
+
+// Igual que citas.clave() en Python: sin tildes, en minúsculas y sin espacios de más
+function normalizar(texto) {
+  return texto.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
+    .replace(/\s+/g, " ").replace(/^[ .]+|[ .]+$/g, "");
+}
+
+function datosDe(insignia) {
+  const anfitrion = insignia.closest(MENSAJE)?.querySelector("[data-eth-citas]");
+  const datos = anfitrion && window.__ethCitas[anfitrion.dataset.ethCitas];
+  return datos && datos.citas[insignia.dataset.ethCita];
+}
+
+function decorar() {
+  const textos = window.__ethCitasTextos || {};
+  for (const anfitrion of document.querySelectorAll("[data-eth-citas]")) {
+    const datos = window.__ethCitas[anfitrion.dataset.ethCitas];
+    const mensaje = anfitrion.closest(MENSAJE);
+    if (!datos || !mensaje) continue;
+    for (const b of mensaje.querySelectorAll(".stMarkdownBadge")) {
+      const clave = normalizar(b.textContent);
+      if (!datos.citas[clave]) continue;
+      b.dataset.ethCita = clave;
+      b.setAttribute("role", "button");
+      b.setAttribute("aria-haspopup", "dialog");
+      b.tabIndex = 0;
+      b.title = textos.ver || "";
+    }
+  }
+}
+
+function instalar() {
+  if (window.__ethCitasPanel) return;
+  const estilo = document.createElement("style");
+  estilo.textContent = CSS;
+  document.head.appendChild(estilo);
+
+  const panel = document.createElement("aside");
+  panel.className = "eth-panel";
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-modal", "false");
+  panel.setAttribute("aria-labelledby", "eth-panel-titulo");
+  panel.innerHTML = `
+    <div class="eth-panel-cab">
+      <div><div class="eth-panel-doc"></div><h2 id="eth-panel-titulo"></h2></div>
+      <button type="button" class="eth-panel-cerrar"><span class="ic" aria-hidden="true">close</span></button>
+    </div>
+    <div class="eth-panel-meta"></div>
+    <blockquote class="eth-panel-texto"></blockquote>
+    <a class="eth-panel-enlace" target="_blank" rel="noopener">
+      <span class="ic" aria-hidden="true">open_in_new</span><span></span></a>`;
+  document.body.appendChild(panel);
+  const $ = (s) => panel.querySelector(s);
+  let actual = null;  // insignia cuyo texto se está mostrando
+
+  function abrir(insignia) {
+    const c = datosDe(insignia);
+    if (!c) return;
+    actual?.classList.remove("eth-cita-sel");
+    actual = insignia;
+    insignia.classList.add("eth-cita-sel");
+    $("h2").textContent = insignia.textContent;
+    $(".eth-panel-doc").textContent = c.documento;
+    $(".eth-panel-meta").textContent = c.meta || "";
+    $(".eth-panel-texto").textContent = c.texto;
+    $(".eth-panel-texto").scrollTop = 0;
+    const enlace = $(".eth-panel-enlace");
+    enlace.hidden = !c.enlace;
+    if (c.enlace) {
+      enlace.setAttribute("href", c.enlace);
+      enlace.lastElementChild.textContent = c.texto_enlace;
+    }
+    const cerrarBtn = $(".eth-panel-cerrar");
+    cerrarBtn.setAttribute("aria-label", (window.__ethCitasTextos || {}).cerrar || "Cerrar");
+    panel.classList.add("abierto");
+    cerrarBtn.focus({preventScroll: true});
+  }
+
+  function cerrar() {
+    if (!panel.classList.contains("abierto")) return;
+    panel.classList.remove("abierto");
+    const volver = panel.contains(document.activeElement) && actual?.isConnected;
+    actual?.classList.remove("eth-cita-sel");
+    if (volver) actual.focus({preventScroll: true});
+    actual = null;
+  }
+
+  $(".eth-panel-cerrar").addEventListener("click", cerrar);
+  document.addEventListener("click", (e) => {
+    if (panel.contains(e.target)) return;
+    const insignia = e.target.closest?.(".stMarkdownBadge[data-eth-cita]");
+    if (insignia) abrir(insignia); else cerrar();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") return cerrar();
+    const insignia = e.target.closest?.(".stMarkdownBadge[data-eth-cita]");
+    if (insignia && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      abrir(insignia);
+    }
+  });
+  // Streamlit vuelve a dibujar las respuestas: se marcan de nuevo las insignias
+  let pendiente = false;
+  new MutationObserver(() => {
+    if (pendiente) return;
+    pendiente = true;
+    requestAnimationFrame(() => { pendiente = false; decorar(); });
+  }).observe(document.body, {childList: true, subtree: true});
+  window.__ethCitasPanel = panel;
+}
+
+export default function(component) {
+  const { data, parentElement } = component;
+  const anfitrion = parentElement.getRootNode().host || parentElement;
+  window.__ethCitas = window.__ethCitas || {};
+  window.__ethCitas[data.id] = data;
+  window.__ethCitasTextos = data.textos;
+  anfitrion.dataset.ethCitas = data.id;
+  instalar();
+  decorar();
+}
+""",
+)
 
 
 # Botón de copiar: componente mínimo con el portapapeles del navegador

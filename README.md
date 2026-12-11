@@ -143,9 +143,17 @@ ethicai/
   citas.py                 verificación de citas
 data/fuentes/              PDF de la base de conocimiento y su catálogo
 static/fuentes/            copia de los PDF que sirve la app (se crea sola, no va a git)
+static/pdfjs/              visor PDF.js 6.5.438 de Mozilla (Apache 2.0) que resalta la cita
 tests/                     pruebas automáticas (pytest)
 pruebas/                   40 consultas de prueba y script de evaluación
 ```
+
+**Citas verificables.** Cada cita de una respuesta se puede pulsar: abre a un
+lado el texto del fragmento y un enlace al documento original, que se abre en
+el visor PDF.js con ese texto resaltado. `static/pdfjs/` es la distribución
+oficial de PDF.js sin mapas de depuración ni idiomas que la app no usa; el
+único añadido es `web/ethicai.mjs` (cargado desde `viewer.html`), que busca el
+fragmento completo y, si cruza un salto de página, sus primeras palabras.
 
 ## Limitaciones
 

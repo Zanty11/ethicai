@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ethicai import catalogo
+from ethicai import catalogo, citas
 from ethicai.ingesta import Fragmento, cargar_fuentes
 
 
@@ -54,6 +54,9 @@ class Indice:
         self.fragmentos = fragmentos
         self.vectores = _normalizar(np.asarray(vectores, dtype=np.float32))
         self.fichas = fichas or {}  # catálogo: archivo -> ficha del documento
+        # Las citas de cualquier documento del corpus se reconocen y verifican
+        citas.registrar_siglas({f.etiqueta.split(",")[0] for f in fragmentos}
+                               | {x.get("sigla") or "" for x in self.fichas.values()})
 
     def ficha(self, f: Fragmento) -> dict:
         """Ficha del documento de un fragmento (tipo, ámbito, organismo...)."""
@@ -97,11 +100,36 @@ class Indice:
         return cls(frags, vectores, catalogo.cargar(carpeta_fuentes))
 
     # -- Búsqueda ---------------------------------------------------------
-    def buscar(self, vector_consulta, k: int = 4) -> list[Resultado]:
+    def buscar(self, vector_consulta, k: int = 4, max_por_documento: int | None = None,
+               margen: float = 0.08) -> list[Resultado]:
+        """Los k fragmentos más similares a la consulta.
+
+        Con max_por_documento, un mismo documento aporta como máximo esa
+        cantidad mientras haya fragmentos de otros documentos a menos de
+        `margen` de similitud del mejor. Así un código con muchas pautas casi
+        iguales (la SPJ) no ocupa todos los puestos cuando otro documento
+        trata lo mismo. Si no hay otros documentos cerca, se completa con los
+        más similares, sin forzar fragmentos poco pertinentes."""
         q = _normalizar(np.asarray(vector_consulta, dtype=np.float32).reshape(1, -1))
         similitudes = (self.vectores @ q.T).ravel()
-        orden = np.argsort(-similitudes)[:k]
-        return [Resultado(self.fragmentos[i], float(similitudes[i])) for i in orden]
+        orden = [int(i) for i in np.argsort(-similitudes)]
+        if not max_por_documento or not orden:
+            elegidos = orden[:k]
+        else:
+            minimo = similitudes[orden[0]] - margen
+            elegidos, por_documento = [], {}
+            for i in orden:
+                if len(elegidos) == k or similitudes[i] < minimo:
+                    break
+                f = self.fragmentos[i]
+                doc = f.archivo or f.documento
+                if por_documento.get(doc, 0) < max_por_documento:
+                    elegidos.append(i)
+                    por_documento[doc] = por_documento.get(doc, 0) + 1
+            # Puestos libres: los más similares que quedaron fuera
+            elegidos += [i for i in orden if i not in elegidos][:k - len(elegidos)]
+            elegidos.sort(key=lambda i: -similitudes[i])
+        return [Resultado(self.fragmentos[i], float(similitudes[i])) for i in elegidos]
 
     def resumen(self) -> dict[str, int]:
         """Número de fragmentos por documento."""

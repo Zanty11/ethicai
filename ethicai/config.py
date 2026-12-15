@@ -47,6 +47,13 @@ TOP_K = int(_leer("ETHICAI_TOP_K", "4"))
 # Similitud de coseno mínima del mejor fragmento para considerar que hay
 # respaldo documental. Se calibra con las consultas de prueba.
 UMBRAL_SIMILITUD = float(_leer("ETHICAI_UMBRAL", "0.60"))
+# Diversidad: un documento aporta como máximo MAX_POR_DOCUMENTO fragmentos
+# si otros documentos tienen fragmentos a menos de MARGEN_DIVERSIDAD del
+# mejor. Sin esto, las pautas casi iguales de la SPJ ocupaban los cuatro
+# puestos y dejaban fuera artículos de la FIP que tratan lo mismo.
+# 0 desactiva el límite.
+MAX_POR_DOCUMENTO = int(_leer("ETHICAI_MAX_POR_DOCUMENTO", "2"))
+MARGEN_DIVERSIDAD = float(_leer("ETHICAI_MARGEN_DIVERSIDAD", "0.08"))
 
 # Generación
 TEMPERATURA = float(_leer("ETHICAI_TEMPERATURA", "0.3"))

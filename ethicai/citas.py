@@ -24,19 +24,41 @@ def _normalizar(texto: str) -> str:
 # "UNESCO, párr. 38, 40" o "FIP, art. 4 y 5": el modelo a veces junta en
 # una sola cita varios párrafos del mismo documento.
 _VARIOS_NUMEROS = re.compile(
-    r"^(.*\b(?:p[aá]rr|para|parág|art|pauta|guideline|diretriz|parte|part)\.?\s*)"
+    r"^(.*\b(?:p[aá]rr|para|parág|art|pauta|guideline|diretriz|parte|part|n[uú]m)\.?\s*)"
     r"(\d+(?:\s*(?:,|\by\b|\band\b|\be\b)\s*\d+)+)\s*$", re.I)
 
 
-# "UNESCO, párr. 2, UNESCO, Preámbulo, parte 3": dos citas separadas por coma
-_OTRA_CITA = re.compile(r",\s*(?=(?:fip|spj|unesco)\b)", re.I)
+# Siglas de los documentos del corpus: una cita empieza por una de ellas
+# ("FIP, art. 5"). Las de la FIP, la SPJ y la UNESCO están siempre; el índice
+# registra además las de los documentos que se agreguen (ver Indice).
+_SIGLAS_BASE = ("fip", "spj", "unesco")
+_siglas: set[str] = set(_SIGLAS_BASE)
+_patron_sigla = re.compile("")
+_otra_cita = re.compile("")
+
+
+def registrar_siglas(siglas) -> None:
+    """Define qué siglas, además de FIP, SPJ y UNESCO, abren una cita."""
+    global _siglas, _patron_sigla, _otra_cita
+    _siglas = set(_SIGLAS_BASE) | {s.strip().lower() for s in siglas if s and s.strip()}
+    alternativas = "|".join(sorted((re.escape(s) for s in _siglas), key=len, reverse=True))
+    _patron_sigla = re.compile(rf"\s*(?:{alternativas})(?!\w)", re.I)
+    # "UNESCO, párr. 2, UNESCO, Preámbulo, parte 3": dos citas separadas por coma
+    _otra_cita = re.compile(rf",\s*(?=(?:{alternativas})(?!\w))", re.I)
+
+
+def siglas_registradas() -> set[str]:
+    return set(_siglas)
+
+
+registrar_siglas([])
 
 
 def separar(cita: str) -> list[str]:
     """Separa una cita compuesta en citas simples; si no lo es, la devuelve
     tal cual."""
     simples = []
-    for parte in _OTRA_CITA.split(cita.strip()):
+    for parte in _otra_cita.split(cita.strip()):
         m = _VARIOS_NUMEROS.match(parte.strip())
         if m:
             simples += [m.group(1) + n for n in re.findall(r"\d+", m.group(2))]
@@ -47,7 +69,7 @@ def separar(cita: str) -> list[str]:
 
 def parece_cita(contenido: str) -> bool:
     """True si el texto entre corchetes tiene forma de cita a un código."""
-    return bool(re.match(r"\s*(fip|spj|unesco)\b", contenido, flags=re.I))
+    return bool(_patron_sigla.match(contenido))
 
 
 def verificar(respuesta: str, etiquetas_validas: list[str]) -> tuple[str, list[str]]:

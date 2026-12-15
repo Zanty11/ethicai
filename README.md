@@ -25,6 +25,16 @@ la ética de la IA**, y devuelve la decisión al usuario con preguntas.
 | Generación | Gemini 3.5 Flash (Google AI Studio) | `ethicai/llm.py`, `ethicai/prompts.py` |
 | Control de citas | Verificación de citas contra los fragmentos recuperados | `ethicai/citas.py` |
 
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [docs/arquitectura.md](docs/arquitectura.md) | Requerimientos, arquitectura y justificación de cada decisión |
+| [docs/base_conocimiento.md](docs/base_conocimiento.md) | Documentos, preprocesamiento, fragmentación e índice |
+| [docs/manual_usuario.md](docs/manual_usuario.md) | Manual de usuario |
+| [docs/informe_pruebas.md](docs/informe_pruebas.md) | Batería, resultados alfa / beta y matriz de errores |
+| [docs/plan_evolucion.md](docs/plan_evolucion.md) | Escalabilidad y plan de evolución regional |
+
 ## Puesta en marcha (local)
 
 1. Instala Python 3.10 o superior.
@@ -54,6 +64,8 @@ es obligatoria; la clave nunca va en el código.
 | `ETHICAI_MODELO_EMBEDDINGS` | `gemini-embedding-001` | Modelo de embeddings del índice |
 | `ETHICAI_TOP_K` | `4` | Fragmentos recuperados por consulta |
 | `ETHICAI_UMBRAL` | `0.60` | Similitud mínima para considerar que hay respaldo |
+| `ETHICAI_MAX_POR_DOCUMENTO` | `2` | Fragmentos máximos de un mismo documento cuando otro documento tiene fragmentos cercanos (`0` = sin límite) |
+| `ETHICAI_MARGEN_DIVERSIDAD` | `0.08` | Distancia máxima a la similitud del mejor fragmento para dar lugar a otro documento |
 | `ETHICAI_TEMPERATURA` | `0.3` | Temperatura de generación |
 | `ETHICAI_RAZONAMIENTO` | `low` | Nivel de razonamiento del modelo (menos = más rápido) |
 | `ETHICAI_TIEMPO_MAXIMO` | `12` | Segundos de espera al último modelo disponible |
@@ -118,12 +130,17 @@ en la página exacta. Para revisar el resultado: `python -m ethicai.ingesta`.
 Las apps gratuitas se duermen tras varios días sin visitas; al abrirla de nuevo
 basta con pulsar el botón para despertarla (tarda menos de un minuto).
 
+Si después de un `git push` la app muestra un error (por ejemplo `KeyError`),
+suele ser porque Streamlit Cloud recargó `app.py` pero conservó en memoria la
+versión anterior de un módulo de `ethicai/`. Se arregla con **Manage app → ⋮ →
+Reboot app**; no borra las conversaciones, que viven en el navegador.
+
 ## Pruebas
 
 ```bash
 pip install -r requirements-dev.txt
 python -m pytest            # pruebas automáticas, sin internet (modelo simulado)
-python -m pruebas.evaluar   # 40 consultas contra el modelo real -> pruebas/resultados.csv
+python -m pruebas.evaluar   # 54 consultas contra el modelo real -> pruebas/resultados.csv
 python -m ethicai.ingesta   # muestra cómo quedaron los fragmentos
 ```
 
@@ -145,7 +162,8 @@ data/fuentes/              PDF de la base de conocimiento y su catálogo
 static/fuentes/            copia de los PDF que sirve la app (se crea sola, no va a git)
 static/pdfjs/              visor PDF.js 6.5.438 de Mozilla (Apache 2.0) que resalta la cita
 tests/                     pruebas automáticas (pytest)
-pruebas/                   40 consultas de prueba y script de evaluación
+pruebas/                   54 consultas de prueba, script de evaluación y resultados
+docs/                      documentación técnica, manual, informe de pruebas y plan
 ```
 
 **Citas verificables.** Cada cita de una respuesta se puede pulsar: abre a un

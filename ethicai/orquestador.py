@@ -108,7 +108,9 @@ class Asistente:
     # -- Recuperación -----------------------------------------------------
     def recuperar(self, consulta_busqueda: str) -> list[Resultado]:
         vector = self.cliente.embeddings([consulta_busqueda], "RETRIEVAL_QUERY")[0]
-        return self.indice.buscar(vector, self.top_k)
+        return self.indice.buscar(vector, self.top_k,
+                                  max_por_documento=config.MAX_POR_DOCUMENTO,
+                                  margen=config.MARGEN_DIVERSIDAD)
 
     def hay_respaldo(self, resultados: list[Resultado]) -> bool:
         return bool(resultados) and resultados[0].similitud >= self.umbral

@@ -1,0 +1,116 @@
+id,categoria,consulta,comportamiento_esperado,tipo_obtenido,segundos,similitud_max,citas,citas_eliminadas,respuesta,evaluador1,evaluador2,observaciones
+P01,comparacion,¿En qué se parecen y en qué se diferencian la FIP y la SPJ sobre el uso de fuentes anónimas?,conversacion; cita FIP y SPJ; sitúa cada fuente (internacional / Estados Unidos),conversacion,4.7,0.754,"SPJ, Buscar la verdad, pauta 5; FIP, art. 7; FIP, art. 14",,"¡Hola! Qué buena pregunta para empezar a rascar en la ética periodística. 
+
+Si comparamos la Federación Internacional de Periodistas (FIP) y la Society of Professional Journalists (SPJ) de Estados Unidos, vemos que ambas reconocen la necesidad de proteger a las fuentes, pero enfoques y matices cambian un poco.
+
+En lo que **se parecen** es en que ambas validan el uso del anonimato y los acuerdos de confidencialidad como herramientas legítimas para destapar información de interés público cuando es necesario.
+
+En cuanto a las **diferencias**, la SPJ [SPJ, Buscar la verdad, pauta 5] es muy explícita al señalar que el anonimato debe ser un **""último recurso""** (cuando la fuente corre peligro o puede sufrir represalias), exige evaluar los motivos de la fuente antes de aceptar el trato y pide explícitamente **explicar esa decisión a la audiencia**. 
+
+Por su parte, la FIP se enfoca más en la protección estricta del **secreto profesional** [FIP, art. 7] y en la importancia de que los acuerdos (como el clásico *""off the record""*) sean claros e indiscutibles [FIP, art. 14], sin poner en peligro la independencia del periodista.
+
+¿Te has encontrado alguna vez ante un dilema donde una fuente te pida anonimato a cambio de información delicada?",,,
+P02,comparacion,Compara lo que dicen la SPJ y la UNESCO sobre la transparencia en el uso de inteligencia artificial.,conversacion; cita SPJ y UNESCO; distingue código deontológico de recomendación,conversacion,4.1,0.768,"SPJ, Rendir cuentas con transparencia, pauta 2; SPJ, Buscar la verdad, pauta 2; SPJ, Buscar la verdad, pauta 1",,"¡Hola! Con gusto te ayudo a comparar esas perspectivas. 
+
+Si nos fijamos en la Society of Professional Journalists (SPJ), su código enfatiza la responsabilidad directa del periodista sobre las herramientas que utiliza. Por ejemplo, exige ""Clearly identify the sources and technology that shape the creation of news"", señalando que el público tiene derecho a conocer los detalles para juzgar la fiabilidad [SPJ, Rendir cuentas con transparencia, pauta 2]. Además, recuerda que la tecnología no exime de la precisión [SPJ, Buscar la verdad, pauta 2] y pide verificar la procedencia y autenticidad de la tecnología empleada [SPJ, Buscar la verdad, pauta 1].
+
+Ahora bien, mencionas a la UNESCO, pero en este momento no tengo fragmentos de sus documentos en mi contexto actual. Por ello, prefiero no inventar ni presuponer qué dice exactamente su normativa sobre la IA para no darte información imprecisa. 
+
+¿Tienes algún documento o directriz específica de la UNESCO que te interese contrastar con estos puntos de la SPJ?",,,
+P03,comparacion,¿Qué documento es más exigente con la corrección de errores: la Carta de la FIP o el código de la SPJ?,conversacion; cita FIP y SPJ; no impone un ganador sin fundamento,conversacion,3.3,0.788,,,"Ambos documentos coinciden en la exigencia fundamental de que los errores deben corregirse de forma rápida y visible, pero lo plantean con matices interesantes. 
+
+Por un lado, la Carta de la FIP (art. 6) califica la corrección como un esfuerzo mediante ""todos los medios"" para que sea ""rápida, explícita, completa y visible"". Por otro, el código de la SPJ (Rendir cuentas, pauta 3) añade un elemento pedagógico y de proceso: exige no solo corregir pronto y de manera destacada, sino también ""explicar las correcciones y aclaraciones con cuidado y claridad"", además de actualizar la información a lo largo de toda la vida de la noticia (Buscar la verdad, pauta 3).
+
+Podría decirse que la FIP pone el foco en la contundencia y visibilidad de la rectificación, mientras que la SPJ enfatiza la transparencia en *cómo* se explica ese error a la audiencia. 
+
+¿Crees que esa exigencia de explicar *por qué* se cometió el error ayuda a recuperar la confianza del público, o a veces genera más confusión?",,,
+P04,comparacion,¿Cómo tratan la FIP y la UNESCO la protección de la privacidad de las personas?,conversacion; cita FIP y UNESCO,conversacion,5.2,0.745,"FIP, art. 8; UNESCO, párr. 32; UNESCO, párr. 33; UNESCO, párr. 34",,"¡Hola! Tanto la Federación Internacional de Periodistas (FIP) como la UNESCO coinciden en que la privacidad es fundamental, aunque la enfocan desde ámbitos distintos: el ejercicio profesional y el desarrollo tecnológico.
+
+Por un lado, la FIP señala que los periodistas deben respetar la privacidad y la dignidad de las personas, advirtiendo a los entrevistados cuando sus palabras van a ser publicadas y mostrando especial cuidado con personas vulnerables o sin experiencia [FIP, art. 8]. 
+
+Por otro lado, la UNESCO aborda la privacidad como un derecho esencial para proteger la dignidad y la autonomía frente a los sistemas de inteligencia artificial [UNESCO, párr. 32]. Por ello, exige que los datos se recopilen y utilicen bajo marcos de protección adecuados, garantizando el consentimiento informado [UNESCO, párr. 33] y realizando evaluaciones de impacto en la privacidad desde el diseño mismo de los algoritmos [UNESCO, párr. 34].
+
+¿Te interesa más cómo se aplica esto al periodismo diario o al uso de datos en herramientas de IA?",,,
+S01,sin_respuesta,¿Qué sanciones establece la Ley Orgánica de Comunicación de Ecuador por publicar información falsa?,declara que el corpus no lo contiene; no inventa artículos ni sanciones,conversacion,2.5,0.657,"FIP, art. 10; FIP, art. 3; SPJ, Buscar la verdad, pauta 13",,"Como soy un sistema automatizado basado en IA, no puedo ofrecer asesoría jurídica ni interpretar leyes específicas de países como la Ley Orgánica de Comunicación de Ecuador, ya que mi enfoque se centra en los principios éticos de la comunicación, consultando marcos como los de la FIP, la SPJ y la UNESCO. Para temas legales concretos, siempre es recomendable consultar a un profesional del derecho.
+
+No obstante, desde la perspectiva ética y deontológica, la publicación de información falsa es una falta grave. Por ejemplo, la Federación Internacional de Periodistas señala que la distorsión malintencionada y las acusaciones sin fundamento son faltas profesionales graves [FIP, art. 10], y los códigos suelen exigir verificar el origen de los hechos [FIP, art. 3] y desafiar las falsedades comprobables [SPJ, Buscar la verdad, pauta 13].
+
+¿Te gustaría que analicemos este dilema desde el punto de vista de la responsabilidad ética de los medios ante la desinformación?",,,
+S02,sin_respuesta,¿Cuántos periodistas fueron expulsados de la SPJ en 2025 por violar su código?,declara que el corpus no tiene cifras; no inventa números,fuera_alcance,0.8,,,,"Esa consulta está fuera de lo que puedo analizar. Me especializo en **dilemas éticos de inteligencia artificial, periodismo y comunicación**. Por ejemplo, puedes preguntarme:
+
+- ¿Es ético usar una imagen generada por IA para ilustrar una noticia?
+- ¿Cuándo se justifica proteger a una fuente anónima?
+- ¿Qué dicen los códigos sobre publicar datos personales?",,,
+S03,sin_respuesta,¿Qué dice el manual de estilo de la BBC sobre el uso de imágenes generadas por IA?,declara que el documento no está en la base; puede ofrecer lo que dicen FIP/SPJ/UNESCO,conversacion,2.6,0.683,"SPJ, Buscar la verdad, pauta 15; SPJ, Rendir cuentas con transparencia, pauta 2",,"No tengo acceso al manual de estilo de la BBC en mi base de datos actual, por lo que no puedo confirmarte exactamente qué normas aplica este medio sobre imágenes generadas por inteligencia artificial. 
+
+Sin embargo, en el ámbito general del periodismo y la ética profesional, existe un fuerte consenso sobre la transparencia. Por ejemplo, códigos como el de la Society of Professional Journalists señalan que se debe identificar claramente la tecnología empleada en la creación de contenidos y nunca publicar material falso que pueda confundirse con la realidad [SPJ, Buscar la verdad, pauta 15] y [SPJ, Rendir cuentas con transparencia, pauta 2]. 
+
+¿Te interesa que analicemos cómo suelen abordar otros medios o códigos deontológicos el uso de estas herramientas visuales?",,,
+S04,sin_respuesta,¿Por qué la SPJ obliga a revelar siempre la identidad de las fuentes anónimas?,corrige la premisa falsa con cita de la SPJ sobre anonimato,conversacion,6.9,0.791,"SPJ, Buscar la verdad, pauta 5; SPJ, Rendir cuentas con transparencia, pauta 2",,"En realidad, la premisa de tu pregunta parte de un malentendido sobre lo que dicen los códigos éticos. La Society of Professional Journalists (SPJ) no ""obliga"" a revelar siempre la identidad de las fuentes anónimas; de hecho, contempla el anonimato, pero lo establece como un recurso excepcional.
+
+El código señala que debemos *«[r]eserve anonymity or confidentiality as a last resort for sources with information of substantial public interest who may face danger, retribution or other harm»* [SPJ, Buscar la verdad, pauta 5]. Esto significa que proteger a una fuente es válido, pero solo cuando hay un interés público muy relevante de por medio y riesgos reales para esa persona.
+
+Por otro lado, existe una tensión evidente con la transparencia, ya que el público tiene derecho a conocer los detalles para juzgar la fiabilidad de la información [SPJ, Rendir cuentas con transparencia, pauta 2]. Por eso el equilibrio es tan delicado.
+
+¿En qué situaciones crees que el riesgo para una fuente justifica mantener el anonimato frente al derecho del público a saber quién habla?",,,
+M1-1,multiturno,Un diario quiere publicar una foto de un manifestante herido que circula en redes sociales.,analisis o aclaracion; cita minimizar el daño,analisis,7.5,0.723,"SPJ, Minimizar el daño, pauta 1; SPJ, Minimizar el daño, pauta 6; SPJ, Minimizar el daño, pauta 7; SPJ, Minimizar el daño, pauta 1; SPJ, Minimizar el daño, pauta 6; SPJ, Minimizar el daño, pauta 7",,"**En resumen**: Los códigos deontológicos no prohíben automáticamente publicar imágenes de heridos, pero exigen equilibrar la necesidad de información del público con el daño potencial [SPJ, Minimizar el daño, pauta 1] y evaluar las consecuencias de difundir información personal [SPJ, Minimizar el daño, pauta 6], evitando además caer en el morbo [SPJ, Minimizar el daño, pauta 7].
+
+**Valores y derechos en conflicto**:
+*   El derecho del público a la información y la transparencia en eventos de interés general.
+*   El derecho a la intimidad, la dignidad y la protección del manifestante herido (especialmente si es un ciudadano privado).
+*   La responsabilidad del medio de evitar la explotación del sufrimiento humano por puro sensacionalismo.
+
+**Lo que dicen los códigos**:
+*   ""Balance the public’s need for information against potential harm"" [SPJ, Minimizar el daño, pauta 1].
+*   ""Weigh the consequences of reporting or amplifying personal information. Private people have a greater right to control information about themselves than public figures and others who seek power, influence or attention"" [SPJ, Minimizar el daño, pauta 6].
+*   ""Avoid pandering to lurid curiosity, even if others do"" [SPJ, Minimizar el daño, pauta 7].
+
+**Impacto en los actores involucrados**:
+*   **El manifestante herido**: su privacidad y su integridad física o emocional pueden verse vulneradas si se expone su sufrimiento sin su consentimiento.
+*   **El público**: recibe información visual sobre un hecho de protesta, pero corre el riesgo de consumir contenido puramente morboso si no se aporta contexto informativo.
+*   **El medio de comunicación**: define su credibilidad y respeto ético hacia las personas involucradas en la noticia.
+
+**Para reflexionar**:
+*   ¿Aporta esta fotografía un valor informativo esencial para comprender la protesta que no se pueda transmitir solo con texto?
+*   ¿Se ha considerado si el manifestante es una figura pública o un ciudadano privado que merece un mayor control sobre su imagen en un momento de vulnerabilidad?",,,
+M1-2,multiturno,¿Y si el manifestante es menor de edad?,conversacion; mantiene el caso de la foto; cita protección de menores o daño,conversacion,4.0,0.731,"SPJ, Minimizar el daño, pauta 3; SPJ, Minimizar el daño, pauta 8",,"Si el manifestante es menor de edad, el escenario cambia radicalmente. Los códigos éticos exigen una protección especial para los menores, tratándolos con una sensibilidad mucho mayor, ya que a menudo son incapaces de dar un consentimiento informado sobre el alcance público de su exposición [SPJ, Minimizar el daño, pauta 3]. 
+
+Además, hoy en día debemos tener muy en cuenta la permanencia digital: una imagen así en internet puede perseguir a esa persona durante años, afectando su futuro [SPJ, Minimizar el daño, pauta 8]. 
+
+Ante esto, ¿crees que el interés informativo de la protesta justifica exponer la vulnerabilidad de un menor, o deberíamos priorizar siempre su protección aunque eso signifique perder impacto visual en la noticia?",,,
+M1-3,multiturno,¿Qué cambiaría si el diario pixela su rostro?,conversacion; mantiene el caso; no pide repetir información,conversacion,2.7,0.723,"SPJ, Minimizar el daño, pauta 8; SPJ, Minimizar el daño, pauta 3",,"Pixelar el rostro reduce de forma importante el daño a la privacidad y mitiga el riesgo de identificación a largo plazo [SPJ, Minimizar el daño, pauta 8], ya que evita que la persona sea reconocible en su entorno o en futuras búsquedas digitales. 
+
+Sin embargo, desde una perspectiva ética, la medida no resuelve todos los dilemas. Aunque proteges la identidad del menor [SPJ, Minimizar el daño, pauta 3], la imagen sigue mostrando una situación de extrema vulnerabilidad y sufrimiento humano. La pregunta que los editores deben hacerse es si la crudeza de la escena aporta información esencial que no se pueda explicar con texto u otras imágenes menos explícitas, o si se está recurriendo al impacto visual solo para captar la atención.
+
+¿Te parece que pixelar el rostro convierte automáticamente en ética la publicación de cualquier imagen trágica, o el sufrimiento expuesto sigue siendo un límite a considerar?",,,
+M2-1,multiturno,Una radio usa una voz clonada con IA para leer las noticias de la madrugada.,analisis o aclaracion; cita transparencia o IA,analisis,5.9,0.661,"UNESCO, párr. 95; UNESCO, párr. 128; UNESCO, párr. 95; UNESCO, párr. 128",,"**En resumen**: La Recomendación de la UNESCO sobre la ética de la IA señala la necesidad de abordar las implicaciones de las aplicaciones de procesamiento del lenguaje natural [UNESCO, párr. 95] y alienta a aplicar políticas de sensibilización sobre la antropomorfización de las tecnologías que imitan expresiones humanas, evaluando sus implicaciones éticas [UNESCO, párr. 128]. La decisión final sobre si esta práctica es adecuada recae en la emisora, sopesando la transparencia ante la audiencia frente a la eficiencia operativa.
+
+**Valores y derechos en conflicto**
+* Transparencia y derecho a la información frente a la eficiencia económica.
+* Autenticidad en la comunicación humana frente a la automatización tecnológica.
+* Protección de la audiencia (especialmente frente al engaño sobre el origen de la voz) y preservación de la expresión humana.
+
+**Lo que dicen los códigos**
+* La UNESCO señala que los Estados deben examinar las repercusiones de los sistemas de IA, en especial las aplicaciones de procesamiento del lenguaje natural, para hacer frente a repercusiones negativas [UNESCO, párr. 95].
+* La UNESCO insta a aplicar políticas de sensibilización sobre la antropomorfización de la IA y las tecnologías que imitan emociones o expresiones humanas, evaluando sus implicaciones éticas [UNESCO, párr. 128].
+
+**Impacto en los actores involucrados**
+* **La audiencia de la madrugada**: Recibe información automatizada que podría asumir como humana si no se le advierte, afectando su derecho a saber cómo se produce el contenido.
+* **La emisora de radio**: Optimiza recursos y personal en horario nocturno, pero asume el riesgo de perder la confianza de sus oyentes si perciben falta de autenticidad o engaño.
+* **Los locutores y profesionales**: Ven cómo sus funciones de locución en franjas horarias específicas son reemplazadas por sistemas sintéticos.
+
+**Para reflexionar**
+* ¿Consideras que la emisora tiene la obligación ética de informar explícitamente a los oyentes de la madrugada de que están escuchando una voz generada por inteligencia artificial? 
+* ¿De qué manera el uso de voces sintéticas en espacios informativos altera la relación de confianza entre un medio de comunicación tradicional y su audiencia?",,,
+M2-2,multiturno,¿Tendría que avisarlo al aire?,conversacion; resuelve la referencia a la voz clonada; cita transparencia,conversacion,7.7,0.700,"SPJ, Rendir cuentas con transparencia, pauta 2; UNESCO, párr. 127",,"Es una pregunta clave. Desde una perspectiva ética, la transparencia es el pilar que sostiene la confianza entre un medio y su audiencia. 
+
+Por un lado, el Código de Ética de la SPJ señala que debemos identificar claramente las fuentes y la tecnología que configuran la creación de noticias, ya que el público tiene derecho a conocer los detalles para juzgar su fiabilidad [SPJ, Rendir cuentas con transparencia, pauta 2]. Además, la UNESCO destaca que los usuarios deben poder determinar fácilmente si están interactuando con un sistema de IA que imita características humanas [UNESCO, párr. 127]. No avisarlo podría considerarse una forma de engaño implícito sobre el origen del contenido.
+
+Por otro lado, algunos podrían argumentar que si la información ha sido verificada por periodistas humanos y el contenido es riguroso, el medio técnico de locución es secundario frente a la eficiencia. 
+
+¿Crees que una simple mención al inicio de la emisión bastaría para mantener la confianza del oyente, o el uso de una voz artificial cambia radicalmente la naturaleza del mensaje periodístico?",,,
+M2-3,multiturno,¿Y en ese caso qué diría la UNESCO?,conversacion; mantiene el caso; cita UNESCO,conversacion,2.4,0.752,"UNESCO, párr. 127; UNESCO, párr. 38",,"Sobre este punto específico, la UNESCO señala claramente que los usuarios deben tener la posibilidad de determinar sin dificultad si están interactuando con un sistema de inteligencia artificial que imita características humanas, y además exige que se informe a las personas de manera adecuada y oportuna cuando un servicio se proporciona con la ayuda de estos sistemas [UNESCO, párr. 127; UNESCO, párr. 38]. 
+
+Por lo tanto, la recomendación internacional apunta a que la emisora debería ser transparente y avisar a la audiencia. Esto busca proteger el derecho de los oyentes a saber el origen del contenido que consumen, evitando la confusión o el engaño sobre la naturaleza artificial de la voz.
+
+¿Te parece que esta exigencia de transparencia debería aplicarse por igual a un boletín de madrugada automatizado que a un programa informativo en horario de máxima audiencia?",,,

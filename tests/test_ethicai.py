@@ -232,6 +232,17 @@ def test_app_flujo_basico(monkeypatch, tmp_path):
     next(b for b in at.button if "virtud" in b.label).click().run()
     assert "Ética de la virtud" in at.chat_message[-1].markdown[0].value
 
+    # Cambiar de tema sin pasar por "Nueva consulta": los temas salen debajo
+    # de la respuesta y llevan directo a los ejemplos del tema elegido
+    assert not any(b.label == "Nueva consulta" for b in at.button)
+    temas = [b for b in at.button if b.key and b.key.startswith("te_")]
+    assert len(temas) == 4
+    next(b for b in temas if "periodísticos" in b.label).click().run()
+    assert not at.exception
+    assert "dilemas periodísticos" in at.chat_message[-1].markdown[0].value
+    assert any("Un reportero recibe un viaje" in b.label for b in at.button)
+    assert not any(b.key and b.key.startswith("pe_") for b in at.button)  # caso anterior cerrado
+
     # Texto libre fuera de alcance no rompe la app
     at.chat_input[0].set_value("hola").run()
     assert not at.exception
@@ -897,8 +908,10 @@ def test_app_traduce_respuestas_al_cambiar_de_idioma(monkeypatch, tmp_path):
     at.chat_input[0].set_value("¿Qué dice la FIP sobre el plagio?").run()
     assert not at.exception
     assert not [b for b in at.button if b.key == "traducir"]  # mismo idioma: sin aviso
-    # Tras una respuesta solo se ofrece "Nueva consulta" (ya no existe "Terminar")
-    assert any(b.label == "Nueva consulta" for b in at.button)
+    # Tras una respuesta se ofrecen los temas directamente (ni "Nueva consulta"
+    # ni "Terminar")
+    assert len([b for b in at.button if b.key and b.key.startswith("te_")]) == 4
+    assert not any(b.label == "Nueva consulta" for b in at.button)
     assert not any(b.label == "Terminar" for b in at.button)
 
     # Se cambia la interfaz a portugués: la respuesta sigue en español
@@ -914,3 +927,101 @@ def test_app_traduce_respuestas_al_cambiar_de_idioma(monkeypatch, tmp_path):
     # Se puede volver a ver el original
     next(b for b in at.button if b.key == "ver_original_btn").click().run()
     assert not at.chat_message[-1].markdown[0].value.startswith("[PT] ")
+
+
+def test_bateria_ids_unicos_y_secuencias_multiturno():
+    import csv
+    from pruebas.evaluar import CARPETA, secuencia
+
+    with open(CARPETA / "consultas_prueba.csv", encoding="utf-8") as f:
+        consultas = list(csv.DictReader(f))
+    ids = [c["id"] for c in consultas]
+    assert len(ids) == len(set(ids))
+    assert secuencia("M1-2") == "M1" and secuencia("D01") == ""
+    # Cada secuencia multiturno tiene al menos dos turnos y van seguidos
+    multi = [c["id"] for c in consultas if c["categoria"] == "multiturno"]
+    assert multi and all(secuencia(i) for i in multi)
+    for s in {secuencia(i) for i in multi}:
+        pos = [n for n, i in enumerate(ids) if secuencia(i) == s]
+        assert len(pos) >= 2 and pos == list(range(pos[0], pos[0] + len(pos)))
+
+
+def test_citas_de_un_documento_nuevo_se_verifican():
+    # Al agregar un PDF con su ficha, sus citas deben verificarse igual que
+    # las de la FIP, la SPJ y la UNESCO, sin tocar el código
+    from ethicai import citas
+    citas.registrar_siglas(["LOC"])
+    try:
+        texto = "La ley lo exige [LOC, art. 22] y también [LOC, art. 99]."
+        corregida, eliminadas = verificar(texto, ["LOC, art. 22"])
+        assert "[LOC, art. 22]" in corregida and "art. 99" not in corregida
+        assert eliminadas == ["LOC, art. 99"]
+        assert citas_usadas("Ver [LOC, art. 4 y 5]") == ["LOC, art. 4", "LOC, art. 5"]
+        assert citas.separar("LOC, art. 2, FIP, art. 3") == ["LOC, art. 2", "FIP, art. 3"]
+        assert citas.parece_cita("LOC, núm. 3") and not citas.parece_cita("sic")
+    finally:
+        citas.registrar_siglas([])
+    assert not citas.parece_cita("LOC, art. 22")  # sin registrar, no es cita
+
+
+def test_indice_registra_las_siglas_del_corpus(indice):
+    from ethicai import citas
+    assert {"fip", "spj", "unesco"} <= citas.siglas_registradas()
+
+
+def test_documento_nuevo_con_carta_en_el_nombre_no_usa_el_formato_fip():
+    # El formato de la FIP se elige por la sigla de la ficha, no porque el
+    # archivo se llame "Carta..."
+    texto = "\n".join(
+        f"{n}. La persona comunicadora debe cumplir el deber número {n} "
+        f"con veracidad y responsabilidad ante la ciudadanía."
+        for n in range(1, 7))
+    ficha = {"sigla": "CDP", "nombre": "Carta de derechos del público"}
+    frags = ingesta.fragmentar(texto, "Carta-derechos-publico.pdf", ficha)
+    assert [f.etiqueta for f in frags] == [f"CDP, núm. {n}" for n in range(1, 7)]
+
+
+def _indice_sintetico():
+    """Índice con similitudes conocidas frente a la consulta [1, 0]: el
+    documento A tiene muchos fragmentos casi iguales (como las pautas de un
+    mismo principio de la SPJ) y B uno algo menos similar."""
+    import math
+    datos = [("A", 1, .95), ("A", 2, .94), ("A", 3, .93), ("A", 4, .92),
+             ("B", 1, .90), ("B", 2, .80), ("C", 1, .50)]
+    frags = [ingesta.Fragmento(id=f"{d}-{n}", etiqueta=f"{d}, art. {n}", documento=d,
+                               apartado=str(n), texto="t", archivo=f"{d}.pdf")
+             for d, n, _ in datos]
+    vectores = [[s, math.sqrt(1 - s * s)] for _, _, s in datos]
+    return Indice(frags, vectores)
+
+
+def test_busqueda_trae_varios_documentos():
+    ind = _indice_sintetico()
+    # Sin límite, los 4 más similares son todos de A
+    assert [r.fragmento.id for r in ind.buscar([1, 0], 4)] == ["A-1", "A-2", "A-3", "A-4"]
+    # Con hasta 2 por documento, entra B, que está cerca del mejor
+    r = ind.buscar([1, 0], 4, max_por_documento=2, margen=0.08)
+    assert [x.fragmento.id for x in r] == ["A-1", "A-2", "A-3", "B-1"]
+    assert [round(x.similitud, 2) for x in r] == [.95, .94, .93, .90]  # siguen ordenados
+
+
+def test_busqueda_no_fuerza_documentos_poco_similares():
+    ind = _indice_sintetico()
+    # B queda fuera del margen: se completa con A en vez de traer algo poco pertinente
+    r = ind.buscar([1, 0], 4, max_por_documento=2, margen=0.03)
+    assert [x.fragmento.id for x in r] == ["A-1", "A-2", "A-3", "A-4"]
+
+
+def test_asistente_busca_con_diversidad_configurada(monkeypatch):
+    from ethicai import config
+    llamadas = {}
+
+    class IndiceEspia:
+        def buscar(self, vector, k, **opciones):
+            llamadas.update(k=k, **opciones)
+            return []
+
+    a = Asistente(ClienteSimulado(), IndiceEspia())
+    a.recuperar("consulta")
+    assert llamadas == {"k": config.TOP_K, "max_por_documento": config.MAX_POR_DOCUMENTO,
+                        "margen": config.MARGEN_DIVERSIDAD}

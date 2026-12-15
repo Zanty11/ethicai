@@ -198,7 +198,7 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
     border-left: 3px solid #3B5BDB; padding-left: .8rem; opacity: .9;
 }
 [data-testid="stPopoverBody"] blockquote p {color: inherit;}
-.st-key-perspectivas .stButton > button {
+.st-key-perspectivas .stButton > button, .st-key-temas .stButton > button {
     border-radius: 999px; font-size: .88rem; padding: .35rem .95rem; min-height: 0;
 }
 
@@ -215,7 +215,7 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
     .st-key-menu [data-testid="stColumn"] {min-width: calc(50% - .5rem) !important;}
     .st-key-menu .stButton p + p {display: none !important;}
     [data-testid="stChatMessageContent"][aria-label="Chat message from user"] {max-width: 88%;}
-    .st-key-seguir .stButton > button {padding: .45rem .9rem; min-height: 0;}
+    .st-key-temas .stButton > button {padding: .45rem .9rem; min-height: 0;}
     /* Cuadro de texto de una sola línea mientras está vacío */
     [data-testid="stChatInputTextArea"] {font-size: .92rem;}
     [data-testid="stChatInputTextArea"]::placeholder {white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
@@ -1278,14 +1278,21 @@ if not ocupado:
                     st.session_state.perspectiva = clave
                     st.rerun()
 
-    # Para cambiar de tema dentro del mismo chat; para empezar de cero está
-    # "Nueva conversación" en la barra lateral
-    if len(st.session_state.mensajes) > 2 and not st.session_state.menu:
-        with st.container(key="seguir"):
-            if st.button(t("nueva_consulta", L), icon=":material/add:", width="content"):
-                st.session_state.update(menu=True, ultima=None, caso_pendiente=None, ejemplos=None)
-                st.session_state.mensajes.append({"role": "assistant", "i18n": ["otro_caso"]})
-                st.rerun()
+    # Para cambiar de tema dentro del mismo chat: los cuatro temas como botones
+    # compactos debajo de la respuesta (sin el paso intermedio de "Nueva
+    # consulta"). Para empezar de cero está "Nueva conversación" en la barra.
+    if (len(st.session_state.mensajes) > 2 and not st.session_state.menu
+            and not st.session_state.ejemplos):
+        st.markdown(f'<div class="eth-seccion">{t("otro_tema", L)}</div>',
+                    unsafe_allow_html=True)
+        with st.container(key="temas", horizontal=True, gap="small"):
+            for clave, etiqueta in t("opciones", L).items():
+                if st.button(etiqueta, key=f"te_{clave}", width="content",
+                             icon=f":material/{ICONOS[clave]}:"):
+                    # Tema nuevo: se cierra el caso anterior
+                    st.session_state.update(ultima=None, caso_pendiente=None)
+                    elegir_opcion(clave)
+                    st.rerun()
 
 
 # ---------------------------------------------------------------------------

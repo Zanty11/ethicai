@@ -341,7 +341,10 @@ def fragmentar_generico(texto: str, nombre: str, ficha: dict | None = None) -> l
 
 
 def fragmentar(texto: str, nombre_archivo: str, ficha: dict | None = None) -> list[Fragmento]:
-    tipo = tipo_documento(nombre_archivo)
+    # Con ficha, el formato lo decide su sigla: un documento nuevo llamado
+    # "Carta-..." no debe tratarse como la Carta de la FIP. Sin ficha, el nombre.
+    sigla = str((ficha or {}).get("sigla") or "").lower()
+    tipo = (sigla if sigla in DOCUMENTOS else "generico") if sigla else tipo_documento(nombre_archivo)
     if tipo == "fip":
         frags = fragmentar_fip(texto)
     elif tipo == "spj":

@@ -29,5 +29,25 @@
     "anio": 2021,
     "idioma": "es",
     "url": "https://unesdoc.unesco.org/ark:/48223/pf0000381137_spa"
+  },
+  "FENAJ-Codigo-Etica-Jornalistas.pdf": {
+    "sigla": "FENAJ",
+    "nombre": "Código de Ética de los Periodistas Brasileños",
+    "organismo": "Federação Nacional dos Jornalistas (FENAJ)",
+    "ambito": "Brasil",
+    "tipo": "Código deontológico",
+    "anio": 2007,
+    "idioma": "pt",
+    "url": "https://fenaj.org.br/wp-content/uploads/2016/08/codigo_de_etica_dos_jornalistas_brasileiros-1.pdf"
+  },
+  "LGPD-Brasil-es.pdf": {
+    "sigla": "LGPD",
+    "nombre": "Ley General de Protección de Datos Personales",
+    "organismo": "República Federativa de Brasil (Ley 13.709; traducción de la ANPD)",
+    "ambito": "Brasil",
+    "tipo": "Ley",
+    "anio": 2018,
+    "idioma": "es",
+    "url": "https://www.gov.br/anpd/pt-br/centrais-de-conteudo/outros-documentos-e-publicacoes-institucionais/lei-lgpd-em-espanhol-atualizada-pos-lei-no-15-352.pdf/@@display-file/file"
   }
 }

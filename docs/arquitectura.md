@@ -112,7 +112,7 @@ flowchart LR
 | **RAG** (recuperación + generación) | Ajuste fino (*fine-tuning*), prompt con los documentos completos | La rúbrica premia la fidelidad al corpus y la trazabilidad. RAG permite citar el artículo exacto y agregar documentos sin reentrenar | Una llamada de embeddings por consulta |
 | **Fragmentación por unidad normativa** (artículo, pauta, párrafo) | Ventanas fijas de N palabras | Cada fragmento contiene un principio completo y tiene una etiqueta citable (`SPJ, Minimizar el daño, pauta 6`). Las ventanas cortan principios a la mitad y no tienen un nombre que citar | Requiere un analizador por formato; los formatos desconocidos usan ventanas |
 | **Embeddings `gemini-embedding-001`** | Modelos de Sentence-Transformers locales | Multilingüe (el corpus mezcla español e inglés), sin instalar PyTorch en el servidor gratuito, mismo proveedor y clave | 0 USD |
-| **Índice en una matriz NumPy** | ChromaDB, FAISS, Pinecone, pgvector | Con 214 fragmentos la búsqueda exhaustiva tarda microsegundos. Una base vectorial añade dependencias, un servicio externo o un disco persistente que la nube gratuita no garantiza | Escala bien hasta decenas de miles de fragmentos; más allá, cambiar a FAISS (ver plan de evolución) |
+| **Índice en una matriz NumPy** | ChromaDB, FAISS, Pinecone, pgvector | Con 339 fragmentos la búsqueda exhaustiva tarda microsegundos. Una base vectorial añade dependencias, un servicio externo o un disco persistente que la nube gratuita no garantiza | Escala bien hasta decenas de miles de fragmentos; más allá, cambiar a FAISS (ver plan de evolución) |
 | **Índice versionado en git** (`data/indice/`) | Calcularlo al arrancar | La app arranca sin gastar cuota de embeddings; la huella (hash de PDF y catálogo) detecta cambios y solo se calculan los fragmentos nuevos | ≈2,7 MB en el repositorio |
 | **Verificación de citas posterior** | Confiar en el prompt | Los modelos inventan referencias aun con RAG. Comparar cada cita con los fragmentos recuperados es determinista y barato | Puede eliminar una cita bien escrita con otro formato; se mitigó separando citas compuestas |
 | **Diversidad por documento** (máx. 2 por documento dentro de un margen de 0,08) | Los 4 más similares sin más | La SPJ tiene muchas pautas breves y casi iguales que ocupaban los 4 puestos: en un caso de plagio dejaban fuera el art. 10 de la FIP, que lo nombra. El margen evita forzar documentos poco pertinentes | Puede ceder un puesto a un fragmento algo menos similar |
@@ -156,7 +156,7 @@ flowchart LR
   simultáneo, las respuestas tardan más o pasan a Groq.
 - La recuperación reduce las respuestas sin respaldo, pero no las elimina: el
   usuario debe verificar las citas (por eso son verificables con un clic).
-- El corpus tiene 3 de los 13 documentos del reto (ver
+- El corpus tiene 3 de los 13 documentos del reto y 2 documentos de Brasil (ver
   `docs/base_conocimiento.md`).
 - Las valoraciones de las respuestas quedan en el navegador del usuario; no se
   recogen de forma centralizada.

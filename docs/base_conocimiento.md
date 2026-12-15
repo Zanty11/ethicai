@@ -2,7 +2,7 @@
 
 Cómo se construye, se procesa y se consulta el corpus documental de EthicAI.
 Corresponde al criterio 2.3 de la rúbrica (cobertura y tratamiento del corpus).
-Fecha de actualización del corpus: 8 de diciembre de 2026.
+Fecha de actualización del corpus: 15 de diciembre de 2026.
 
 ## 1. Documentos incorporados
 
@@ -11,10 +11,20 @@ Fecha de actualización del corpus: 8 de diciembre de 2026.
 | FIP | Carta Mundial de Ética para Periodistas | Federación Internacional de Periodistas | Internacional | Código deontológico | 2019 | es | 1 | 17 |
 | SPJ | Código de Ética de la SPJ | Society of Professional Journalists | Estados Unidos | Código deontológico | 2026 | en | 3 | 39 |
 | UNESCO | Recomendación sobre la ética de la inteligencia artificial | UNESCO | Internacional | Recomendación de un organismo internacional | 2021 | es | 45 | 158 |
-| | **Total** | | | | | | **49** | **214** |
+| FENAJ | Código de Ética de los Periodistas Brasileños | Federação Nacional dos Jornalistas | Brasil | Código deontológico | 2007 | pt | 4 | 19 |
+| LGPD | Ley General de Protección de Datos Personales (Ley 13.709) | República Federativa de Brasil (traducción oficial de la ANPD) | Brasil | Ley | 2018 | es | 38 | 106 |
+| | **Total** | | | | | | **91** | **339** |
 
-Cobertura: **3 de los 13 documentos** del reto. Los 10 restantes se pueden
+Cobertura: **3 de los 13 documentos** del reto, más los dos primeros documentos
+nacionales (Brasil: un código deontológico y una ley). Los demás se pueden
 incorporar sin cambiar el código (sección 6).
+
+La FENAJ está en portugués: el modelo la cita en su idioma original y la
+explica en el idioma del usuario. La LGPD se usa en la traducción al español
+que publica la propia autoridad brasileña de protección de datos (ANPD),
+actualizada con sus reformas; su artículo 4 excluye del ámbito de la ley el
+tratamiento con fines exclusivamente periodísticos, lo que la hace útil para
+contrastar la obligación legal con la deontológica.
 
 Cada documento tiene una ficha en `data/fuentes/catalogo.json` con sigla,
 nombre, organismo, ámbito (país o internacional), tipo de documento, año,
@@ -52,6 +62,8 @@ página para saber después en qué página empieza cada fragmento.
 | Portada, índice y preámbulo de la Conferencia General (UNESCO) con su propia numeración 1., 2., 3. | Se localiza el inicio real de la Recomendación ("1. La presente Recomendación...") |
 | Notas finales pegadas al último artículo o pauta (FIP, SPJ) | Se recortan |
 | Números que no son de artículo (fechas, notas al pie, listas internas) | Un número solo abre bloque si es el **siguiente** de la secuencia (1, 2, 3...) |
+| Encabezados y pies que se repiten en cada página ("LEY Nº 13.709…" y el número de página en la LGPD) | Se quitan las líneas de los bordes de la página que aparecen en al menos la mitad de las páginas, y los números sueltos en esos bordes |
+| Formatos de artículo de otros países ("Art. 1º", "Art 9º" sin punto, "Art. 55-A" de una reforma, artículos vetados que dejan huecos) | Se reconocen el ordinal, la falta de punto y los artículos con letra; se admite un salto de hasta 3 números |
 
 ### 2.3 Fragmentación
 
@@ -63,7 +75,7 @@ modelo copia como cita y el usuario puede buscar en el original:
 | FIP | Artículo numerado (1 a 16) y preámbulo | `FIP, art. 5` |
 | SPJ | Pauta (viñeta ►) dentro de cada uno de los cuatro principios, más la introducción de cada principio y el preámbulo. Los principios se traducen al español | `SPJ, Minimizar el daño, pauta 6` |
 | UNESCO | Párrafo numerado (1 a 141), anotado con su sección o ámbito de actuación; el preámbulo en ventanas de 150 palabras | `UNESCO, párr. 115` |
-| Otros (documentos nuevos) | "Artículo N" / "Art. N"; si no hay, numerales "N."; si tampoco, ventanas de 150 palabras con 30 de solape. Un artículo de más de 260 palabras se divide en trozos de 220 | `LOC, art. 22` |
+| Otros (documentos nuevos: FENAJ, LGPD) | "Artículo N" / "Art. N" / "Art. Nº" / "Art. N-A"; si no hay, numerales "N."; si tampoco, ventanas de 150 palabras con 30 de solape. Un artículo de más de 260 palabras se divide en trozos de 220 | `LOC, art. 22` |
 
 Por qué así y no en ventanas fijas: una ventana corta un principio a la mitad
 y mezcla dos artículos, lo que empeora la búsqueda y no da una referencia que
@@ -71,14 +83,15 @@ citar. Con la unidad normativa, "cita = fragmento recuperado" y la
 verificación de citas puede ser exacta.
 
 Tamaño resultante (palabras por fragmento): FIP 47 de media (16 a 158), SPJ 22
-(4 a 71), UNESCO 117 (21 a 691).
+(4 a 71), UNESCO 117 (21 a 691), FENAJ 9 a 234, LGPD 7 a 248. En la LGPD
+faltan los artículos vetados (28 y 55 a 59) y el 55-B, revocado: no tienen texto.
 
 ### 2.4 Página de origen
 
 Cada fragmento guarda la página donde empieza: se busca su comienzo en el texto
 "compacto" (sin espacios, guiones ni mayúsculas) de cada página; si no aparece,
 se prueba con otro trozo y, como último recurso, hereda la página del anterior.
-Los 214 fragmentos tienen página asignada. Con ella el enlace de cada cita abre
+Los 339 fragmentos tienen página asignada. Con ella el enlace de cada cita abre
 el PDF en la página correcta y resalta el texto.
 
 ### 2.5 Embeddings e índice
@@ -114,15 +127,16 @@ paráfrasis y seguimientos.
 
 - Pruebas automáticas de la ingesta (`tests/test_ethicai.py`): secuencia de
   numerales, negrita doble, número de fragmentos de la FIP, la SPJ y la UNESCO,
-  páginas asignadas y documento nuevo con artículos y ficha.
+  páginas asignadas, documento nuevo con artículos y ficha, formato brasileño
+  de artículos y encabezados repetidos.
 - Visor: se midió si el texto de cada fragmento se encuentra tal cual en el PDF
   (para el resaltado). Con el texto completo o sus primeras 12 palabras se
-  encuentran 212 de 214; los dos restantes (preámbulos) se abren en su página
+  encuentran 212 de los 214 de la FIP, la SPJ y la UNESCO; los dos restantes (preámbulos) se abren en su página
   sin resaltar.
 
 ## 4. Tablas
 
-Ninguno de los tres documentos actuales contiene tablas. `pypdf` extrae las
+Ninguno de los documentos actuales contiene tablas. `pypdf` extrae las
 tablas como texto corrido, sin estructura de filas y columnas. Si un documento
 nuevo trae tablas con contenido normativo, hay que revisarlas con
 `python -m ethicai.ingesta` y, si se desordenan, transcribirlas o extraerlas con

@@ -128,7 +128,7 @@ TEXTOS: dict[str, dict] = {
             "análisis de dilemas éticos en inteligencia artificial, periodismo y "
             "comunicación.\n\n"
             "*No dicto juicios definitivos: te ayudo a identificar los valores en "
-            "conflicto, consultar los códigos de la FIP, la SPJ y la UNESCO y pensar "
+            "conflicto, consultar códigos de ética y normas de referencia y pensar "
             "las consecuencias, para que tú tomes la decisión.*\n\n"
             "Escríbeme con tus propias palabras: un caso que te preocupe, una duda sobre "
             "los códigos o cualquier pregunta. Si prefieres, empieza con una de estas opciones."
@@ -143,7 +143,7 @@ TEXTOS: dict[str, dict] = {
             "ia_medios": "Imágenes sintéticas, voces clonadas, textos automáticos",
             "periodismo": "Fuentes, privacidad, conflictos de interés",
             "caso_propio": "Describe tu situación y la analizamos juntos",
-            "codigos": "Qué dicen la FIP, la SPJ y la UNESCO",
+            "codigos": "Qué dicen los códigos y normas de la base",
         },
         "ejemplos": {
             "ia_medios": [
@@ -166,9 +166,8 @@ TEXTOS: dict[str, dict] = {
                 "se están considerando**."
             ),
             "codigos": (
-                "Puedo consultar tres documentos: la **Carta Mundial de Ética para Periodistas "
-                "de la FIP**, el **Código de Ética de la SPJ (2026)** y la **Recomendación de la "
-                "UNESCO sobre la ética de la IA**. ¿Sobre qué tema quieres saber qué dicen? "
+                "Puedo consultar estos documentos:\n\n{documentos}\n\n"
+                "¿Sobre qué tema quieres saber qué dicen? "
                 "Por ejemplo: privacidad, verificación, fuentes anónimas o contenido sintético."
             ),
         },
@@ -199,6 +198,8 @@ TEXTOS: dict[str, dict] = {
             "fip": "Carta Mundial de Ética para Periodistas (FIP, 2019)",
             "spj": "Código de Ética de la SPJ (2026)",
             "unesco": "Recomendación sobre la ética de la IA (UNESCO, 2021)",
+            "fenaj": "Código de Ética de los Periodistas Brasileños (FENAJ, 2007)",
+            "lgpd": "Ley General de Protección de Datos Personales (LGPD, 2018)",
         },
     },
     # -----------------------------------------------------------------------
@@ -300,7 +301,7 @@ TEXTOS: dict[str, dict] = {
             "Hi! I'm **EthicAI**, an assistant that helps you analyse ethical "
             "dilemmas in artificial intelligence, journalism and communication.\n\n"
             "*I don't give final verdicts: I help you identify the values in conflict, "
-            "consult the IFJ, SPJ and UNESCO codes and think through the consequences, "
+            "consult ethics codes and reference standards and think through the consequences, "
             "so that you make the decision.*\n\n"
             "Write to me in your own words: a case that worries you, a question about the "
             "codes or anything you are curious about. Or start with one of these options."
@@ -315,7 +316,7 @@ TEXTOS: dict[str, dict] = {
             "ia_medios": "Synthetic images, cloned voices, automated writing",
             "periodismo": "Sources, privacy, conflicts of interest",
             "caso_propio": "Describe your situation and we'll analyse it together",
-            "codigos": "What the IFJ, SPJ and UNESCO say",
+            "codigos": "What the codes and standards say",
         },
         "ejemplos": {
             "ia_medios": [
@@ -338,10 +339,9 @@ TEXTOS: dict[str, dict] = {
                 "are being considered**."
             ),
             "codigos": (
-                "I can consult three documents: the **IFJ Global Charter of Ethics for "
-                "Journalists**, the **SPJ Code of Ethics (2026)** and the **UNESCO "
-                "Recommendation on the Ethics of AI**. Which topic would you like to know "
-                "about? For example: privacy, verification, anonymous sources or synthetic content."
+                "I can consult these documents:\n\n{documentos}\n\n"
+                "Which topic would you like to know about? "
+                "For example: privacy, verification, anonymous sources or synthetic content."
             ),
         },
         "fuera_alcance": (
@@ -371,6 +371,8 @@ TEXTOS: dict[str, dict] = {
             "fip": "IFJ Global Charter of Ethics for Journalists (2019)",
             "spj": "SPJ Code of Ethics (2026)",
             "unesco": "UNESCO Recommendation on the Ethics of AI (2021)",
+            "fenaj": "Code of Ethics of Brazilian Journalists (FENAJ, 2007)",
+            "lgpd": "General Personal Data Protection Law (LGPD, Brazil, 2018)",
         },
     },
     # -----------------------------------------------------------------------
@@ -472,7 +474,7 @@ TEXTOS: dict[str, dict] = {
             "análise de dilemas éticos em inteligência artificial, jornalismo e "
             "comunicação.\n\n"
             "*Não dou veredictos definitivos: ajudo você a identificar os valores em "
-            "conflito, consultar os códigos da FIJ, da SPJ e da UNESCO e pensar nas "
+            "conflito, consultar códigos de ética e normas de referência e pensar nas "
             "consequências, para que você tome a decisão.*\n\n"
             "Escreva com as suas próprias palavras: um caso que preocupa você, uma dúvida sobre "
             "os códigos ou qualquer pergunta. Se preferir, comece por uma destas opções."
@@ -487,7 +489,7 @@ TEXTOS: dict[str, dict] = {
             "ia_medios": "Imagens sintéticas, vozes clonadas, textos automáticos",
             "periodismo": "Fontes, privacidade, conflitos de interesse",
             "caso_propio": "Descreva a sua situação e a analisamos juntos",
-            "codigos": "O que dizem a FIJ, a SPJ e a UNESCO",
+            "codigos": "O que dizem os códigos e normas da base",
         },
         "ejemplos": {
             "ia_medios": [
@@ -510,9 +512,8 @@ TEXTOS: dict[str, dict] = {
                 "estão sendo consideradas**."
             ),
             "codigos": (
-                "Posso consultar três documentos: a **Carta Mundial de Ética para Jornalistas "
-                "da FIJ**, o **Código de Ética da SPJ (2026)** e a **Recomendação da UNESCO "
-                "sobre a Ética da IA**. Sobre qual tema você quer saber o que eles dizem? "
+                "Posso consultar estes documentos:\n\n{documentos}\n\n"
+                "Sobre qual tema você quer saber o que eles dizem? "
                 "Por exemplo: privacidade, verificação, fontes anônimas ou conteúdo sintético."
             ),
         },
@@ -543,6 +544,8 @@ TEXTOS: dict[str, dict] = {
             "fip": "Carta Mundial de Ética para Jornalistas (FIJ, 2019)",
             "spj": "Código de Ética da SPJ (2026)",
             "unesco": "Recomendação sobre a Ética da IA (UNESCO, 2021)",
+            "fenaj": "Código de Ética dos Jornalistas Brasileiros (FENAJ, 2007)",
+            "lgpd": "Lei Geral de Proteção de Dados Pessoais (LGPD, 2018)",
         },
     },
 }

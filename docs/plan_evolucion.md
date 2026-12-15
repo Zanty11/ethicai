@@ -24,10 +24,12 @@ nueva y reutilización de vectores.
 
 Detectados al revisar el código y en la batería complementaria:
 
-1. **Textos que nombran los tres documentos actuales.** El saludo, el mensaje de
-   "Consultar códigos éticos" (`i18n.py`) y dos prompts (`prompts.py`)
-   mencionan "la FIP, la SPJ y la UNESCO". Hay que generarlos a partir del
-   catálogo o actualizarlos a mano con cada ampliación.
+1. **Textos que nombraban los tres documentos iniciales (hecho).** El saludo,
+   el mensaje de "Consultar códigos éticos" y dos prompts decían "la FIP, la
+   SPJ y la UNESCO". Ahora el mensaje enumera los documentos del índice y los
+   demás textos hablan de "códigos de ética y normas de referencia". Falta
+   traducir el nombre de cada documento nuevo en `i18n.py` (`documentos`); si
+   no se traduce, se muestra en español.
 2. **Recuperación por país.** La búsqueda ya limita a 2 los fragmentos de un
    mismo documento cuando otros documentos tratan lo mismo. Con muchos países,
    conviene además filtrar por el país o el documento que nombre la pregunta,

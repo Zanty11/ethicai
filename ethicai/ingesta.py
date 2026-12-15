@@ -64,6 +64,37 @@ def extraer_texto(ruta: Path) -> str:
     return "\n".join(extraer_paginas(ruta))
 
 
+def quitar_encabezados(paginas: list[str], bordes: int = 3) -> list[str]:
+    """Quita encabezados y pies de página repetidos y los números de página.
+
+    Una línea de los bordes de la página (las primeras o últimas `bordes`) se
+    considera encabezado si aparece en al menos la mitad de las páginas; un
+    número solo en esos bordes, número de página. Con menos de 3 páginas no se
+    toca nada, porque no hay forma de saber qué se repite."""
+    if len(paginas) < 3:
+        return paginas
+    lineas = [p.split("\n") for p in paginas]
+    veces: dict[str, int] = {}
+    for ls in lineas:
+        for l in {x.strip() for x in ls[:bordes] + ls[-bordes:] if x.strip()}:
+            veces[l] = veces.get(l, 0) + 1
+    repetidas = {l for l, n in veces.items() if n >= max(3, len(paginas) / 2)}
+
+    def sobra(linea: str) -> bool:
+        x = linea.strip()
+        return not x or x in repetidas or bool(re.fullmatch(r"\d{1,4}", x))
+
+    limpias = []
+    for ls in lineas:
+        inicio, fin = 0, len(ls)
+        while inicio < min(fin, bordes + 2) and sobra(ls[inicio]):
+            inicio += 1
+        while fin > max(inicio, len(ls) - bordes - 2) and sobra(ls[fin - 1]):
+            fin -= 1
+        limpias.append("\n".join(ls[inicio:fin]))
+    return limpias
+
+
 def _compacto(texto: str) -> str:
     """Texto sin espacios, guiones ni mayúsculas, para comparar con el PDF."""
     return re.sub(r"[\s\-­]+", "", texto).lower()
@@ -291,20 +322,40 @@ def fragmentar_spj(texto: str) -> list[Fragmento]:
     return frags
 
 
-def dividir_articulos(texto: str) -> list[tuple[int, str]]:
-    """Divide por encabezados "Artículo 1", "Art. 2", ... en orden."""
-    candidatos = list(re.finditer(r"(?:(?<=\n)|^)\s*(?:ART[ÍI]CULO|Art[íi]culo|Art\.)\s*(\d{1,3})\b[ º°.:\-–]*",
-                                  texto))
-    bloques, esperado = [], 1
+def dividir_articulos(texto: str, salto_maximo: int = 3) -> list[tuple[str, str]]:
+    """Divide por encabezados "Artículo 1", "Art. 2º", "Art 3", "Art. 55-A"...
+
+    Los números deben ir en orden; se admite un salto corto (artículos vetados
+    o derogados que no figuran) y los artículos con letra que siguen a su
+    número ("55-A", "55-B"), que añaden las reformas. Devuelve el número como
+    texto ("9", "55-A") y el cuerpo del artículo."""
+    candidatos = re.finditer(
+        r"(?:(?<=\n)|^)\s*(?:ART[ÍI]CULO|Art[íi]culo|Art\.?)\s*(\d{1,3})(?:[º°ª]|\b)"
+        r"(?:\s*-\s*([A-Z])\b)?[ º°ª.:\-–]*", texto)
+    bloques, ultimo, letra = [], 0, ""
     for m in candidatos:
-        if int(m.group(1)) == esperado:
-            bloques.append((esperado, m.start(), m.end()))
-            esperado += 1
+        n, sufijo = int(m.group(1)), m.group(2) or ""
+        if sufijo:
+            valido = n == ultimo and ord(sufijo) == (ord(letra) + 1 if letra else ord("A"))
+        else:
+            valido = ultimo < n <= ultimo + 1 + salto_maximo
+        if valido:
+            bloques.append((f"{n}-{sufijo}" if sufijo else str(n), m.start(), m.end()))
+            ultimo, letra = n, sufijo
     resultado = []
-    for i, (n, _, fin_encabezado) in enumerate(bloques):
+    for i, (numero, _, fin_encabezado) in enumerate(bloques):
         fin = bloques[i + 1][1] if i + 1 < len(bloques) else len(texto)
-        resultado.append((n, limpiar(texto[fin_encabezado:fin])))
+        resultado.append((numero, limpiar(texto[fin_encabezado:fin])))
     return resultado
+
+
+def _clave(numero) -> str:
+    """Parte del id de un fragmento: 7 -> "007", "55-A" -> "055a"."""
+    n, _, sufijo = str(numero).partition("-")
+    return f"{int(n):03d}{sufijo.lower()}"
+
+
+_SIN_TEXTO = re.compile(r"\(\s*(?:VETADO|vetado|Vetado|Revocado|Revogado|Derogado|Suprimido)", re.I)
 
 
 def fragmentar_generico(texto: str, nombre: str, ficha: dict | None = None) -> list[Fragmento]:
@@ -321,7 +372,9 @@ def fragmentar_generico(texto: str, nombre: str, ficha: dict | None = None) -> l
 
     for dividir, abreviatura, apartado in ((dividir_articulos, "art.", "Artículo"),
                                            (dividir_numerados, "núm.", "Numeral")):
-        partes = [(n, t) for n, t in dividir(texto) if len(t.split()) >= 8]
+        # Los artículos vetados o derogados no tienen texto propio
+        partes = [(n, t) for n, t in dividir(texto)
+                  if len(t.split()) >= 8 and not _SIN_TEXTO.match(t)]
         if len(partes) >= 5:  # estructura numerada real, no una lista suelta
             frags = []
             for n, cuerpo in partes:
@@ -330,7 +383,7 @@ def fragmentar_generico(texto: str, nombre: str, ficha: dict | None = None) -> l
                 for k, trozo in enumerate(trozos, start=1):
                     sufijo = f" ({k})" if len(trozos) > 1 else ""
                     frags.append(Fragmento(
-                        id=f"{base}-{n:03d}" + (f"-{k}" if len(trozos) > 1 else ""),
+                        id=f"{base}-{_clave(n)}" + (f"-{k}" if len(trozos) > 1 else ""),
                         etiqueta=f"{sigla}, {abreviatura} {n}{sufijo}", documento=documento,
                         apartado=f"{apartado} {n}", texto=trozo))
             return frags
@@ -364,7 +417,8 @@ def cargar_fuentes(carpeta: Path) -> list[Fragmento]:
     fragmentos: list[Fragmento] = []
     for ruta in sorted(carpeta.glob("*.pdf")):
         paginas = extraer_paginas(ruta)
-        frags = fragmentar("\n".join(paginas), ruta.name, catalogo.ficha_de(fichas, ruta.name))
+        texto = "\n".join(quitar_encabezados(paginas))
+        frags = fragmentar(texto, ruta.name, catalogo.ficha_de(fichas, ruta.name))
         asignar_paginas(frags, paginas)
         for f in frags:
             f.archivo = ruta.name

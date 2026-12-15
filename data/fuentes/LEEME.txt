@@ -1,4 +1,4 @@
-Copia aquí los tres PDF de la base de conocimiento. El nombre del archivo
+Copia aquí los PDF de la base de conocimiento. El nombre del archivo
 debe contener la palabra clave indicada para que se fragmenten bien:
 
   - Carta Mundial de Ética para Periodistas (FIP) -> nombre con "FIP"     (ya incluido: Carta-FIP-2019.pdf)

@@ -574,7 +574,14 @@ def texto_mensaje(m: dict) -> str:
     valor = t(clave, L)
     for s in sub:
         valor = valor[s]
+    if "{documentos}" in valor:  # "Consultar códigos": los documentos del índice
+        valor = valor.replace("{documentos}", lista_documentos())
     return valor
+
+
+def lista_documentos() -> str:
+    """Los documentos de la base, uno por línea, en el idioma actual."""
+    return "\n".join(f"- {nombre_documento(doc, L)}" for doc in asistente.indice.resumen())
 
 
 if "mensajes" not in st.session_state:
@@ -843,10 +850,8 @@ with st.sidebar:
             st.caption(t("confirmar_borrado", L))
             st.button(t("si_borrar", L), on_click=borrar_historial, use_container_width=True)
     with st.popover(t("acerca", L), icon=":material/info:", use_container_width=True):
-        documentos = "\n".join(f"- {nombre_documento(doc, L)}"
-                               for doc in asistente.indice.resumen())
         st.markdown(t("acerca_texto", L, fecha=fecha_legible(config.FECHA_CORPUS, L),
-                      documentos=documentos))
+                      documentos=lista_documentos()))
         if getattr(asistente.cliente, "externo", None) is not None:
             st.markdown(t("acerca_externo", L, proveedor=config.EXTERNO_NOMBRE))
     st.caption(t("aviso", L))

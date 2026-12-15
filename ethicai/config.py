@@ -80,7 +80,7 @@ PAUSA_MODELO_LENTO = float(_leer("ETHICAI_PAUSA_LENTO", "15")) * 60
 
 # Fecha de la última actualización de la base de conocimiento (se muestra en
 # "Acerca de y privacidad"); cámbiala al agregar o reemplazar documentos.
-FECHA_CORPUS = _leer("ETHICAI_FECHA_CORPUS", "2026-12-08")
+FECHA_CORPUS = _leer("ETHICAI_FECHA_CORPUS", "2026-12-15")
 
 # Largo máximo de un mensaje del usuario (el cuadro de texto no deja escribir más)
 MAX_CARACTERES = int(_leer("ETHICAI_MAX_CARACTERES", "2000"))

@@ -26,7 +26,7 @@ class Resultado:
 
 # Sube este número cuando cambie cómo se fragmentan o describen los documentos:
 # el índice se rehace, pero reutiliza los vectores de los textos que no cambiaron.
-VERSION_INDICE = 2
+VERSION_INDICE = 3  # 3: formato brasileño de artículos, encabezados repetidos y vetados
 
 
 def huella_fuentes(carpeta: Path) -> str:

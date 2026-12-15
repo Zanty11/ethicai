@@ -161,7 +161,7 @@ fecha de actualización de la base.
 | "No pude contactar al modelo en este momento" | El servicio gratuito está saturado: espera un minuto y vuelve a enviar |
 | "Por hoy se alcanzó el límite de consultas gratuitas" | Inténtalo más tarde; tu conversación queda guardada |
 | "Esa consulta está fuera de lo que puedo analizar" | Reformula tu pregunta como un dilema de comunicación, periodismo o IA |
-| El PDF abre la página pero no resalta el texto | Ocurre en 2 de 214 citas (preámbulos): el texto está en esa página |
+| El PDF abre la página pero no resalta el texto | Ocurre en 2 de las 214 citas de la FIP, la SPJ y la UNESCO (preámbulos): el texto está en esa página |
 | No aparecen mis conversaciones | Se guardan por navegador: no se ven desde otro dispositivo, ni si borraste los datos del navegador |
 | La respuesta tarda | Normalmente responde en menos de 10 s; si un modelo está ocupado, cambia a otro automáticamente |
 

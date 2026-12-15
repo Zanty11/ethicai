@@ -243,6 +243,16 @@ def test_app_flujo_basico(monkeypatch, tmp_path):
     assert any("Un reportero recibe un viaje" in b.label for b in at.button)
     assert not any(b.key and b.key.startswith("pe_") for b in at.button)  # caso anterior cerrado
 
+    # "Consultar códigos éticos" enumera los documentos del índice, no una
+    # lista fija: incluye los que se agreguen al corpus
+    at.chat_input[0].set_value("¿Qué dice la FIP sobre el plagio?").run()
+    next(b for b in at.button if b.key == "te_codigos").click().run()
+    mensaje = at.chat_message[-1].markdown[0].value
+    assert "{documentos}" not in mensaje and "tres documentos" not in mensaje
+    for nombre in ("Carta Mundial de Ética para Periodistas", "Código de Ética de la SPJ",
+                   "Código de Ética de los Periodistas Brasileños"):
+        assert nombre in mensaje
+
     # Texto libre fuera de alcance no rompe la app
     at.chat_input[0].set_value("hola").run()
     assert not at.exception
@@ -680,6 +690,45 @@ def test_documento_nuevo_con_articulos_y_ficha():
     assert [f.etiqueta for f in frags] == [f"CPE, art. {n}" for n in range(1, 7)]
     assert frags[0].documento == "Código de ética del periodista (CPE, 2020)"
     assert frags[2].texto.startswith("El periodista debe respetar la norma número 3")
+
+
+def test_articulos_con_ordinal_brasileno():
+    # Las normas brasileñas escriben "Art. 1º": el ordinal pegado al número no
+    # debe impedir la división por artículos (del 10 en adelante va sin "º")
+    texto = "\n".join(
+        f"Art. {n}{'º' if n < 10 else '.'} O jornalista deve respeitar a norma número {n} "
+        f"com rigor, veracidade e responsabilidade perante o público."
+        for n in range(1, 12))
+    frags = ingesta.fragmentar(texto, "codigo.pdf", {"sigla": "FENAJ"})
+    assert [f.etiqueta for f in frags] == [f"FENAJ, art. {n}" for n in range(1, 12)]
+    assert frags[0].texto.startswith("O jornalista deve respeitar a norma número 1 ")
+
+
+def test_articulos_con_letra_saltos_y_sin_punto():
+    # Leyes reformadas: "Art. 55-A" va después del 55, un artículo vetado deja
+    # un hueco en la numeración y a veces falta el punto ("Art 9º")
+    cuerpo = "La autoridad nacional deberá cumplir esta disposición con rigor y transparencia."
+    encabezados = ["Art. 1º", "Art. 2º", "Art. 3º", "Art. 4º", "Art. 5. (VETADO).", "Art. 6.",
+                   "Art 7º", "Art. 7-A.", "Art. 7-B.", "Art. 9.", "Art. 10."]
+    # Un vetado puede arrastrar el título de la sección siguiente: no es un artículo
+    texto = "\n".join(e + " Sección II Del Consejo Nacional de Protección de Datos Personales"
+                      if "VETADO" in e else f"{e} {cuerpo}" for e in encabezados)
+    frags = ingesta.fragmentar(texto, "ley.pdf", {"sigla": "LGPD"})
+    assert [f.etiqueta.split(", ")[1] for f in frags] == [
+        "art. 1", "art. 2", "art. 3", "art. 4", "art. 6", "art. 7", "art. 7-A", "art. 7-B",
+        "art. 9", "art. 10"]
+    assert len({f.id for f in frags}) == len(frags)
+    assert frags[6].texto == cuerpo
+
+
+def test_quita_encabezados_y_numeros_de_pagina_repetidos():
+    paginas = [f"LEY Nº 13.709, DE 14 DE AGOSTO DE 2018\n{n}\nTexto propio de la página {n}.\n"
+               f"Sigue el artículo con más contenido {n}." for n in range(1, 6)]
+    limpias = ingesta.quitar_encabezados(paginas)
+    assert all("13.709" not in p for p in limpias)
+    assert limpias[2] == "Texto propio de la página 3.\nSigue el artículo con más contenido 3."
+    # Un documento corto o sin repeticiones queda igual
+    assert ingesta.quitar_encabezados(["Uno\n1", "Dos\n2"]) == ["Uno\n1", "Dos\n2"]
 
 
 def test_catalogo_describe_cada_fuente():

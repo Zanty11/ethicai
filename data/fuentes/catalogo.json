@@ -49,5 +49,25 @@
     "anio": 2018,
     "idioma": "es",
     "url": "https://www.gov.br/anpd/pt-br/centrais-de-conteudo/outros-documentos-e-publicacoes-institucionais/lei-lgpd-em-espanhol-atualizada-pos-lei-no-15-352.pdf/@@display-file/file"
+  },
+  "Ley-1581-2012-Colombia.pdf": {
+    "sigla": "Ley 1581",
+    "nombre": "Ley Estatutaria de Protección de Datos Personales",
+    "organismo": "Congreso de la República de Colombia",
+    "ambito": "Colombia",
+    "tipo": "Ley",
+    "anio": 2012,
+    "idioma": "es",
+    "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma_pdf.php?i=49981"
+  },
+  "Guia-Etica-IA-MinTIC.pdf": {
+    "sigla": "MinTIC",
+    "nombre": "Guía Ética para el Uso de Sistemas de Inteligencia Artificial en Entidades Públicas",
+    "organismo": "Presidencia de la República y Ministerio TIC de Colombia",
+    "ambito": "Colombia",
+    "tipo": "Guía de ética de la IA",
+    "anio": 2025,
+    "idioma": "es",
+    "url": "https://www.mintic.gov.co/portal/715/articles-425888_recurso_1.pdf"
   }
 }

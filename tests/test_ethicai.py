@@ -90,6 +90,15 @@ def test_verificar_elimina_citas_inventadas():
     assert eliminadas == ["FIP, art. 99"]
 
 
+def test_verificar_quita_comillas_invertidas_de_las_citas():
+    # El modelo a veces escribe `[FIP, art. 6]`: en Markdown eso es código y
+    # la cita no se convertiría en una insignia que se pueda pulsar
+    texto = "Lo excluye `[FIP, art. 6]` y también `[FIP, art. 99]`; el comando `[x]` queda."
+    corregido, eliminadas = verificar(texto, ["FIP, art. 6"])
+    assert corregido == "Lo excluye [FIP, art. 6] y también; el comando `[x]` queda."
+    assert eliminadas == ["FIP, art. 99"]
+
+
 def test_clave_empareja_cita_visible_con_fragmento():
     # El panel de citas busca el fragmento por la clave de la insignia: tildes,
     # mayúsculas, espacios y el punto final no deben impedir encontrarlo
@@ -722,13 +731,56 @@ def test_articulos_con_letra_saltos_y_sin_punto():
 
 
 def test_quita_encabezados_y_numeros_de_pagina_repetidos():
-    paginas = [f"LEY Nº 13.709, DE 14 DE AGOSTO DE 2018\n{n}\nTexto propio de la página {n}.\n"
-               f"Sigue el artículo con más contenido {n}." for n in range(1, 6)]
+    temas = ["la privacidad", "el consentimiento", "los datos sensibles", "la seguridad", "las sanciones"]
+    paginas = [f"LEY Nº 13.709, DE 14 DE AGOSTO DE 2018\n{n}\nEsta página trata sobre {tema}.\n"
+               f"Sigue el artículo sobre {tema}." for n, tema in enumerate(temas, start=1)]
     limpias = ingesta.quitar_encabezados(paginas)
     assert all("13.709" not in p for p in limpias)
-    assert limpias[2] == "Texto propio de la página 3.\nSigue el artículo con más contenido 3."
+    assert limpias[2] == "Esta página trata sobre los datos sensibles.\nSigue el artículo sobre los datos sensibles."
     # Un documento corto o sin repeticiones queda igual
     assert ingesta.quitar_encabezados(["Uno\n1", "Dos\n2"]) == ["Uno\n1", "Dos\n2"]
+
+
+def test_encabezado_con_numero_de_pagina_dentro():
+    # "Ley 1581 de 2012 5 EVA - Gestor Normativo": el número de página va en
+    # medio del encabezado, así que cada página lo tiene distinto
+    temas = ["Objeto", "Ámbito de aplicación", "Definiciones", "Principios", "Datos sensibles"]
+    paginas = [f"Ley 1581 de 2012 {n} EVA - Gestor Normativo\nArtículo {n}°. {tema}. Texto propio."
+               for n, tema in enumerate(temas, start=1)]
+    limpias = ingesta.quitar_encabezados(paginas)
+    assert limpias[3] == "Artículo 4°. Principios. Texto propio."
+
+
+def test_guia_dividida_por_secciones():
+    relleno = "Las entidades públicas deben aplicar este criterio con transparencia y supervisión humana."
+    texto = "\n".join([
+        "Uso responsable de la IA", "1. INTRODUCCIÓN....................2",  # índice: se ignora
+        "ANEXO TÉCNICO.........................49",
+        "1. INTRODUCCIÓN", relleno,
+        "1 El informe final de la metodología RAM se publicó en 2024.",       # nota al pie
+        "2. REFERENCIAS INTERNACIONALES", "PARA LA ÉTICA DE LA IA", relleno,
+        "2.1. PRINCIPIOS DE LA OCDE SOBRE LA IA", relleno,
+        "3. PRINCIPIOS Y VALORES ÉTICOS",                                      # sin texto propio
+        "3.1. PRINCIPIOS FUNDAMENTALES", relleno,
+        "1. Centralidad Humana y Bien Público", relleno,                       # lista interna
+        "3.2.1. Marcos institucionales y mecanismos de supervisión", relleno,
+        "GLOSARIO", "Algoritmo: conjunto finito de instrucciones bien definidas y ordenadas para resolver un problema.",
+        "SIGLAS", "IA: Inteligencia Artificial. OCDE: Organización para la Cooperación y el Desarrollo Económicos.",
+        "BIBLIOGRAFÍA", "Kiteworks. (2025). ¿Qué es la Ley de la República Digital de Francia? Obtenido de https://x",
+        "CASO DE USO ILUSTRATIVO:", relleno,
+        "1.2. El desafío: cuando la demanda supera la capacidad", relleno,
+        "2. FICHA TÉCNICA DEL CASO", relleno,
+    ])
+    frags = ingesta.fragmentar(texto, "guia.pdf", {"sigla": "MinTIC"})
+    assert [f.etiqueta for f in frags] == [
+        "MinTIC, secc. 1", "MinTIC, secc. 2", "MinTIC, secc. 2.1", "MinTIC, secc. 3.1",
+        "MinTIC, secc. 3.2.1", "MinTIC, Glosario", "MinTIC, Caso de uso ilustrativo",
+        "MinTIC, Caso de uso ilustrativo, secc. 1.2", "MinTIC, Caso de uso ilustrativo, secc. 2"]
+    assert frags[1].apartado == "Sección 2. REFERENCIAS INTERNACIONALES PARA LA ÉTICA DE LA IA"
+    assert frags[1].texto == relleno
+    assert "Centralidad Humana" in frags[3].texto      # la lista queda dentro de 3.1
+    assert "RAM" in frags[0].texto                     # la nota queda en su sección
+    assert len({f.id for f in frags}) == len(frags)
 
 
 def test_catalogo_describe_cada_fuente():

@@ -200,6 +200,8 @@ TEXTOS: dict[str, dict] = {
             "unesco": "Recomendación sobre la ética de la IA (UNESCO, 2021)",
             "fenaj": "Código de Ética de los Periodistas Brasileños (FENAJ, 2007)",
             "lgpd": "Ley General de Protección de Datos Personales (LGPD, 2018)",
+            "ley1581": "Ley Estatutaria de Protección de Datos Personales (Ley 1581, 2012)",
+            "mintic": "Guía Ética para el Uso de Sistemas de Inteligencia Artificial en Entidades Públicas (MinTIC, 2025)",
         },
     },
     # -----------------------------------------------------------------------
@@ -373,6 +375,8 @@ TEXTOS: dict[str, dict] = {
             "unesco": "UNESCO Recommendation on the Ethics of AI (2021)",
             "fenaj": "Code of Ethics of Brazilian Journalists (FENAJ, 2007)",
             "lgpd": "General Personal Data Protection Law (LGPD, Brazil, 2018)",
+            "ley1581": "Statutory Personal Data Protection Law (Law 1581, Colombia, 2012)",
+            "mintic": "Ethical Guide for the Use of AI Systems in Public Entities (MinTIC, Colombia, 2025)",
         },
     },
     # -----------------------------------------------------------------------
@@ -546,6 +550,8 @@ TEXTOS: dict[str, dict] = {
             "unesco": "Recomendação sobre a Ética da IA (UNESCO, 2021)",
             "fenaj": "Código de Ética dos Jornalistas Brasileiros (FENAJ, 2007)",
             "lgpd": "Lei Geral de Proteção de Dados Pessoais (LGPD, 2018)",
+            "ley1581": "Lei Estatutária de Proteção de Dados Pessoais (Lei 1581, Colômbia, 2012)",
+            "mintic": "Guia Ética para o Uso de Sistemas de IA em Entidades Públicas (MinTIC, Colômbia, 2025)",
         },
     },
 }

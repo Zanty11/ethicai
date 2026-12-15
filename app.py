@@ -875,7 +875,7 @@ def resaltar_citas(texto: str) -> str:
         if not all(citas.parece_cita(p) for p in partes):
             return m.group(0)  # corchetes que no son citas se dejan igual
         return " ".join(f":blue-badge[{etiqueta_visible(p, L)}]" for p in partes)
-    return citas.PATRON_CITA.sub(reemplazar, texto)
+    return citas.PATRON_CITA.sub(reemplazar, citas.sin_codigo(texto))
 
 
 def mostrar_fuentes(fragmentos, texto: str, i: int) -> None:

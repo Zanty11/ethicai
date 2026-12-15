@@ -13,6 +13,8 @@ import re
 import unicodedata
 
 PATRON_CITA = re.compile(r"\[([^\[\]\n]{3,80})\]")
+# Una cita que el modelo envolvió en comillas invertidas (`[FIP, art. 6]`)
+_CITA_EN_CODIGO = re.compile(r"`\[([^\[\]\n`]{3,80})\]`")
 
 
 def _normalizar(texto: str) -> str:
@@ -72,6 +74,13 @@ def parece_cita(contenido: str) -> bool:
     return bool(_patron_sigla.match(contenido))
 
 
+def sin_codigo(texto: str) -> str:
+    """Quita las comillas invertidas de las citas (`[FIP, art. 6]`): en
+    Markdown serían código y no se convertirían en insignias."""
+    return _CITA_EN_CODIGO.sub(
+        lambda m: f"[{m.group(1)}]" if parece_cita(m.group(1)) else m.group(0), texto)
+
+
 def verificar(respuesta: str, etiquetas_validas: list[str]) -> tuple[str, list[str]]:
     """Elimina las citas que no corresponden a fragmentos recuperados.
 
@@ -90,6 +99,7 @@ def verificar(respuesta: str, etiquetas_validas: list[str]) -> tuple[str, list[s
         eliminadas.extend(p for p in partes if _normalizar(p) not in validas)
         return f"[{'; '.join(buenas)}]" if buenas else ""
 
+    respuesta = sin_codigo(respuesta)
     corregida = PATRON_CITA.sub(reemplazar, respuesta)
     corregida = re.sub(r"[ \t]+([.,;:])", r"\1", corregida)
     return corregida, eliminadas

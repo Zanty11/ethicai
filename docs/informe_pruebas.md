@@ -9,7 +9,7 @@ Fecha: 10 de diciembre de 2026.
 
 **Dos niveles de prueba:**
 
-1. **Pruebas automáticas** (`python -m pytest`): 72 pruebas con un modelo
+1. **Pruebas automáticas** (`python -m pytest`): 78 pruebas con un modelo
    simulado, sin internet ni claves. Verifican la lógica determinista: ingesta,
    verificación de citas, flujo de la conversación, modelos de respaldo,
    historial, idiomas y mensajes de error.
@@ -145,6 +145,9 @@ trazabilidad o la experiencia), **baja** (forma).
 | E11 | Complementaria | P01, P02, P04 | La respuesta empieza con «¡Hola!» aunque la app ya mostró la bienvenida | El prompt de conversación solo prohíbe saludar si hay mensajes previos en el historial, y la bienvenida no se envía como historial | Baja | Indicar en el prompt que la app ya saludó | **Pendiente** | — |
 | E12 | Alfa / beta | C04 | Pide aclaración ante un caso suficientemente descrito | Umbral del clasificador para «contexto suficiente» | Baja | Ejemplos de casos suficientes en el prompt del clasificador | Pendiente | — |
 | E13 | Revisión de código | Documentos nuevos | Las citas de un documento agregado (p. ej. `[LOC, art. 22]`) no se verificaban ni se podían pulsar, y un PDF llamado «Carta…» se habría dividido como la Carta de la FIP | El reconocimiento de citas solo aceptaba las siglas FIP, SPJ y UNESCO; el formato se elegía por el nombre del archivo | Alta | Las siglas de todo el corpus se registran al cargar el índice; el formato se elige por la sigla de la ficha | Corregido | 3 pruebas automáticas nuevas; los 214 fragmentos actuales no cambian |
+| E14 | Corpus de Brasil | FENAJ y LGPD | El código de la FENAJ se cortaba en el art. 8 y la LGPD mezclaba artículos, encabezados de página y vetados | El divisor no reconocía «Art. 1º», «Art 9º» sin punto, «Art. 55-A» ni los huecos de artículos vetados | Alta | Reconocimiento del formato brasileño, saltos de numeración, descarte de vetados y de encabezados repetidos | Corregido | 19 y 106 fragmentos, uno por artículo; los 214 anteriores no cambian |
+| E15 | Corpus de Colombia | Guía de MinTIC y Ley 1581 | La guía se partía en «núm. 5 (23)», etiquetas sin sentido, y el encabezado de la ley llevaba el número de página | La guía se organiza en secciones (2.1, 3.2.1), no en artículos; el encabezado cambiaba de una página a otra | Media | Divisor por secciones con glosario y anexos; encabezados comparados sin sus cifras | Corregido | Guía en 130 fragmentos por sección; Ley 1581 en 30 artículos |
+| E16 | Prueba en la app | Citas de Colombia | Las citas aparecían como texto «:blue-badge[…]» y no se podían pulsar | El modelo escribió las citas entre comillas invertidas y Markdown las mostró como código | Media | La verificación quita las comillas invertidas de las citas, también en respuestas ya guardadas | Corregido | Prueba automática; la misma respuesta muestra las insignias |
 
 ## 6. Indicadores que requieren evaluación humana
 
@@ -169,7 +172,7 @@ Procedimiento propuesto (dos evaluadores, por separado):
 
 ## 7. Pruebas automáticas
 
-72 pruebas, todas en verde (`python -m pytest`, alrededor de un minuto). Cubren:
+78 pruebas, todas en verde (`python -m pytest`, unos tres minutos). Cubren:
 
 - **Ingesta**: numeración secuencial, negrita doble, fragmentos de la FIP, la
   SPJ y la UNESCO, páginas, documento nuevo con artículos y ficha, documento

@@ -69,20 +69,25 @@ def quitar_encabezados(paginas: list[str], bordes: int = 3) -> list[str]:
 
     Una línea de los bordes de la página (las primeras o últimas `bordes`) se
     considera encabezado si aparece en al menos la mitad de las páginas; un
-    número solo en esos bordes, número de página. Con menos de 3 páginas no se
+    número solo en esos bordes, número de página. Las líneas se comparan sin
+    sus cifras, porque algunos encabezados llevan dentro el número de página
+    ("Ley 1581 de 2012 5 EVA - Gestor Normativo"). Con menos de 3 páginas no se
     toca nada, porque no hay forma de saber qué se repite."""
     if len(paginas) < 3:
         return paginas
     lineas = [p.split("\n") for p in paginas]
+    def forma(linea: str) -> str:
+        return re.sub(r"\d+", "#", linea.strip())
+
     veces: dict[str, int] = {}
     for ls in lineas:
-        for l in {x.strip() for x in ls[:bordes] + ls[-bordes:] if x.strip()}:
+        for l in {forma(x) for x in ls[:bordes] + ls[-bordes:] if x.strip()}:
             veces[l] = veces.get(l, 0) + 1
     repetidas = {l for l, n in veces.items() if n >= max(3, len(paginas) / 2)}
 
     def sobra(linea: str) -> bool:
         x = linea.strip()
-        return not x or x in repetidas or bool(re.fullmatch(r"\d{1,4}", x))
+        return not x or forma(x) in repetidas or bool(re.fullmatch(r"\d{1,4}", x))
 
     limpias = []
     for ls in lineas:
@@ -349,6 +354,76 @@ def dividir_articulos(texto: str, salto_maximo: int = 3) -> list[tuple[str, str]
     return resultado
 
 
+# Títulos de sección sin número que suelen cerrar una guía. Los anexos y casos
+# de uso abren un bloque nuevo: sus secciones vuelven a numerarse desde 1.
+_SECCION_LIBRE = re.compile(
+    r"^(GLOSARIO|SIGLAS(?: Y ACR[ÓO]NIMOS)?|ACR[ÓO]NIMOS|BIBLIOGRAF[ÍI]A|REFERENCIAS(?: BIBLIOGR[ÁA]FICAS)?"
+    r"|ANEXOS?\b[^a-záéíóúñ]*|CASO DE USO\b[^a-záéíóúñ]*)$")
+_SIN_INTERES = re.compile(r"^(SIGLAS|ACR[ÓO]NIMOS|BIBLIOGRAF|REFERENCIAS)")
+_SECCION_NUMERADA = re.compile(r"^(\d{1,2}(?:\.\d{1,2}){0,3})(\.?)\s+(\S.*)$")
+
+
+def _es_mayusculas(texto: str) -> bool:
+    letras = [c for c in texto if c.isalpha()]
+    return len(letras) >= 3 and all(c.isupper() for c in letras)
+
+
+def dividir_secciones(texto: str) -> list[tuple[str, str, str]]:
+    """Divide una guía por secciones numeradas ("2.1.", "3.2.1.") y por títulos
+    sin número como "GLOSARIO" o "CASO DE USO...".
+
+    Devuelve (etiqueta, título, cuerpo); la etiqueta es "secc. 2.1", el nombre
+    de una sección sin número ("Glosario") o, dentro de un anexo, ambos
+    ("Caso de uso ilustrativo, secc. 1.2"). Un primer nivel ("1. TÍTULO") solo
+    cuenta si está en mayúsculas, para no confundirlo con una lista. Las
+    secciones de siglas y bibliografía se descartan."""
+    lineas = texto.split("\n")
+    secciones: list[list] = []          # [etiqueta, título, líneas del cuerpo]
+    bloque = ""
+    i = 0
+    while i < len(lineas):
+        linea = lineas[i].replace("\t", " ").strip()
+        indice = "..." in linea           # línea del índice ("1. INTRODUCCIÓN.......2")
+        libre = _SECCION_LIBRE.match(linea) if not indice else None
+        m = _SECCION_NUMERADA.match(linea) if not libre else None
+        titulo = etiqueta = None
+        if libre:
+            titulo = linea.rstrip(":").strip()
+            nombre = titulo.capitalize()
+            if not _SIN_INTERES.match(titulo):
+                bloque = nombre if re.match(r"ANEXO|CASO", titulo) else bloque
+            etiqueta = nombre
+        elif m and not indice and len(linea) < 120:
+            numero, punto, resto = m.groups()
+            nivel_alto = "." in numero
+            if resto[:1].isupper() and (nivel_alto or (punto and _es_mayusculas(resto))):
+                titulo = re.sub(r"\s+", " ", resto)
+                etiqueta = f"secc. {numero}"
+                if bloque:
+                    etiqueta = f"{bloque}, {etiqueta}"
+        if titulo is None:
+            if secciones:
+                secciones[-1][2].append(lineas[i])
+            i += 1
+            continue
+        # Un título en mayúsculas puede seguir en las líneas siguientes
+        i += 1
+        if _es_mayusculas(titulo):
+            while i < len(lineas) and _es_mayusculas(lineas[i]) and len(lineas[i].strip()) < 80 \
+                    and not _SECCION_LIBRE.match(lineas[i].strip()) \
+                    and not _SECCION_NUMERADA.match(lineas[i].strip()):
+                titulo += " " + lineas[i].strip()
+                i += 1
+        descartar = bool(libre and _SIN_INTERES.match(titulo))
+        secciones.append([etiqueta, titulo, [], descartar])
+    resultado = []
+    for etiqueta, titulo, cuerpo, descartar in secciones:
+        cuerpo = limpiar("\n".join(cuerpo))
+        if not descartar and len(cuerpo.split()) >= 8:
+            resultado.append((etiqueta, titulo, cuerpo))
+    return resultado
+
+
 def _clave(numero) -> str:
     """Parte del id de un fragmento: 7 -> "007", "55-A" -> "055a"."""
     n, _, sufijo = str(numero).partition("-")
@@ -358,36 +433,67 @@ def _clave(numero) -> str:
 _SIN_TEXTO = re.compile(r"\(\s*(?:VETADO|vetado|Vetado|Revocado|Revogado|Derogado|Suprimido)", re.I)
 
 
+def _en_trozos(cuerpo: str) -> list[str]:
+    """Una unidad muy larga se parte en ventanas para no diluir la búsqueda."""
+    return ventanas(cuerpo, palabras=220, solape=40) if len(cuerpo.split()) > 260 else [cuerpo]
+
+
+def _por_unidades(texto, dividir, abreviatura, apartado, sigla, documento, base) -> list[Fragmento]:
+    """Un fragmento por artículo o numeral, si hay al menos 5 con texto."""
+    # Los artículos vetados o derogados no tienen texto propio
+    partes = [(n, t) for n, t in dividir(texto)
+              if len(t.split()) >= 8 and not _SIN_TEXTO.match(t)]
+    if len(partes) < 5:  # no es una estructura numerada real, sino una lista suelta
+        return []
+    frags = []
+    for n, cuerpo in partes:
+        trozos = _en_trozos(cuerpo)
+        for k, trozo in enumerate(trozos, start=1):
+            varios = len(trozos) > 1
+            frags.append(Fragmento(
+                id=f"{base}-{_clave(n)}" + (f"-{k}" if varios else ""),
+                etiqueta=f"{sigla}, {abreviatura} {n}" + (f" ({k})" if varios else ""),
+                documento=documento, apartado=f"{apartado} {n}", texto=trozo))
+    return frags
+
+
+def _por_secciones(texto, sigla, documento, base) -> list[Fragmento]:
+    """Un fragmento por sección, si la guía tiene al menos 3 subsecciones (2.1...)."""
+    secciones = dividir_secciones(texto)
+    if sum(1 for e, _, _ in secciones if re.search(r"secc\. \d+\.\d", e)) < 3:
+        return []
+    frags = []
+    for etiqueta, titulo, cuerpo in secciones:
+        apartado = (etiqueta.replace("secc.", "Sección") + ". " + titulo) if "secc." in etiqueta else etiqueta
+        clave = re.sub(r"[^a-z0-9]+", "-", etiqueta.lower().replace("secc.", "s")).strip("-")
+        trozos = _en_trozos(cuerpo)
+        for k, trozo in enumerate(trozos, start=1):
+            varios = len(trozos) > 1
+            frags.append(Fragmento(
+                id=f"{base}-{clave}" + (f"-{k}" if varios else ""),
+                etiqueta=f"{sigla}, {etiqueta}" + (f" ({k})" if varios else ""),
+                documento=documento, apartado=apartado, texto=trozo))
+    return frags
+
+
 def fragmentar_generico(texto: str, nombre: str, ficha: dict | None = None) -> list[Fragmento]:
     """Para documentos sin un formato conocido (p. ej. los que se agreguen al corpus).
 
-    Si el documento está organizado en artículos ("Artículo 1", "Art. 2") o en
-    numerales ("1.", "2."), se hace un fragmento por cada uno; si no, por
-    ventanas de ~150 palabras. La sigla y el nombre salen del catálogo."""
+    Se prueba, en este orden: artículos ("Artículo 1", "Art. 2º"), secciones
+    numeradas de una guía ("2.1.", "3.2.1.") y numerales ("1.", "2."); con la
+    primera estructura que aparezca se hace un fragmento por unidad. Si no hay
+    ninguna, ventanas de ~150 palabras. La sigla y el nombre salen del catálogo."""
     from ethicai.catalogo import ficha_de, nombre_completo
     ficha = ficha or ficha_de({}, nombre)
     sigla = ficha.get("sigla") or Path(nombre).stem
     documento = nombre_completo(ficha) or sigla
     base = re.sub(r"[^a-z0-9]+", "-", sigla.lower()).strip("-") or "doc"
 
-    for dividir, abreviatura, apartado in ((dividir_articulos, "art.", "Artículo"),
-                                           (dividir_numerados, "núm.", "Numeral")):
-        # Los artículos vetados o derogados no tienen texto propio
-        partes = [(n, t) for n, t in dividir(texto)
-                  if len(t.split()) >= 8 and not _SIN_TEXTO.match(t)]
-        if len(partes) >= 5:  # estructura numerada real, no una lista suelta
-            frags = []
-            for n, cuerpo in partes:
-                # Un artículo muy largo se parte en ventanas para no diluir la búsqueda
-                trozos = ventanas(cuerpo, palabras=220, solape=40) if len(cuerpo.split()) > 260 else [cuerpo]
-                for k, trozo in enumerate(trozos, start=1):
-                    sufijo = f" ({k})" if len(trozos) > 1 else ""
-                    frags.append(Fragmento(
-                        id=f"{base}-{_clave(n)}" + (f"-{k}" if len(trozos) > 1 else ""),
-                        etiqueta=f"{sigla}, {abreviatura} {n}{sufijo}", documento=documento,
-                        apartado=f"{apartado} {n}", texto=trozo))
-            return frags
-
+    frags = (_por_unidades(texto, dividir_articulos, "art.", "Artículo", sigla, documento, base)
+             or _por_secciones(texto, sigla, documento, base)
+             or _por_unidades(texto, dividir_numerados, "núm.", "Numeral", sigla, documento, base))
+    if frags:
+        return frags
     return [Fragmento(id=f"{base}-{i:03d}", etiqueta=f"{sigla}, parte {i}",
                       documento=documento, apartado=f"Parte {i}", texto=t)
             for i, t in enumerate(ventanas(texto), start=1)]

@@ -31,7 +31,11 @@ def api_key() -> str:
 # Modelos de Google AI Studio (capa gratuita). Si Google retira un modelo,
 # basta con cambiar el nombre aquí o en los secrets.
 MODELO_CHAT = _leer("ETHICAI_MODELO_CHAT", "gemini-3.5-flash")
-MODELO_EMBEDDINGS = _leer("ETHICAI_MODELO_EMBEDDINGS", "gemini-embedding-001")
+# Embeddings de la búsqueda: un modelo local ("local:..."), que corre dentro de
+# la app sin cuota (ver ethicai/vectores.py), o uno de Gemini
+# ("gemini-embedding-001"). Cambiarlo obliga a recalcular todo el índice.
+MODELO_EMBEDDINGS = _leer("ETHICAI_MODELO_EMBEDDINGS",
+                          "local:sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
 
 # La clasificación de cada mensaje es una tarea sencilla: se hace con un
 # modelo ligero para no gastar la cuota diaria del modelo principal (en la
@@ -45,8 +49,11 @@ MODELOS_RESPALDO = [m.strip() for m in _leer(
 # Recuperación
 TOP_K = int(_leer("ETHICAI_TOP_K", "4"))
 # Similitud de coseno mínima del mejor fragmento para considerar que hay
-# respaldo documental. Se calibra con las consultas de prueba.
-UMBRAL_SIMILITUD = float(_leer("ETHICAI_UMBRAL", "0.60"))
+# respaldo documental. Se calibra con las consultas de prueba y depende del
+# modelo: el local da valores más bajos. Con él, las consultas de la batería
+# dentro del dominio quedaron en 0,38 a 0,86 y las de fuera en 0,18 a 0,46
+# (estas las descarta antes el clasificador); con Gemini, 0,66 o más.
+UMBRAL_SIMILITUD = float(_leer("ETHICAI_UMBRAL", "0.35" if MODELO_EMBEDDINGS.startswith("local:") else "0.60"))
 # Diversidad: un documento aporta como máximo MAX_POR_DOCUMENTO fragmentos
 # si otros documentos tienen fragmentos a menos de MARGEN_DIVERSIDAD del
 # mejor. Sin esto, las pautas casi iguales de la SPJ ocupaban los cuatro
@@ -85,11 +92,13 @@ FECHA_CORPUS = _leer("ETHICAI_FECHA_CORPUS", "2026-12-15")
 # Largo máximo de un mensaje del usuario (el cuadro de texto no deja escribir más)
 MAX_CARACTERES = int(_leer("ETHICAI_MAX_CARACTERES", "2000"))
 
-# Proveedor externo de respaldo (opcional). Solo se usa si Gemini no puede
-# responder: cuotas agotadas, servicio saturado o caído, o cortes de red.
+# Proveedor externo (opcional). Redacta si Gemini no puede responder: cuotas
+# agotadas, servicio saturado o caído, o cortes de red. Además, por defecto
+# clasifica cada mensaje (ETHICAI_CLASIFICADOR=externo), para que Gemini solo
+# gaste una llamada por mensaje; si el externo falla, clasifica Gemini.
 # Sirve cualquier API compatible con OpenAI (/chat/completions); por defecto,
 # Groq. Sin clave, no se usa y ningún mensaje sale hacia otro proveedor.
-# Los embeddings siguen siempre en Gemini: el índice está calculado con ellos.
+# Los embeddings no usan ningún proveedor: los calcula el modelo local.
 
 
 def externo_api_key() -> str:
@@ -103,3 +112,11 @@ EXTERNO_MODELO = _leer("ETHICAI_EXTERNO_MODELO", "openai/gpt-oss-120b")
 EXTERNO_RAZONAMIENTO = _leer("ETHICAI_EXTERNO_RAZONAMIENTO", "low").strip().lower()
 # Segundos de espera: es el último recurso, así que se le da más margen
 EXTERNO_TIEMPO_MAXIMO = float(_leer("ETHICAI_EXTERNO_TIEMPO_MAXIMO", "30"))
+# Quién clasifica los mensajes: externo (con Gemini de respaldo) o gemini
+CLASIFICAR_CON_EXTERNO = _leer("ETHICAI_CLASIFICADOR", "externo").strip().lower() == "externo"
+# Al clasificar se espera menos: si tarda, se pasa a Gemini
+EXTERNO_TIEMPO_CLASIFICAR = float(_leer("ETHICAI_EXTERNO_TIEMPO_CLASIFICAR", "10"))
+
+# Respuestas guardadas para preguntas repetidas al inicio de una conversación
+# (misma pregunta y mismo idioma): no gastan llamadas. 0 lo desactiva.
+MEMORIA_RESPUESTAS = int(_leer("ETHICAI_MEMORIA_RESPUESTAS", "200"))

@@ -1,5 +1,5 @@
 {
-  "_instrucciones": "Una ficha por cada PDF de esta carpeta, con el nombre exacto del archivo como clave. sigla: prefijo de las citas (p. ej. 'FIP'). ambito: país o 'Internacional'. tipo: código deontológico, ley, manual de estilo, recomendación, guía, etc. url: enlace oficial (opcional). Los PDF sin ficha se usan igual, con el nombre del archivo como sigla.",
+  "_instrucciones": "Una ficha por cada PDF de esta carpeta, con el nombre exacto del archivo como clave. sigla: prefijo de las citas (p. ej. 'FIP'). ambito: país o 'Internacional'. tipo: código deontológico, ley, manual de estilo, recomendación, guía, etc. url: enlace oficial (opcional). Los PDF sin ficha se usan igual, con el nombre del archivo como sigla. medio: tipo de medio al que se aplica (prensa, radio y TV, digital, todos los medios...). partes: para un PDF que reúne varias normas, lista de {inicio: expresión regular de la primera línea de la parte, nombre: lo que se añade a la cita, omitir: true para dejarla fuera}. division: 'ventanas' para dividir en bloques de ~150 palabras un documento sin estructura fiable (p. ej. un informe con infografías).",
   "Carta-FIP-2019.pdf": {
     "sigla": "FIP",
     "nombre": "Carta Mundial de Ética para Periodistas",
@@ -69,5 +69,212 @@
     "anio": 2025,
     "idioma": "es",
     "url": "https://www.mintic.gov.co/portal/715/articles-425888_recurso_1.pdf"
+  },
+  "AR-01-Constitucion-Nacional.pdf": {
+    "sigla": "Constitución Argentina",
+    "nombre": "Constitución de la Nación Argentina",
+    "organismo": "Convención Nacional Constituyente (texto reformado en 1994)",
+    "ambito": "Argentina",
+    "tipo": "Constitución",
+    "medio": "Prensa en general",
+    "anio": 1994,
+    "idioma": "es",
+    "url": "https://www.oas.org/dil/esp/constitucion_de_la_nacion_argentina.pdf",
+    "partes": [
+      {
+        "inicio": "^Disposiciones Transitorias$",
+        "nombre": "disposiciones transitorias"
+      }
+    ]
+  },
+  "AR-02-Ley-26032-Internet.pdf": {
+    "sigla": "Ley 26.032",
+    "nombre": "Ley de Libertad de Expresión en Internet",
+    "organismo": "Congreso de la Nación Argentina",
+    "ambito": "Argentina",
+    "tipo": "Ley",
+    "medio": "Todos los medios",
+    "anio": 2005,
+    "idioma": "es",
+    "url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/105000-109999/107145/norma.htm",
+    "partes": [
+      {
+        "inicio": "^—REGISTRADA BAJO",
+        "omitir": true
+      }
+    ]
+  },
+  "AR-03-Ley-26522-Servicios-Audiovisuales.pdf": {
+    "sigla": "Ley 26.522",
+    "nombre": "Ley de Servicios de Comunicación Audiovisual",
+    "organismo": "Congreso de la Nación Argentina (con sus notas y decretos reglamentarios)",
+    "ambito": "Argentina",
+    "tipo": "Ley",
+    "medio": "Radio y TV tradicional",
+    "anio": 2009,
+    "idioma": "es",
+    "url": "https://bamuac.unc.edu.ar/sites/bamuac.unc.edu.ar/files/servicios-de-comunicacion-audiovisual-ley-26522.pdf",
+    "partes": [
+      {
+        "inicio": "^Decreto 1467/2009$",
+        "omitir": true
+      },
+      {
+        "inicio": "^NOTAS$",
+        "nombre": "notas"
+      },
+      {
+        "inicio": "^Reglaméntase la Ley Nº 26\\.522",
+        "nombre": "Decreto 1225/2010"
+      },
+      {
+        "inicio": "^ANEXO I$",
+        "nombre": "reglamentación"
+      },
+      {
+        "inicio": "^Se establecen las previsiones necesarias para el funcionamiento de$",
+        "nombre": "Decreto 1525/2009"
+      },
+      {
+        "inicio": "^Se establecen las previsiones necesarias para el funcionamiento de$",
+        "nombre": "Decreto 1526/2009"
+      },
+      {
+        "inicio": "^ESTATUTO SOCIAL$",
+        "nombre": "estatuto de RTA"
+      }
+    ]
+  },
+  "AR-04-Ley-11723-Propiedad-Intelectual.pdf": {
+    "sigla": "Ley 11.723",
+    "nombre": "Ley de Propiedad Intelectual",
+    "organismo": "Congreso de la Nación Argentina",
+    "ambito": "Argentina",
+    "tipo": "Ley",
+    "medio": "Todos los medios",
+    "anio": 1933,
+    "idioma": "es",
+    "url": "https://www.ign.gob.ar/descargas/biblioteca/ley11723.pdf",
+    "partes": [
+      {
+        "inicio": "^Decreto 41\\.233/34",
+        "nombre": "Decreto 41.233/34"
+      }
+    ]
+  },
+  "AR-05-Ley-27078-Argentina-Digital.pdf": {
+    "sigla": "Ley 27.078",
+    "nombre": "Ley Argentina Digital",
+    "organismo": "Congreso de la Nación Argentina",
+    "ambito": "Argentina",
+    "tipo": "Ley",
+    "medio": "Periodismo digital y streaming",
+    "anio": 2014,
+    "idioma": "es",
+    "url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/235000-239999/239771/norma.htm"
+  },
+  "AR-06-Ley-25326-Datos-Personales.pdf": {
+    "sigla": "Ley 25.326",
+    "nombre": "Ley de Protección de los Datos Personales",
+    "organismo": "Congreso de la Nación Argentina",
+    "ambito": "Argentina",
+    "tipo": "Ley",
+    "medio": "Protección de datos personales",
+    "anio": 2000,
+    "idioma": "es",
+    "url": "https://www.oas.org/juridico/pdfs/arg_ley25326.pdf"
+  },
+  "AR-07-Ley-12908-Estatuto-Periodista.pdf": {
+    "sigla": "Ley 12.908",
+    "nombre": "Estatuto del Periodista Profesional",
+    "organismo": "Congreso de la Nación Argentina",
+    "ambito": "Argentina",
+    "tipo": "Ley (estatuto profesional)",
+    "medio": "Trabajo periodístico",
+    "anio": 1946,
+    "idioma": "es",
+    "url": "https://www.sipreba.org/wp-content/uploads/2015/10/Estatuto-del-Periodista-Profesional-Ley-12.908.pdf"
+  },
+  "AR-08-Disposicion-2-2023-IA-Fiable.pdf": {
+    "sigla": "Disp. 2/2023",
+    "nombre": "Recomendaciones para una Inteligencia Artificial Fiable",
+    "organismo": "Subsecretaría de Tecnologías de la Información, Jefatura de Gabinete de Ministros (Disposición 2/2023)",
+    "ambito": "Argentina",
+    "tipo": "Disposición (directrices éticas)",
+    "medio": "Directrices éticas y de transparencia",
+    "anio": 2023,
+    "idioma": "es",
+    "url": "https://www.argentina.gob.ar/normativa/nacional/norma-384656/texto",
+    "partes": [
+      {
+        "inicio": "^ANEXO I$",
+        "nombre": "anexo I"
+      },
+      {
+        "inicio": "^ANEXO II$",
+        "omitir": true
+      }
+    ]
+  },
+  "AR-09-Resolucion-161-2023-AAIP.pdf": {
+    "sigla": "Res. 161/2023",
+    "nombre": "Programa de Transparencia y Protección de Datos Personales en el Uso de la IA",
+    "organismo": "Agencia de Acceso a la Información Pública (Resolución 161/2023)",
+    "ambito": "Argentina",
+    "tipo": "Resolución",
+    "medio": "Transparencia y protección de datos en IA",
+    "anio": 2023,
+    "idioma": "es",
+    "url": "https://www.argentina.gob.ar/normativa/nacional/norma-389231/texto",
+    "partes": [
+      {
+        "inicio": "^Programa de transparencia y protección de datos personales en el uso de la inteligencia",
+        "nombre": "anexo"
+      }
+    ]
+  },
+  "AR-10-ADEPA-IA-y-Medios-2026.pdf": {
+    "sigla": "ADEPA 2026",
+    "nombre": "Inteligencia artificial y medios argentinos 2026: adopción, gobernanza y sostenibilidad",
+    "organismo": "Asociación de Entidades Periodísticas Argentinas (ADEPA)",
+    "ambito": "Argentina",
+    "tipo": "Informe",
+    "medio": "IA en medios",
+    "anio": 2026,
+    "idioma": "es",
+    "url": "https://adepa.org.ar/wp-content/uploads/2026/09/Inteligencia-artificial-y-medios-argentinos-2026-adopcion-gobernanza-y-sostenibilidad.pdf",
+    "division": "ventanas"
+  },
+  "AR-11-ADEPA-Guia-IA-Medios.pdf": {
+    "sigla": "Guía ADEPA",
+    "nombre": "Guía para el uso de la IA en los medios argentinos",
+    "organismo": "Asociación de Entidades Periodísticas Argentinas (ADEPA)",
+    "ambito": "Argentina",
+    "tipo": "Guía de recomendaciones",
+    "medio": "IA en medios",
+    "anio": 2025,
+    "idioma": "es",
+    "url": "https://adepa.org.ar/recomendacionesusoiaenmedios/guia-para-el-uso-de-la-ia-en-los-medios-argentinos.pdf"
+  },
+  "AR-12-Chequeado-Politica-IA.pdf": {
+    "sigla": "Chequeado",
+    "nombre": "Política de uso de IA en Chequeado",
+    "organismo": "Chequeado (medio de verificación)",
+    "ambito": "Argentina",
+    "tipo": "Política editorial de un medio",
+    "medio": "Medio digital de verificación",
+    "anio": 2025,
+    "idioma": "es",
+    "url": "https://chequeado.com/politica-de-uso-de-ia-en-chequeado/"
+  },
+  "AR-13-Todo-Jujuy-Uso-IA.pdf": {
+    "sigla": "Todo Jujuy",
+    "nombre": "Uso e instrumentación de la inteligencia artificial en Todo Jujuy",
+    "organismo": "Todo Jujuy (medio regional)",
+    "ambito": "Argentina",
+    "tipo": "Declaración editorial de un medio",
+    "medio": "Medio digital regional",
+    "idioma": "es",
+    "url": "https://www.todojujuy.com/usos-ia"
   }
 }

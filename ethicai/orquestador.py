@@ -20,13 +20,18 @@ Las respuestas se pueden recibir por partes (streaming) pasando una función
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import logging
+import threading
+from collections import OrderedDict
+from dataclasses import dataclass, field, replace
 from typing import Callable
 
 from ethicai import config, prompts
 from ethicai.citas import verificar
 from ethicai.i18n import t
 from ethicai.indice import Indice, Resultado
+
+log = logging.getLogger("ethicai.orquestador")
 
 Escritor = Callable[[str], None] | None
 
@@ -52,12 +57,13 @@ def formatear_historial(historial: list[dict], n: int = config.TURNOS_HISTORIAL)
 
 def formatear_contexto(resultados: list[Resultado], indice: Indice | None = None) -> str:
     """Fragmentos para el modelo, cada uno con su etiqueta y de qué fuente es
-    (tipo de documento, ámbito y organismo), para que pueda situarla."""
+    (tipo de documento, ámbito, tipo de medio y organismo), para que pueda
+    situarla."""
     bloques = []
     for r in resultados:
         f = r.fragmento
         ficha = indice.ficha(f) if indice is not None else {}
-        datos = " · ".join(str(ficha[c]) for c in ("tipo", "ambito", "organismo") if ficha.get(c))
+        datos = " · ".join(str(ficha[c]) for c in ("tipo", "ambito", "medio", "organismo") if ficha.get(c))
         cabecera = f"[{f.etiqueta}] ({f.documento}" + (f" — {datos}" if datos else "") + ")"
         bloques.append(f"{cabecera}\n{f.texto}")
     return "\n\n".join(bloques)
@@ -70,6 +76,9 @@ class Asistente:
         self.indice = indice
         self.top_k = config.TOP_K if top_k is None else top_k
         self.umbral = config.UMBRAL_SIMILITUD if umbral is None else umbral
+        # Pregunta repetida al inicio de una conversación -> respuesta guardada
+        self.memoria: OrderedDict[tuple[str, str], Respuesta] = OrderedDict()
+        self._candado = threading.Lock()
 
     # -- Generación (con streaming opcional) ------------------------------
     def _generar(self, sistema: str, mensaje: str, al_escribir: Escritor = None) -> str:
@@ -110,10 +119,12 @@ class Asistente:
         vector = self.cliente.embeddings([consulta_busqueda], "RETRIEVAL_QUERY")[0]
         return self.indice.buscar(vector, self.top_k,
                                   max_por_documento=config.MAX_POR_DOCUMENTO,
-                                  margen=config.MARGEN_DIVERSIDAD)
+                                  margen=config.MARGEN_DIVERSIDAD,
+                                  consulta=consulta_busqueda)
 
     def hay_respaldo(self, resultados: list[Resultado]) -> bool:
-        return bool(resultados) and resultados[0].similitud >= self.umbral
+        # En la búsqueda híbrida el primero no es siempre el más parecido
+        return bool(resultados) and max(r.similitud for r in resultados) >= self.umbral
 
     # -- Análisis completo ------------------------------------------------
     def analizar(self, caso: str, resultados: list[Resultado], historial: list[dict],
@@ -152,7 +163,35 @@ class Asistente:
         caso_actual: último caso analizado, para entender seguimientos.
         idioma: es | en | pt, idioma de la respuesta.
         al_escribir: función que recibe el texto acumulado mientras se genera.
+
+        Una pregunta que ya se respondió, al inicio de una conversación y en
+        el mismo idioma, se responde desde la memoria sin llamar al modelo:
+        sin historial la respuesta depende solo de la pregunta.
         """
+        clave = None
+        if config.MEMORIA_RESPUESTAS > 0 and not historial and not caso_pendiente and not caso_actual:
+            clave = (idioma, " ".join(consulta.lower().split()))
+            with self._candado:
+                guardada = self.memoria.get(clave)
+                if guardada is not None:
+                    self.memoria.move_to_end(clave)
+            if guardada is not None:
+                log.info("pregunta repetida: respuesta guardada, sin llamadas al modelo")
+                if al_escribir:
+                    al_escribir(guardada.texto)
+                return replace(guardada, fragmentos=list(guardada.fragmentos),
+                               citas_eliminadas=list(guardada.citas_eliminadas))
+        respuesta = self._procesar(consulta, historial, caso_pendiente, idioma,
+                                   caso_actual, al_escribir)
+        if clave is not None and respuesta.texto.strip():
+            with self._candado:
+                self.memoria[clave] = respuesta
+                while len(self.memoria) > config.MEMORIA_RESPUESTAS:
+                    self.memoria.popitem(last=False)
+        return respuesta
+
+    def _procesar(self, consulta: str, historial: list[dict], caso_pendiente: str | None,
+                  idioma: str, caso_actual: str | None, al_escribir: Escritor) -> Respuesta:
         caso = (f"{caso_pendiente}\n{t('aclaracion_usuario', idioma)}: {consulta}"
                 if caso_pendiente else consulta)
 

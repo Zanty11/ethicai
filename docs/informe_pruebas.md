@@ -9,7 +9,7 @@ Fecha: 10 de diciembre de 2026.
 
 **Dos niveles de prueba:**
 
-1. **Pruebas automáticas** (`python -m pytest`): 78 pruebas con un modelo
+1. **Pruebas automáticas** (`python -m pytest`): 92 pruebas con un modelo
    simulado, sin internet ni claves. Verifican la lógica determinista: ingesta,
    verificación de citas, flujo de la conversación, modelos de respaldo,
    historial, idiomas y mensajes de error.
@@ -148,6 +148,9 @@ trazabilidad o la experiencia), **baja** (forma).
 | E14 | Corpus de Brasil | FENAJ y LGPD | El código de la FENAJ se cortaba en el art. 8 y la LGPD mezclaba artículos, encabezados de página y vetados | El divisor no reconocía «Art. 1º», «Art 9º» sin punto, «Art. 55-A» ni los huecos de artículos vetados | Alta | Reconocimiento del formato brasileño, saltos de numeración, descarte de vetados y de encabezados repetidos | Corregido | 19 y 106 fragmentos, uno por artículo; los 214 anteriores no cambian |
 | E15 | Corpus de Colombia | Guía de MinTIC y Ley 1581 | La guía se partía en «núm. 5 (23)», etiquetas sin sentido, y el encabezado de la ley llevaba el número de página | La guía se organiza en secciones (2.1, 3.2.1), no en artículos; el encabezado cambiaba de una página a otra | Media | Divisor por secciones con glosario y anexos; encabezados comparados sin sus cifras | Corregido | Guía en 130 fragmentos por sección; Ley 1581 en 30 artículos |
 | E16 | Prueba en la app | Citas de Colombia | Las citas aparecían como texto «:blue-badge[…]» y no se podían pulsar | El modelo escribió las citas entre comillas invertidas y Markdown las mostró como código | Media | La verificación quita las comillas invertidas de las citas, también en respuestas ya guardadas | Corregido | Prueba automática; la misma respuesta muestra las insignias |
+| E17 | Corpus de Argentina | Ley 26.522 y otros 12 documentos | El art. 166 de la Ley 26.522 se tragaba 61.000 palabras (notas, decretos, estatuto); los encabezados alternos del libro quedaban en el texto; las notas «NOTA artículo 6º» no se separaban; títulos de sección con «¿» o con «...» se perdían; ids repetidos en la Disp. 2/2023 | El PDF reúne varias normas numeradas desde 1; los encabezados cambian entre páginas pares e impares; las notas saltan números | Alta | Partes declaradas en el catálogo, encabezados cortos frecuentes, notas en orden con saltos, secciones que siguen la numeración, ids únicos | Corregido | 1.302 fragmentos argentinos; Ley 26.522 en ley, notas, reglamentación, 3 decretos y estatuto; los demás documentos solo pierden 10 ventanas repetidas y ganan 3 secciones en el anexo de MinTIC |
+| E18 | Construcción del índice | Corpus argentino | El índice no se pudo construir y la app dejó de buscar: «429 RESOURCE_EXHAUSTED, Embed content requests per day» | La capa gratuita de embeddings de Gemini admite ~1.000 textos al día; faltaban 1.307 y la misma cuota convierte las consultas. Lo calculado se perdía porque el índice se guardaba al final | Crítica | Embeddings con un modelo local multilingüe (`fastembed`, sin cuota), un vector por trozo y búsqueda híbrida con BM25; el avance se guarda por lotes y, sin cuota, se sigue con el índice anterior | Corregido | 1.802 fragmentos indexados en 89 s sin API; 23/24 consultas de control con el documento correcto entre los 4 primeros; cita «Ley 12.908, art. 5» verificada y resaltada en el PDF |
+| E19 | Uso de cuota | Todas las consultas | Cada mensaje gastaba dos llamadas de Gemini (clasificar y redactar), y la misma pregunta repetida volvía a gastarlas | Todo el flujo usaba el mismo proveedor y no había memoria | Media | Groq clasifica (Gemini de respaldo) y Gemini solo redacta; las preguntas repetidas al inicio de una conversación se responden desde la memoria | Corregido | 5 pruebas automáticas: clasificación externa, respaldo de Gemini, configuración, pregunta repetida sin llamadas y límite de la memoria |
 
 ## 6. Indicadores que requieren evaluación humana
 
@@ -172,11 +175,14 @@ Procedimiento propuesto (dos evaluadores, por separado):
 
 ## 7. Pruebas automáticas
 
-78 pruebas, todas en verde (`python -m pytest`, unos tres minutos). Cubren:
+92 pruebas, todas en verde (`python -m pytest`, unos dos minutos). Cubren:
 
 - **Ingesta**: numeración secuencial, negrita doble, fragmentos de la FIP, la
   SPJ y la UNESCO, páginas, documento nuevo con artículos y ficha, documento
-  llamado «Carta…» que no es la de la FIP, reutilización de vectores.
+  llamado «Carta…» que no es la de la FIP, reutilización de vectores, varias
+  normas en un PDF (Ley 26.522 real y caso simulado), notas de ley, secciones
+  que siguen la numeración, encabezados alternos, índice que continúa tras
+  agotarse la cuota.
 - **Citas**: eliminación de citas inventadas, citas compuestas, corchetes que
   no son citas, tildes y mayúsculas, correspondencia entre la cita visible y el
   fragmento, citas de documentos nuevos con otra sigla.
@@ -184,13 +190,15 @@ Procedimiento propuesto (dos evaluadores, por separado):
   sin respaldo sin citas, seguimientos que mantienen el caso, perspectivas,
   entrada maliciosa delimitada, streaming.
 - **Disponibilidad**: cuota diaria, límite por minuto, modelo lento, corte de
-  red, todos los modelos agotados, proveedor externo (normal, streaming y JSON)
-  y falla del externo.
+  red, todos los modelos agotados, proveedor externo (normal, streaming y JSON),
+  falla del externo, clasificación con el externo y respaldo de Gemini,
+  preguntas repetidas sin llamadas al modelo.
 - **Interfaz y datos**: flujo básico de la app, errores sin detalles técnicos,
   historial (ida y vuelta, fechas, datos dañados, varias pestañas), avisos de
   transparencia y privacidad, traducciones completas y cambio de idioma.
 - **Búsqueda**: diversidad por documento, sin forzar documentos poco similares,
-  y parámetros tomados de la configuración.
+  parámetros tomados de la configuración, vectores por trozo y búsqueda
+  híbrida con documentos nombrados.
 - **Batería**: ids únicos y secuencias multiturno consecutivas.
 
 ## 8. Conclusiones
@@ -203,5 +211,5 @@ Procedimiento propuesto (dos evaluadores, por separado):
 - La diversidad por documento corrigió la ausencia de la FIP y de la UNESCO en
   casos y comparaciones (E8). Quedan tres ajustes de prompts (E9 a E11).
 - Para completar los indicadores de la rúbrica falta la calificación humana
-  (sección 6) y repetir la batería completa cuando se incorporen los documentos
-  restantes del corpus.
+  (sección 6) y repetir la batería completa con el corpus completo (20
+  documentos) y la búsqueda local, que cambió el 15 de diciembre de 2026.

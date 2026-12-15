@@ -42,7 +42,7 @@ que enfrente un dilema de este tipo.
 |---|---|---|
 | RNF1 | Costo cero de operación | Capa gratuita de Google AI Studio y de Groq; alojamiento gratuito en Streamlit Community Cloud |
 | RNF2 | Tiempo de respuesta ≤ 10 s de media | Streaming de la respuesta, razonamiento `low`, cambio inmediato de modelo cuando uno tarda (media de la batería beta: 7,3 s) |
-| RNF3 | Disponibilidad ante fallas del proveedor | Cadena de tres modelos Gemini y proveedor externo (Groq) como último recurso |
+| RNF3 | Disponibilidad ante fallas del proveedor | Cadena de tres modelos Gemini y proveedor externo (Groq) como último recurso; Groq clasifica y Gemini redacta, para gastar una sola llamada de Gemini por mensaje; preguntas repetidas sin llamadas |
 | RNF4 | Privacidad | Sin cuentas ni base de datos; el historial vive en el navegador (`localStorage`) |
 | RNF5 | Seguridad de credenciales | Claves en `secrets.toml` o *Secrets* de la nube; nunca en el código ni en el cliente |
 | RNF6 | Accesibilidad | Contraste WCAG 2.2 AA en modo claro y oscuro, navegación con teclado, vista móvil |
@@ -56,11 +56,11 @@ flowchart LR
     U[Usuario<br/>navegador] -->|mensaje| UI[app.py<br/>Streamlit]
     UI --> O[orquestador.py<br/>flujo por estados]
     O -->|1. clasificar JSON| L[llm.py<br/>cliente Gemini]
-    O -->|2. embedding de la consulta| L
-    O -->|3. top-k coseno| I[indice.py<br/>matriz NumPy]
+    O -->|2. embedding de la consulta| VL[vectores.py<br/>modelo local ONNX]
+    O -->|3. búsqueda híbrida| I[indice.py<br/>NumPy + BM25]
     O -->|4. generar con contexto| L
     O -->|5. verificar citas| C[citas.py]
-    L -.->|si Gemini falla| E[externo.py<br/>Groq]
+    L -.->|clasifica; redacta si Gemini falla| E[externo.py<br/>Groq]
     I --- D[(data/indice<br/>fragmentos.json<br/>vectores.npy)]
     D --- F[data/fuentes<br/>PDF + catalogo.json]
     UI -->|enlace de la cita| V[static/pdfjs<br/>visor con resaltado]
@@ -75,7 +75,7 @@ flowchart LR
 | Textos | `ethicai/i18n.py` | Todos los textos de la interfaz en es / en / pt |
 | Orquestación | `ethicai/orquestador.py` | Flujo de cada mensaje (ver 3.2); no depende de Streamlit |
 | Instrucciones | `ethicai/prompts.py` | Prompts de clasificación, análisis, conversación y sin respaldo; perspectivas éticas |
-| Conocimiento | `ethicai/ingesta.py`, `ethicai/catalogo.py`, `ethicai/indice.py` | PDF → fragmentos con página y metadatos → vectores → búsqueda |
+| Conocimiento | `ethicai/ingesta.py`, `ethicai/catalogo.py`, `ethicai/vectores.py`, `ethicai/indice.py` | PDF → fragmentos con página y metadatos → vectores (modelo local) → búsqueda híbrida |
 | Modelos | `ethicai/llm.py`, `ethicai/externo.py` | Llamadas a Gemini con reintentos, modelos de respaldo y proveedor externo |
 | Control | `ethicai/citas.py` | Elimina citas que no corresponden a un fragmento recuperado |
 | Persistencia | `ethicai/historial.py` | Conversaciones ↔ JSON para el `localStorage` |
@@ -106,14 +106,17 @@ flowchart LR
 
 | Decisión | Alternativas consideradas | Por qué se eligió | Costo / restricción |
 |---|---|---|---|
-| **Modelo de lenguaje: Gemini 3.5 Flash** (Google AI Studio) | GPT de OpenAI, Claude, modelos locales (Ollama) | Capa gratuita con cuota diaria suficiente para el aula, buen español, salida JSON con esquema y streaming. Un modelo local no cabe en el alojamiento gratuito (≈1 GB de memoria) | 0 USD; límites por minuto y por día |
+| **Modelo de lenguaje: Gemini 3.5 Flash** (Google AI Studio) | GPT de OpenAI, Claude, modelos locales (Ollama) | Capa gratuita con cuota diaria suficiente para el aula, buen español, salida JSON con esquema y streaming. Un modelo de lenguaje local no cabe en el alojamiento gratuito. La API de OpenAI no tiene capa gratuita | 0 USD; límites por minuto y por día |
 | **Clasificador con un modelo ligero** (`flash-lite`) | Usar el mismo modelo para todo | Clasificar es sencillo; cada modelo tiene su propia cuota, así que no se gasta la del modelo principal y responde más rápido | 0 USD |
-| **Cadena de respaldo** (3 modelos Gemini + Groq `gpt-oss-120b`) | Un solo modelo | En las pruebas alfa un modelo saturado llevó respuestas a 19,8 s. Pasar al siguiente en cuanto uno tarda más de 10 s mantiene el servicio y el tiempo. Groq solo entra si Gemini no puede, para no mezclar estilos ni citas | 0 USD (capa gratuita de Groq); opcional |
-| **RAG** (recuperación + generación) | Ajuste fino (*fine-tuning*), prompt con los documentos completos | La rúbrica premia la fidelidad al corpus y la trazabilidad. RAG permite citar el artículo exacto y agregar documentos sin reentrenar | Una llamada de embeddings por consulta |
+| **Cadena de respaldo** (3 modelos Gemini + Groq `gpt-oss-120b`) | Un solo modelo | En las pruebas alfa un modelo saturado llevó respuestas a 19,8 s. Pasar al siguiente en cuanto uno tarda más de 10 s mantiene el servicio y el tiempo. Groq solo redacta si Gemini no puede, para no mezclar estilos ni citas | 0 USD (capa gratuita de Groq); opcional |
+| **Groq clasifica, Gemini redacta** (desde el 15/12/2026) | Las dos llamadas en Gemini; una sola llamada que clasifique y redacte | La clasificación es una tarea corta en JSON que Groq hace bien; así cada mensaje gasta una llamada de la cuota gratuita de Gemini en vez de dos. Unir las dos llamadas obligaría a rehacer el flujo de aclaraciones y fuera de alcance | Si Groq falla o tarda más de 10 s, clasifica Gemini. El mensaje llega a los dos proveedores (lo dice el aviso de privacidad) |
+| **Memoria de respuestas repetidas** | Sin memoria | Sin historial, la respuesta depende solo de la pregunta y el idioma: repetirla no aporta. En una demostración las preguntas de ejemplo se repiten | Hasta 200 respuestas en la memoria del servidor; se pierden al reiniciar |
+| **RAG** (recuperación + generación) | Ajuste fino (*fine-tuning*), prompt con los documentos completos | La rúbrica premia la fidelidad al corpus y la trazabilidad. RAG permite citar el artículo exacto y agregar documentos sin reentrenar | Convertir la consulta en vector: local, sin llamada a una API |
 | **Fragmentación por unidad normativa** (artículo, pauta, párrafo) | Ventanas fijas de N palabras | Cada fragmento contiene un principio completo y tiene una etiqueta citable (`SPJ, Minimizar el daño, pauta 6`). Las ventanas cortan principios a la mitad y no tienen un nombre que citar | Requiere un analizador por formato; los formatos desconocidos usan ventanas |
-| **Embeddings `gemini-embedding-001`** | Modelos de Sentence-Transformers locales | Multilingüe (el corpus mezcla español e inglés), sin instalar PyTorch en el servidor gratuito, mismo proveedor y clave | 0 USD |
-| **Índice en una matriz NumPy** | ChromaDB, FAISS, Pinecone, pgvector | Con 508 fragmentos la búsqueda exhaustiva tarda microsegundos. Una base vectorial añade dependencias, un servicio externo o un disco persistente que la nube gratuita no garantiza | Escala bien hasta decenas de miles de fragmentos; más allá, cambiar a FAISS (ver plan de evolución) |
-| **Índice versionado en git** (`data/indice/`) | Calcularlo al arrancar | La app arranca sin gastar cuota de embeddings; la huella (hash de PDF y catálogo) detecta cambios y solo se calculan los fragmentos nuevos | ≈2,7 MB en el repositorio |
+| **Embeddings locales `paraphrase-multilingual-MiniLM-L12-v2` con `fastembed`** (desde el 15/12/2026) | `gemini-embedding-001` (el usado hasta entonces), API de OpenAI, modelos locales más grandes (1 a 2,4 GB) | La capa gratuita de Gemini admite ~1.000 textos al día: no alcanzaba para los 1.307 fragmentos del corpus argentino y, agotada, la app no podía ni buscar. El modelo local (~220 MB, ONNX, sin PyTorch) corre dentro de la app, sin cuota ni clave, y cabe en el servidor gratuito; los más grandes, no con seguridad. OpenAI no tiene capa gratuita | 0 USD. Más débil que Gemini: se compensa con vectores por trozo y búsqueda híbrida (23 de 24 consultas de control con el documento correcto entre los 4 primeros). La primera carga en la nube descarga el modelo |
+| **Búsqueda híbrida** (vector + BM25 + documentos nombrados, fusión RRF) | Solo vectores | Las palabras rescatan siglas, números de ley y nombres de medios que el modelo pequeño capta mal; el vector encuentra paráfrasis y otros idiomas | Sin dependencias: BM25 en Python sobre 1.802 fragmentos tarda milisegundos |
+| **Índice en una matriz NumPy** | ChromaDB, FAISS, Pinecone, pgvector | Con 1.802 fragmentos (4.403 vectores) la búsqueda exhaustiva tarda microsegundos. Una base vectorial añade dependencias, un servicio externo o un disco persistente que la nube gratuita no garantiza | Escala bien hasta decenas de miles de fragmentos; más allá, cambiar a FAISS (ver plan de evolución) |
+| **Índice versionado en git** (`data/indice/`) | Calcularlo al arrancar | La app arranca sin gastar cuota de embeddings; la huella (hash de PDF y catálogo) detecta cambios y solo se calculan los fragmentos nuevos | ≈7 MB en el repositorio |
 | **Verificación de citas posterior** | Confiar en el prompt | Los modelos inventan referencias aun con RAG. Comparar cada cita con los fragmentos recuperados es determinista y barato | Puede eliminar una cita bien escrita con otro formato; se mitigó separando citas compuestas |
 | **Diversidad por documento** (máx. 2 por documento dentro de un margen de 0,08) | Los 4 más similares sin más | La SPJ tiene muchas pautas breves y casi iguales que ocupaban los 4 puestos: en un caso de plagio dejaban fuera el art. 10 de la FIP, que lo nombra. El margen evita forzar documentos poco pertinentes | Puede ceder un puesto a un fragmento algo menos similar |
 | **Umbral de similitud 0,60** | Responder siempre con citas | Si nada del corpus es pertinente, citar sería forzar una referencia. Calibrado con la batería: en las pruebas alfa y beta ninguna consulta en dominio quedó por debajo de 0,66 | Valor revisable con más documentos |
@@ -142,7 +145,7 @@ flowchart LR
 
 ## 6. Calidad del código
 
-- 78 pruebas automáticas con `pytest` y un modelo simulado (`tests/simulado.py`),
+- 92 pruebas automáticas con `pytest` y un modelo simulado (`tests/simulado.py`),
   sin internet ni claves: ingesta, citas, clasificación, flujo, historial,
   idiomas, documentos nuevos, búsqueda y batería.
 - Batería de 54 consultas contra el modelo real (`pruebas/evaluar.py`), con
@@ -156,8 +159,10 @@ flowchart LR
   simultáneo, las respuestas tardan más o pasan a Groq.
 - La recuperación reduce las respuestas sin respaldo, pero no las elimina: el
   usuario debe verificar las citas (por eso son verificables con un clic).
-- El corpus tiene 3 de los 13 documentos del reto y 4 nacionales, de Brasil y Colombia (ver
-  `docs/base_conocimiento.md`).
+- El corpus tiene los 13 documentos del reto (Argentina), los tres códigos
+  internacionales y 4 documentos de Brasil y Colombia (ver
+  `docs/base_conocimiento.md`). Seis documentos argentinos son copias en PDF
+  de páginas web: si la página cambia, hay que volver a descargarla.
 - Las valoraciones de las respuestas quedan en el navegador del usuario; no se
   recogen de forma centralizada.
 - La app gratuita se duerme tras varios días sin visitas y tarda menos de un

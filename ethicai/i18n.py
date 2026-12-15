@@ -50,6 +50,7 @@ TEXTOS: dict[str, dict] = {
                   "pueden contener errores: verifica siempre las citas en el documento original."),
         "acerca": "Acerca de y privacidad",
         "acerca_externo": ("Si Google Gemini no está disponible (límite de uso o falla del servicio), tu mensaje se envía a la API de {proveedor} para poder responder."),
+        "acerca_externo_clasifica": ("Para ahorrar uso de Google Gemini, la API de {proveedor} clasifica cada mensaje (decide de qué trata y cómo buscar en los documentos), y Gemini redacta la respuesta. Si Gemini no está disponible, también redacta {proveedor}. Por eso tu mensaje se envía a ambos proveedores."),
         "acerca_texto": (
             "**Qué es.** EthicAI es un sistema automatizado: usa un modelo de IA generativa "
             "(Google Gemini) que busca en su base de conocimiento y redacta una respuesta. "
@@ -202,6 +203,19 @@ TEXTOS: dict[str, dict] = {
             "lgpd": "Ley General de Protección de Datos Personales (LGPD, 2018)",
             "ley1581": "Ley Estatutaria de Protección de Datos Personales (Ley 1581, 2012)",
             "mintic": "Guía Ética para el Uso de Sistemas de Inteligencia Artificial en Entidades Públicas (MinTIC, 2025)",
+            "ar_constitucion": "Constitución de la Nación Argentina (Constitución Argentina, 1994)",
+            "ar_26032": "Ley de Libertad de Expresión en Internet (Ley 26.032, 2005)",
+            "ar_26522": "Ley de Servicios de Comunicación Audiovisual (Ley 26.522, 2009)",
+            "ar_11723": "Ley de Propiedad Intelectual (Ley 11.723, 1933)",
+            "ar_27078": "Ley Argentina Digital (Ley 27.078, 2014)",
+            "ar_25326": "Ley de Protección de los Datos Personales (Ley 25.326, 2000)",
+            "ar_12908": "Estatuto del Periodista Profesional (Ley 12.908, 1946)",
+            "ar_disp2": "Recomendaciones para una Inteligencia Artificial Fiable (Disp. 2/2023)",
+            "ar_res161": "Programa de Transparencia y Protección de Datos Personales en el Uso de la IA (Res. 161/2023)",
+            "ar_adepa2026": "Inteligencia artificial y medios argentinos 2026: adopción, gobernanza y sostenibilidad (ADEPA 2026)",
+            "ar_guia_adepa": "Guía para el uso de la IA en los medios argentinos (Guía ADEPA, 2025)",
+            "ar_chequeado": "Política de uso de IA en Chequeado (2025)",
+            "ar_todojujuy": "Uso e instrumentación de la inteligencia artificial en Todo Jujuy",
         },
     },
     # -----------------------------------------------------------------------
@@ -225,6 +239,7 @@ TEXTOS: dict[str, dict] = {
                   "may contain errors: always check the citations in the original document."),
         "acerca": "About & privacy",
         "acerca_externo": ("If Google Gemini is unavailable (usage limit or service outage), your message is sent to the {proveedor} API so it can still be answered."),
+        "acerca_externo_clasifica": ("To save Google Gemini usage, the {proveedor} API classifies each message (what it is about and how to search the documents), and Gemini writes the answer. If Gemini is unavailable, {proveedor} writes it too. That is why your message is sent to both providers."),
         "acerca_texto": (
             "**What it is.** EthicAI is an automated system: it uses a generative AI model "
             "(Google Gemini) that searches its knowledge base and writes an answer. "
@@ -377,6 +392,19 @@ TEXTOS: dict[str, dict] = {
             "lgpd": "General Personal Data Protection Law (LGPD, Brazil, 2018)",
             "ley1581": "Statutory Personal Data Protection Law (Law 1581, Colombia, 2012)",
             "mintic": "Ethical Guide for the Use of AI Systems in Public Entities (MinTIC, Colombia, 2025)",
+            "ar_constitucion": "Constitution of the Argentine Nation (1994)",
+            "ar_26032": "Freedom of Expression on the Internet Law (Law 26.032, Argentina, 2005)",
+            "ar_26522": "Audiovisual Communication Services Law (Law 26.522, Argentina, 2009)",
+            "ar_11723": "Intellectual Property Law (Law 11.723, Argentina, 1933)",
+            "ar_27078": "Digital Argentina Law (Law 27.078, 2014)",
+            "ar_25326": "Personal Data Protection Law (Law 25.326, Argentina, 2000)",
+            "ar_12908": "Professional Journalist Statute (Law 12.908, Argentina, 1946)",
+            "ar_disp2": "Recommendations for Trustworthy Artificial Intelligence (Provision 2/2023, Argentina)",
+            "ar_res161": "Transparency and Personal Data Protection Programme for the Use of AI (Resolution 161/2023, Argentina)",
+            "ar_adepa2026": "Artificial Intelligence and Argentine Media 2026: adoption, governance and sustainability (ADEPA)",
+            "ar_guia_adepa": "Guide to the Use of AI in Argentine Media (ADEPA, 2025)",
+            "ar_chequeado": "Chequeado's AI Use Policy (2025)",
+            "ar_todojujuy": "Use and Implementation of Artificial Intelligence at Todo Jujuy",
         },
     },
     # -----------------------------------------------------------------------
@@ -400,6 +428,7 @@ TEXTOS: dict[str, dict] = {
                   "podem conter erros: verifique sempre as citações no documento original."),
         "acerca": "Sobre e privacidade",
         "acerca_externo": ("Se o Google Gemini não estiver disponível (limite de uso ou falha do serviço), sua mensagem é enviada à API da {proveedor} para poder responder."),
+        "acerca_externo_clasifica": ("Para economizar o uso do Google Gemini, a API da {proveedor} classifica cada mensagem (do que trata e como buscar nos documentos), e o Gemini redige a resposta. Se o Gemini não estiver disponível, a {proveedor} também redige. Por isso sua mensagem é enviada aos dois provedores."),
         "acerca_texto": (
             "**O que é.** O EthicAI é um sistema automatizado: usa um modelo de IA generativa "
             "(Google Gemini) que pesquisa sua base de conhecimento e redige uma resposta. "
@@ -552,6 +581,19 @@ TEXTOS: dict[str, dict] = {
             "lgpd": "Lei Geral de Proteção de Dados Pessoais (LGPD, 2018)",
             "ley1581": "Lei Estatutária de Proteção de Dados Pessoais (Lei 1581, Colômbia, 2012)",
             "mintic": "Guia Ética para o Uso de Sistemas de IA em Entidades Públicas (MinTIC, Colômbia, 2025)",
+            "ar_constitucion": "Constituição da Nação Argentina (1994)",
+            "ar_26032": "Lei de Liberdade de Expressão na Internet (Lei 26.032, Argentina, 2005)",
+            "ar_26522": "Lei de Serviços de Comunicação Audiovisual (Lei 26.522, Argentina, 2009)",
+            "ar_11723": "Lei de Propriedade Intelectual (Lei 11.723, Argentina, 1933)",
+            "ar_27078": "Lei Argentina Digital (Lei 27.078, 2014)",
+            "ar_25326": "Lei de Proteção de Dados Pessoais (Lei 25.326, Argentina, 2000)",
+            "ar_12908": "Estatuto do Jornalista Profissional (Lei 12.908, Argentina, 1946)",
+            "ar_disp2": "Recomendações para uma Inteligência Artificial Confiável (Disposição 2/2023, Argentina)",
+            "ar_res161": "Programa de Transparência e Proteção de Dados Pessoais no Uso da IA (Resolução 161/2023, Argentina)",
+            "ar_adepa2026": "Inteligência artificial e mídia argentina 2026: adoção, governança e sustentabilidade (ADEPA)",
+            "ar_guia_adepa": "Guia para o uso da IA na mídia argentina (ADEPA, 2025)",
+            "ar_chequeado": "Política de uso de IA do Chequeado (2025)",
+            "ar_todojujuy": "Uso e implementação da inteligência artificial no Todo Jujuy",
         },
     },
 }
@@ -570,9 +612,17 @@ def t(clave: str, idioma: str | None = None, **kwargs):
 
 def nombre_documento(nombre_es: str, idioma: str | None) -> str:
     """Traduce el nombre de un documento de la base (vienen en español)."""
-    for clave, nombre in TEXTOS["es"]["documentos"].items():
+    documentos = TEXTOS["es"]["documentos"]
+    for clave, nombre in documentos.items():
         if nombre == nombre_es:
             return t("documentos", idioma)[clave]
+    # El catálogo puede dar el título largo ("...de la inteligencia artificial
+    # (UNESCO, 2021)"): basta con que coincida la sigla y el año, si es única
+    sufijo = re.search(r"\([^()]+\)$", nombre_es)
+    if sufijo:
+        claves = [c for c, n in documentos.items() if n.endswith(sufijo.group(0))]
+        if len(claves) == 1:
+            return t("documentos", idioma)[claves[0]]
     return nombre_es
 
 
@@ -581,13 +631,18 @@ def nombre_documento(nombre_es: str, idioma: str | None) -> str:
 # así las cita el modelo y así se verifican. Solo al mostrarlas se traducen.
 _ETIQUETAS = {
     "en": [("FIP", "IFJ"), ("Preámbulo", "Preamble"), ("pauta", "guideline"),
-           ("párr.", "para."), ("parte", "part"),
+           ("párr.", "para."), ("parte", "part"), ("notas", "notes"),
+           ("reglamentación", "regulations"), ("anexo", "annex"),
+           ("disposiciones transitorias", "transitional provisions"),
+           ("estatuto de RTA", "RTA bylaws"), ("Decreto", "Decree"),
            ("Buscar la verdad", "Seek Truth and Report It"),
            ("Minimizar el daño", "Minimize Harm"),
            ("Actuar con independencia", "Act Independently"),
            ("Rendir cuentas con transparencia", "Be Accountable and Transparent")],
     "pt": [("FIP", "FIJ"), ("Preámbulo", "Preâmbulo"), ("pauta", "diretriz"),
-           ("párr.", "parág."),
+           ("párr.", "parág."), ("notas", "notas"), ("reglamentación", "regulamentação"),
+           ("anexo", "anexo"), ("disposiciones transitorias", "disposições transitórias"),
+           ("estatuto de RTA", "estatuto da RTA"), ("Decreto", "Decreto"),
            ("Buscar la verdad", "Buscar a verdade"),
            ("Minimizar el daño", "Minimizar danos"),
            ("Actuar con independencia", "Agir com independência"),

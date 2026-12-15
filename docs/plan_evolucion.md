@@ -43,9 +43,13 @@ Detectados al revisar el código y en la batería complementaria:
 
 ### Fase 1 · Completar el corpus del reto (1 a 2 semanas)
 
-- Incorporar los 10 documentos restantes del reto con sus fichas completas.
-- Revisar la fragmentación de cada uno (`python -m ethicai.ingesta`) y anotar
-  los problemas (tablas, OCR, numeraciones atípicas) en `docs/base_conocimiento.md`.
+- ~~Incorporar los 13 documentos del reto con sus fichas completas.~~ Hecho
+  el 15 de diciembre de 2026: las 13 normas y pautas argentinas de la tabla del
+  reto, con su tipo de medio; la Ley 26.522 dividida en ley, notas, decretos y
+  estatuto (ver `docs/base_conocimiento.md`).
+- ~~Revisar la fragmentación de cada uno y anotar los problemas.~~ Hecho
+  (encabezados alternos, notas de ley, varias normas en un PDF, informe con
+  infografías).
 - Hacer los ajustes 1, 3 y 4 de la sección 2.
 - Repetir la batería completa y la calificación humana; ajustar el umbral de
   similitud (0,60) con los nuevos resultados.

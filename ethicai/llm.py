@@ -23,6 +23,7 @@ from google import genai
 from google.genai import types
 
 from ethicai import config
+from ethicai import vectores as vectores_locales
 
 PAUSA_MODELO_AGOTADO = 30 * 60  # segundos antes de volver a probar un modelo agotado
 PAUSA_MODELO_LENTO = config.PAUSA_MODELO_LENTO  # ver config.py
@@ -196,6 +197,11 @@ class ClienteGemini:
     # -- Embeddings ---------------------------------------------------------
     def embeddings(self, textos: list[str], tipo: str = "RETRIEVAL_DOCUMENT") -> list[list[float]]:
         """Convierte textos en vectores. tipo: RETRIEVAL_DOCUMENT o RETRIEVAL_QUERY."""
+        if vectores_locales.es_local(config.MODELO_EMBEDDINGS):
+            inicio = time.perf_counter()
+            resultado = vectores_locales.embeddings(textos, tipo, config.MODELO_EMBEDDINGS)
+            _registrar(f"embeddings({len(textos)})", config.MODELO_EMBEDDINGS, inicio)
+            return resultado
         vectores: list[list[float]] = []
         inicio = time.perf_counter()
         for i in range(0, len(textos), 50):  # lotes de 50 textos
@@ -268,15 +274,32 @@ class ClienteGemini:
         _registrar("stream", self.ultimo_modelo, inicio, uso)
 
     def generar_json(self, sistema: str, mensaje: str, esquema: dict) -> dict:
-        """Genera una respuesta estructurada que cumple el esquema JSON dado."""
-        inicio = time.perf_counter()
+        """Genera una respuesta estructurada que cumple el esquema JSON dado.
+
+        Con proveedor externo, clasifica primero él (config.CLASIFICAR_CON_EXTERNO):
+        así cada mensaje gasta una sola llamada de Gemini, la de la respuesta.
+        Si el externo falla o tarda, clasifica Gemini."""
+        if self.externo is not None and config.CLASIFICAR_CON_EXTERNO:
+            try:
+                resultado = self.externo.generar_json(sistema, mensaje, esquema,
+                                                      tiempo=config.EXTERNO_TIEMPO_CLASIFICAR)
+                self.ultimo_modelo = self.externo.etiqueta
+                return resultado
+            except ErrorModelo as e:
+                log.warning("%s no pudo clasificar (%s); clasifica Gemini",
+                            self.externo.etiqueta, str(e)[:120])
+            return self._json_gemini(sistema, mensaje, esquema)
         try:
-            r = self._con_respaldo(config.MODELO_CLASIFICADOR, lambda modelo: self.cliente.models.generate_content(
-                model=modelo, contents=mensaje,
-                config=self._config(sistema, 0.0, response_mime_type="application/json",
-                                    response_json_schema=esquema)))
+            return self._json_gemini(sistema, mensaje, esquema)
         except ErrorModelo as e:
             return self._o_externo(e, lambda ext: ext.generar_json(sistema, mensaje, esquema))
+
+    def _json_gemini(self, sistema: str, mensaje: str, esquema: dict) -> dict:
+        inicio = time.perf_counter()
+        r = self._con_respaldo(config.MODELO_CLASIFICADOR, lambda modelo: self.cliente.models.generate_content(
+            model=modelo, contents=mensaje,
+            config=self._config(sistema, 0.0, response_mime_type="application/json",
+                                response_json_schema=esquema)))
         _registrar("clasificar", self.ultimo_modelo, inicio, getattr(r, "usage_metadata", None))
         try:
             return json.loads(r.text)

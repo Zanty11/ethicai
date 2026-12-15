@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 
 ARCHIVO = "catalogo.json"
-CAMPOS = ("sigla", "nombre", "organismo", "ambito", "tipo", "anio", "idioma", "url")
+CAMPOS = ("sigla", "nombre", "organismo", "ambito", "tipo", "medio", "anio", "idioma", "url", "partes", "division")
 
 
 def cargar(carpeta: Path) -> dict[str, dict]:
@@ -37,10 +37,14 @@ def ficha_de(catalogo: dict[str, dict], archivo: str) -> dict:
 
 def nombre_completo(ficha: dict) -> str:
     """"Código de ética de X (X, 2020)", como se muestra en la interfaz."""
-    extra = ", ".join(str(v) for v in (ficha.get("sigla"), ficha.get("anio")) if v)
     nombre = ficha.get("nombre") or ficha.get("sigla") or ""
-    if extra and extra not in nombre:
-        return f"{nombre} ({extra})"
+    sigla, anio = ficha.get("sigla"), ficha.get("anio")
+    # Sin repetir lo que ya dice el nombre o la sigla ("Disp. 2/2023", no "Disp. 2/2023, 2023")
+    extra = [v for v in (sigla, anio) if v and str(v).lower() not in nombre.lower()]
+    if anio and sigla and str(anio) in str(sigla) and anio in extra:
+        extra.remove(anio)
+    if extra and ", ".join(map(str, extra)) not in nombre:
+        return f"{nombre} ({', '.join(map(str, extra))})"
     return nombre
 
 

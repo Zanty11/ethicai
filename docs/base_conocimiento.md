@@ -12,15 +12,47 @@ Fecha de actualización del corpus: 15 de diciembre de 2026.
 | SPJ | Código de Ética de la SPJ | Society of Professional Journalists | Estados Unidos | Código deontológico | 2026 | en | 3 | 39 |
 | UNESCO | Recomendación sobre la ética de la inteligencia artificial | UNESCO | Internacional | Recomendación de un organismo internacional | 2021 | es | 45 | 158 |
 | FENAJ | Código de Ética de los Periodistas Brasileños | Federação Nacional dos Jornalistas | Brasil | Código deontológico | 2007 | pt | 4 | 19 |
-| LGPD | Ley General de Protección de Datos Personales (Ley 13.709) | República Federativa de Brasil (traducción oficial de la ANPD) | Brasil | Ley | 2018 | es | 38 | 106 |
-| Ley 1581 | Ley Estatutaria de Protección de Datos Personales | Congreso de la República de Colombia | Colombia | Ley | 2012 | es | 9 | 39 |
-| MinTIC | Guía Ética para el Uso de Sistemas de IA en Entidades Públicas | Presidencia de la República y Ministerio TIC | Colombia | Guía de ética de la IA | 2025 | es | 62 | 130 |
-| | **Total** | | | | | | **162** | **508** |
+| LGPD | Ley General de Protección de Datos Personales (Ley 13.709) | República Federativa de Brasil (traducción oficial de la ANPD) | Brasil | Ley | 2018 | es | 38 | 103 |
+| Ley 1581 | Ley Estatutaria de Protección de Datos Personales | Congreso de la República de Colombia | Colombia | Ley | 2012 | es | 9 | 38 |
+| MinTIC | Guía Ética para el Uso de Sistemas de IA en Entidades Públicas | Presidencia de la República y Ministerio TIC | Colombia | Guía de ética de la IA | 2025 | es | 62 | 126 |
+| Constitución Argentina | Constitución de la Nación Argentina | Convención Nacional Constituyente | Argentina | Constitución | 1994 | es | 24 | 157 |
+| Ley 26.032 | Ley de Libertad de Expresión en Internet | Congreso de la Nación Argentina | Argentina | Ley | 2005 | es | 1 | 2 |
+| Ley 26.522 | Ley de Servicios de Comunicación Audiovisual, con notas, decretos 1225/2010, 1525/2009 y 1526/2009 y estatuto de RTA | Congreso de la Nación Argentina | Argentina | Ley | 2009 | es | 226 | 542 |
+| Ley 11.723 | Ley de Propiedad Intelectual y su Decreto 41.233/34 | Congreso de la Nación Argentina | Argentina | Ley | 1933 | es | 21 | 141 |
+| Ley 27.078 | Ley Argentina Digital | Congreso de la Nación Argentina | Argentina | Ley | 2014 | es | 27 | 112 |
+| Ley 25.326 | Ley de Protección de los Datos Personales | Congreso de la Nación Argentina | Argentina | Ley | 2000 | es | 15 | 51 |
+| Ley 12.908 | Estatuto del Periodista Profesional | Congreso de la Nación Argentina | Argentina | Ley (estatuto profesional) | 1946 | es | 16 | 86 |
+| Disp. 2/2023 | Recomendaciones para una Inteligencia Artificial Fiable | Subsecretaría de Tecnologías de la Información | Argentina | Disposición (directrices éticas) | 2023 | es | 27 | 72 |
+| Res. 161/2023 | Programa de Transparencia y Protección de Datos Personales en el Uso de la IA | Agencia de Acceso a la Información Pública | Argentina | Resolución | 2023 | es | 6 | 7 |
+| ADEPA 2026 | Inteligencia artificial y medios argentinos 2026 | ADEPA | Argentina | Informe | 2026 | es | 57 | 102 |
+| Guía ADEPA | Guía para el uso de la IA en los medios argentinos | ADEPA | Argentina | Guía de recomendaciones | 2025 | es | 6 | 13 |
+| Chequeado | Política de uso de IA en Chequeado | Chequeado | Argentina | Política editorial de un medio | 2025 | es | 4 | 12 |
+| Todo Jujuy | Uso e instrumentación de la IA en Todo Jujuy | Todo Jujuy | Argentina | Declaración editorial de un medio | — | es | 2 | 5 |
+| | **Total (20 documentos)** | | | | | | **594** | **1.802** |
 
-Cobertura: **3 de los 13 documentos** del reto, más documentos nacionales de
-Brasil (un código deontológico y una ley) y de Colombia (una ley y una guía de
-ética de la IA). Los demás se pueden
-incorporar sin cambiar el código (sección 6).
+Cobertura: **los 13 documentos del reto** (la tabla "Normas argentinas
+ejercicio periodístico" que entregó el docente: Constitución, leyes, normas
+sobre IA y pautas de medios argentinos), más los códigos internacionales (FIP,
+SPJ, UNESCO) y documentos nacionales de Brasil (un código deontológico y una
+ley) y de Colombia (una ley y una guía de ética de la IA). Otros documentos se
+pueden incorporar sin cambiar el código (sección 6).
+
+De los 13 documentos argentinos, siete se recibieron en PDF. Los otros seis
+solo se publican como página web (la Ley 26.032 y la Ley 27.078 en InfoLEG,
+la Disposición 2/2023 y la Resolución 161/2023 en argentina.gob.ar, y las
+políticas de IA de Chequeado y Todo Jujuy): se guardó una copia en PDF del
+texto de la página, sin menús ni publicidad, con la URL y la fecha de consulta
+(15 de diciembre de 2026) en la portada. La ficha de cada uno incluye además
+el **tipo de medio** al que se aplica, tomado de la tabla del reto (prensa en
+general, radio y TV, periodismo digital, protección de datos, trabajo
+periodístico, IA en medios...), y se envía al modelo con cada fragmento.
+
+El PDF de la Ley 26.522 es una compilación de 226 páginas: la ley, las notas
+del proyecto, el decreto que la reglamenta con su anexo, dos decretos de
+creación de organismos y el estatuto de Radio y Televisión Argentina. Cada
+parte numera sus artículos desde 1, por lo que se citan por separado
+("Ley 26.522, reglamentación, art. 68"; sección 2.3). La Ley 11.723 incluye
+también su decreto reglamentario.
 
 La FENAJ está en portugués: el modelo la cita en su idioma original y la
 explica en el idioma del usuario. La LGPD se usa en la traducción al español
@@ -72,8 +104,12 @@ página para saber después en qué página empieza cada fragmento.
 | Portada, índice y preámbulo de la Conferencia General (UNESCO) con su propia numeración 1., 2., 3. | Se localiza el inicio real de la Recomendación ("1. La presente Recomendación...") |
 | Notas finales pegadas al último artículo o pauta (FIP, SPJ) | Se recortan |
 | Números que no son de artículo (fechas, notas al pie, listas internas) | Un número solo abre bloque si es el **siguiente** de la secuencia (1, 2, 3...) |
-| Encabezados y pies que se repiten en cada página ("LEY Nº 13.709…" en la LGPD, "Ley 1581 de 2012 5 EVA - Gestor Normativo" en la Ley 1581) | Se quitan las líneas de los bordes de la página que, sin contar sus cifras, aparecen en al menos la mitad de las páginas, y los números sueltos en esos bordes |
+| Encabezados y pies que se repiten en cada página ("LEY Nº 13.709…" en la LGPD, "Ley 1581 de 2012 5 EVA - Gestor Normativo" en la Ley 1581) | Se quitan las líneas de los bordes de la página que, sin contar sus cifras, aparecen en al menos el 40 % de las páginas, y los números sueltos en esos bordes. En un libro con encabezados alternos (Ley 26.522: "Servicios de comunicación audiovisual" en unas páginas, "decreto 1225/2010" en otras) también se quitan los títulos cortos (hasta 3 palabras) que se repiten en al menos el 8 % de las páginas. Nunca se quita un encabezado de artículo |
 | Formatos de artículo de otros países ("Art. 1º", "Art 9º" sin punto, "Art. 55-A" de una reforma, artículos vetados que dejan huecos) | Se reconocen el ordinal, la falta de punto y los artículos con letra; se admite un salto de hasta 3 números |
+| Notas de una ley que solo comentan algunos artículos ("NOTA artículo 6º", "NOTA artículos 2º y 3º") | Se dividen por nota; basta con que los números vayan en orden |
+| Varias normas en un mismo PDF, cada una numerada desde 1 (Ley 26.522 y sus decretos; Ley 11.723 y su decreto; Disposición 2/2023 y su anexo) | La ficha del catálogo indica dónde empieza cada parte ("partes"); cada una se fragmenta por separado y su nombre entra en la cita. El decreto que solo promulga la ley se omite |
+| Líneas del índice ("1. INTRODUCCIÓN.......2") | Se descartan; un título con puntos suspensivos ("¿Y ahora qué...?") no cuenta como índice |
+| Informe con infografías, cifras y menús repetidos (ADEPA 2026) | Su numeración no es estructura: se divide en ventanas de 150 palabras ("division": "ventanas") |
 
 ### 2.3 Fragmentación
 
@@ -85,8 +121,10 @@ modelo copia como cita y el usuario puede buscar en el original:
 | FIP | Artículo numerado (1 a 16) y preámbulo | `FIP, art. 5` |
 | SPJ | Pauta (viñeta ►) dentro de cada uno de los cuatro principios, más la introducción de cada principio y el preámbulo. Los principios se traducen al español | `SPJ, Minimizar el daño, pauta 6` |
 | UNESCO | Párrafo numerado (1 a 141), anotado con su sección o ámbito de actuación; el preámbulo en ventanas de 150 palabras | `UNESCO, párr. 115` |
-| Guías por secciones (MinTIC) | Sección numerada ("2.1.", "3.2.1."; un primer nivel "1. TÍTULO" solo si está en mayúsculas, para no confundirlo con una lista), glosario y anexos. El anexo antepone su nombre a sus secciones, que vuelven a empezar en 1. Se descartan el índice, las siglas y la bibliografía | `MinTIC, secc. 3.2.1` |
-| Otros (documentos nuevos: FENAJ, LGPD, Ley 1581) | "Artículo N" / "Art. N" / "Art. Nº" / "Art. N-A"; si no hay, secciones de guía; si no hay, numerales "N."; si tampoco, ventanas de 150 palabras con 30 de solape. Un artículo de más de 260 palabras se divide en trozos de 220 | `LOC, art. 22` |
+| Guías por secciones (MinTIC, anexo de la Disp. 2/2023) | Sección numerada ("2.1.", "3.2.1."; un primer nivel "1. Título" solo si está en mayúsculas o sigue la numeración de las secciones y no la de una lista que se está enumerando; los títulos pueden empezar con "¿"), glosario y anexos. El anexo antepone su nombre a sus secciones, que vuelven a empezar en 1. Se descartan el índice, las siglas y la bibliografía | `MinTIC, secc. 3.2.1` |
+| Otros (FENAJ, LGPD, Ley 1581 y las leyes argentinas) | "Artículo N" / "Art. N" / "Art. Nº" / "Art. N-A"; si no hay, secciones de guía; si no hay, numerales "N."; si tampoco, ventanas de 150 palabras con 30 de solape. Un artículo de más de 260 palabras se divide en trozos de 220 | `LOC, art. 22` |
+| Documentos con varias partes (Ley 26.522, Ley 11.723, Constitución, Disp. 2/2023, Res. 161/2023) | Cada parte con la misma regla; su nombre va en la cita | `Ley 26.522, notas, art. 32`, `Constitución Argentina, disposiciones transitorias, parte 2` |
+| Pautas de medios y el informe de ADEPA (Guía ADEPA, Chequeado, Todo Jujuy, ADEPA 2026) | Ventanas de 150 palabras con 30 de solape (no tienen artículos ni secciones numeradas) | `Chequeado, parte 4` |
 
 Por qué así y no en ventanas fijas: una ventana corta un principio a la mitad
 y mezcla dos artículos, lo que empeora la búsqueda y no da una referencia que
@@ -95,7 +133,8 @@ verificación de citas puede ser exacta.
 
 Tamaño resultante (palabras por fragmento): FIP 47 de media (16 a 158), SPJ 22
 (4 a 71), UNESCO 117 (21 a 691), FENAJ 9 a 234, LGPD 7 a 248, Ley 1581 11 a
-225, MinTIC 11 a 225. En la LGPD
+225, MinTIC 12 a 225; las leyes argentinas 9 a 259 y los documentos en
+ventanas (ADEPA, Chequeado, Todo Jujuy) hasta 150. En la LGPD
 faltan los artículos vetados (28 y 55 a 59) y el 55-B, revocado: no tienen texto.
 
 ### 2.4 Página de origen
@@ -103,19 +142,40 @@ faltan los artículos vetados (28 y 55 a 59) y el 55-B, revocado: no tienen text
 Cada fragmento guarda la página donde empieza: se busca su comienzo en el texto
 "compacto" (sin espacios, guiones ni mayúsculas) de cada página; si no aparece,
 se prueba con otro trozo y, como último recurso, hereda la página del anterior.
-Los 508 fragmentos tienen página asignada. Con ella el enlace de cada cita abre
+Los 1.802 fragmentos tienen página asignada. Con ella el enlace de cada cita abre
 el PDF en la página correcta y resalta el texto.
 
 ### 2.5 Embeddings e índice
 
-- Modelo: `gemini-embedding-001`, multilingüe (el corpus mezcla español e
-  inglés y las consultas pueden llegar en tres idiomas).
+- Modelo: `paraphrase-multilingual-MiniLM-L12-v2` (unos 50 idiomas, ~220 MB),
+  que corre **dentro de la propia app** con `fastembed` (ONNX, sin PyTorch),
+  en la PC y en Streamlit Cloud. Hasta el 15 de diciembre de 2026 se usaba
+  `gemini-embedding-001` por API; se cambió porque su capa gratuita admite
+  unos 1.000 textos al día: no alcanzaba para los 1.307 fragmentos nuevos del
+  corpus argentino y, una vez agotada, tampoco se podían convertir las
+  consultas, así que la app dejaba de buscar. El modelo local no tiene cuota
+  ni necesita clave. Gemini sigue disponible
+  (`ETHICAI_MODELO_EMBEDDINGS=gemini-embedding-001`; cambiarlo obliga a
+  recalcular todo el índice).
 - Texto que se vectoriza: `documento. apartado. texto`, para que el vector
-  incluya de qué norma se trata.
-- Tipos de tarea distintos para documentos (`RETRIEVAL_DOCUMENT`) y consultas
-  (`RETRIEVAL_QUERY`).
-- Índice: matriz NumPy normalizada; búsqueda por similitud de coseno de los 4
-  fragmentos más cercanos. Umbral de respaldo: 0,60.
+  incluya de qué norma se trata. El modelo local lee como máximo ~90 palabras,
+  así que cada fragmento se divide en trozos de 60 palabras con un vector cada
+  uno (4.403 vectores para 1.802 fragmentos), y **el fragmento puntúa con su
+  trozo más parecido** a la consulta.
+- **Búsqueda híbrida.** El modelo local es más pequeño que el de Gemini y
+  confunde más; por eso su orden se combina (fusión de rangos, RRF) con una
+  búsqueda por palabras (BM25) y con un empujón a los documentos que la
+  consulta nombra ("Chequeado", "la Ley 25.326", "ADEPA"). En 24 consultas de
+  control con el documento esperado conocido, el documento correcto quedó
+  entre los 4 primeros en 17 con el vector solo (promedio de trozos), 19 solo
+  con palabras y **23 con la búsqueda híbrida por trozos**. La que falla
+  ("un colega publicó fotos de un menor accidentado...") recupera leyes en
+  lugar de los códigos; en la app la consulta llega reformulada por el
+  clasificador, lo que ayuda.
+- Índice: matriz NumPy normalizada; se devuelven 4 fragmentos. Umbral de
+  respaldo: 0,35 con el modelo local (0,60 con Gemini). En la batería, las
+  consultas del dominio obtuvieron 0,38 a 0,86 y las de fuera de dominio 0,18
+  a 0,46 (estas las descarta antes el clasificador).
 - Diversidad: un documento aporta como máximo 2 de los 4 fragmentos mientras
   haya fragmentos de otros documentos a menos de 0,08 del mejor. Con 39 pautas
   breves, la SPJ tendía a ocupar los 4 puestos aunque la FIP o la UNESCO
@@ -125,7 +185,9 @@ el PDF en la página correcta y resalta el texto.
   `data/indice/vectores.npy`, incluidos en el repositorio.
 - Huella: hash SHA-256 de los PDF y del catálogo. Si cambia, el índice se
   rehace al arrancar, **reutilizando los vectores de los fragmentos que no
-  cambiaron**; solo se piden a la API los nuevos.
+  cambiaron**; solo se calculan los nuevos. Con Gemini, el avance se guarda
+  cada 50 textos: si se agota la cuota a mitad, la app sigue con el índice
+  anterior y la próxima vez continúa donde quedó.
 
 ### 2.6 Consulta reformulada
 

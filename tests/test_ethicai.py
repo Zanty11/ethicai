@@ -783,6 +783,79 @@ def test_guia_dividida_por_secciones():
     assert len({f.id for f in frags}) == len(frags)
 
 
+def test_documento_con_varias_partes():
+    # Un PDF que reúne una ley, el decreto que la promulga, las notas, el
+    # decreto que la reglamenta y su anexo, cada uno numerado desde 1
+    cuerpo = "El licenciatario debe respetar esta disposición en toda su programación."
+    articulos = lambda n, f="ARTICULO {}º — ": "\n".join(f.format(i) + cuerpo for i in range(1, n + 1))
+    texto = "\n".join([
+        "Indice", "Decreto 9/2009 Promúlgase la Ley ............ 74",   # índice: no cuenta
+        articulos(6),
+        "Decreto 9/2009", "Promúlgase la Ley 1.", articulos(2, "Art. {}º — "),
+        "NOTAS", "\n".join(f"NOTA artículo {i}º\n{cuerpo}" for i in (1, 4, 20)),
+        "Reglaméntase la Ley Nº 1.", "DECRETA:", articulos(2, "Artículo {}° — "),
+        "ANEXO I", articulos(4, "ARTICULO {}°.- "),
+    ])
+    ficha = {"sigla": "Ley 1", "partes": [
+        {"inicio": "^Decreto 9/2009$", "omitir": True},
+        {"inicio": "^NOTAS$", "nombre": "notas"},
+        {"inicio": "^Reglaméntase la Ley", "nombre": "Decreto 2/2010"},
+        {"inicio": "^ANEXO I$", "nombre": "reglamentación"}]}
+    frags = ingesta.fragmentar(texto, "ley.pdf", ficha)
+    etiquetas = [f.etiqueta for f in frags]
+    assert etiquetas[:6] == [f"Ley 1, art. {i}" for i in range(1, 7)]
+    assert etiquetas[6:] == ["Ley 1, notas, art. 1", "Ley 1, notas, art. 4", "Ley 1, notas, art. 20",
+                             "Ley 1, Decreto 2/2010, art. 1", "Ley 1, Decreto 2/2010, art. 2",
+                             "Ley 1, reglamentación, art. 1", "Ley 1, reglamentación, art. 2",
+                             "Ley 1, reglamentación, art. 3", "Ley 1, reglamentación, art. 4"]
+    assert "Promúlgase" not in " ".join(f.texto for f in frags)   # parte omitida
+    assert frags[-1].apartado == "Reglamentación. Artículo 4"
+    assert len({f.id for f in frags}) == len(frags)
+
+
+def test_partes_sin_estructura_y_pocos_articulos():
+    # Una resolución con tres artículos y un anexo sin numerar
+    cuerpo = "La Agencia promoverá la transparencia en el uso de la inteligencia artificial."
+    texto = "\n".join(["CONSIDERANDO", cuerpo] + [f"ARTÍCULO {i}° - {cuerpo}" for i in (1, 2, 3)]
+                      + ["ANEXO", " ".join([cuerpo] * 25)])
+    ficha = {"sigla": "Res. 1/2023", "partes": [{"inicio": "^ANEXO$", "nombre": "anexo"}]}
+    etiquetas = [f.etiqueta for f in ingesta.fragmentar(texto, "res.pdf", ficha)]
+    assert etiquetas[:3] == ["Res. 1/2023, art. 1", "Res. 1/2023, art. 2", "Res. 1/2023, art. 3"]
+    assert etiquetas[3:5] == ["Res. 1/2023, anexo, parte 1", "Res. 1/2023, anexo, parte 2"]
+
+
+def test_secciones_que_siguen_la_numeracion():
+    relleno = "Los equipos deben documentar cada etapa del proyecto de inteligencia artificial."
+    texto = "\n".join([
+        "1. Consideraciones preliminares", relleno,
+        "1.1 Objetivo", relleno, "1.2 Alcance", relleno,
+        "2. Marco conceptual", relleno,
+        "1. Una lista dentro del marco", relleno,                 # no sigue la numeración
+        "3. Recomendaciones para la implementación de proyectos de IA.", relleno,
+        "3.1 ¿Cómo es recomendable concebir a la inteligencia artificial?", relleno,
+        "1. Centralidad humana", relleno, "2. Equidad", relleno, "3. Transparencia", relleno,
+        "4. Privacidad y gobernanza de datos", relleno,          # sigue la lista, no es la sección 4
+    ])
+    frags = ingesta.fragmentar(texto, "disp.pdf", {"sigla": "Disp."})
+    assert [f.etiqueta for f in frags] == ["Disp., secc. 1", "Disp., secc. 1.1", "Disp., secc. 1.2",
+                                           "Disp., secc. 2", "Disp., secc. 3", "Disp., secc. 3.1"]
+    assert "Una lista" in frags[3].texto
+    assert "Privacidad" in frags[5].texto
+
+
+def test_encabezados_alternos_de_un_libro():
+    # Las páginas pares llevan el título del libro y las impares el de la parte
+    paginas = []
+    for i in range(1, 41):
+        cabecera = f"Servicios de comunicación audiovisual{i}" if i % 2 == 0 else "decreto 1225/2010"
+        if i in (3, 17):
+            cabecera = "otra cosa"
+        paginas.append(f"{cabecera}\nArtículo {i}\nTexto propio de la página {i} con su contenido.")
+    limpias = ingesta.quitar_encabezados(paginas)
+    assert not any("audiovisual" in p or "decreto 1225" in p for p in limpias)
+    assert all(f"Artículo {i}" in limpias[i - 1] for i in range(1, 41))   # nunca se quitan
+
+
 def test_catalogo_describe_cada_fuente():
     from ethicai import catalogo
     fichas = catalogo.cargar(FUENTES)
@@ -791,6 +864,43 @@ def test_catalogo_describe_cada_fuente():
     assert catalogo.descripcion(spj) == "Código deontológico · Estados Unidos · 2026"
     # Un PDF sin ficha usa el nombre del archivo como sigla
     assert catalogo.ficha_de(fichas, "otro-documento.pdf")["sigla"] == "otro-documento"
+
+
+@pytest.mark.skipif(not list(FUENTES.glob("AR-03-*.pdf")), reason="falta la Ley 26.522")
+def test_ley_26522_con_notas_y_decretos():
+    # Corpus del reto: el PDF reúne la ley, sus notas, el decreto que la
+    # reglamenta con su anexo, dos decretos más y el estatuto de RTA
+    from ethicai import catalogo
+    ruta = next(FUENTES.glob("AR-03-*.pdf"))
+    paginas = ingesta.extraer_paginas(ruta)
+    frags = ingesta.fragmentar("\n".join(ingesta.quitar_encabezados(paginas)), ruta.name,
+                               catalogo.ficha_de(catalogo.cargar(FUENTES), ruta.name))
+    etiquetas = {f.etiqueta.split(" (")[0] for f in frags}
+    for esperada in ("Ley 26.522, art. 166", "Ley 26.522, notas, art. 2", "Ley 26.522, notas, art. 32",
+                     "Ley 26.522, Decreto 1225/2010, art. 1", "Ley 26.522, reglamentación, art. 68",
+                     "Ley 26.522, Decreto 1525/2009, art. 1", "Ley 26.522, Decreto 1526/2009, art. 1",
+                     "Ley 26.522, estatuto de RTA, art. 1"):
+        assert esperada in etiquetas
+    # El artículo 166 ya no se traga los decretos y anexos que vienen detrás
+    assert sum(f.etiqueta.startswith("Ley 26.522, art. 166") for f in frags) <= 2
+    # El encabezado de página ("ServIcIoS de comunIcacIón audIovISual", en 109
+    # páginas) se quita; solo queda en las portadas de cada parte
+    assert sum("ServIcIoS" in f.texto for f in frags) <= 5
+    assert len({f.id for f in frags}) == len(frags)
+
+
+def test_nombres_sin_repetir_sigla_ni_anio():
+    from ethicai import catalogo
+    assert catalogo.nombre_completo({"nombre": "Recomendaciones para una IA fiable",
+                                     "sigla": "Disp. 2/2023", "anio": 2023}) == \
+        "Recomendaciones para una IA fiable (Disp. 2/2023)"
+    assert catalogo.nombre_completo({"nombre": "Política de uso de IA en Chequeado",
+                                     "sigla": "Chequeado", "anio": 2025}) == \
+        "Política de uso de IA en Chequeado (2025)"
+    # El título largo del catálogo se traduce igual que el corto
+    assert i18n.nombre_documento(
+        "Recomendación sobre la ética de la inteligencia artificial (UNESCO, 2021)", "en") == \
+        "UNESCO Recommendation on the Ethics of AI (2021)"
 
 
 def test_contexto_situa_cada_fuente(indice):
@@ -822,6 +932,42 @@ def test_indice_reutiliza_vectores(tmp_path, monkeypatch):
     frags[2].texto = "texto modificado"
     i = mod.Indice.construir(carpeta, tmp_path / "indice", Contador())
     assert pedidos == [5, 1] and len(i.fragmentos) == 5
+
+
+def test_indice_sin_cuota_guarda_el_avance(tmp_path, monkeypatch):
+    # Si la cuota diaria se agota a mitad de la construcción, se sigue usando el
+    # índice anterior y lo calculado se guarda para continuar al día siguiente
+    from ethicai import indice as mod
+    from ethicai.llm import ErrorModelo
+    monkeypatch.setattr(mod, "LOTE_EMBEDDINGS", 2)
+    pedidos, cuota = [], {"textos": 99}
+
+    class Limitado(ClienteSimulado):
+        def embeddings(self, textos, tipo="RETRIEVAL_DOCUMENT"):
+            if len(textos) > cuota["textos"]:
+                raise ErrorModelo("429 RESOURCE_EXHAUSTED per day")
+            cuota["textos"] -= len(textos)
+            pedidos.append(len(textos))
+            return super().embeddings(textos, tipo)
+
+    frags = [ingesta.Fragmento(id=f"x-{i}", etiqueta=f"X, {i}", documento="X", apartado=str(i),
+                               texto=f"texto de prueba número {i}") for i in range(3)]
+    monkeypatch.setattr(mod, "cargar_fuentes", lambda carpeta: [ingesta.Fragmento(**f.a_dict()) for f in frags])
+    carpeta = tmp_path / "fuentes"; carpeta.mkdir()
+    mod.Indice.construir(carpeta, tmp_path / "indice", Limitado())
+    # Llega un documento con 5 fragmentos y solo queda cuota para 2
+    frags += [ingesta.Fragmento(id=f"y-{i}", etiqueta=f"Y, {i}", documento="Y", apartado=str(i),
+                                texto=f"otro documento, fragmento {i}") for i in range(5)]
+    monkeypatch.setattr(mod, "VERSION_INDICE", mod.VERSION_INDICE + 1)
+    cuota["textos"] = 2
+    i = mod.Indice.construir(carpeta, tmp_path / "indice", Limitado())
+    assert len(i.fragmentos) == 3 and i.pendientes == 3          # índice anterior
+    assert (tmp_path / "indice" / "vectores_pendientes.npz").exists()
+    # Al renovarse la cuota solo se piden los 3 que faltaban
+    cuota["textos"] = 99
+    i = mod.Indice.construir(carpeta, tmp_path / "indice", Limitado())
+    assert pedidos == [2, 1, 2, 2, 1] and len(i.fragmentos) == 8 and i.pendientes == 0
+    assert not (tmp_path / "indice" / "vectores_pendientes.npz").exists()
 
 
 def test_corte_de_red_cambia_de_modelo(monkeypatch):
@@ -918,6 +1064,46 @@ def test_proveedor_externo_en_modo_json(monkeypatch):
     cuerpo = peticiones[0]["cuerpo"]
     assert cuerpo["response_format"] == {"type": "json_object"}
     assert '"tipo"' in cuerpo["messages"][0]["content"]  # el esquema va en las instrucciones
+
+
+def test_clasifica_el_externo_y_gemini_solo_redacta(monkeypatch):
+    # Con proveedor externo, la clasificación no gasta llamadas de Gemini
+    datos = {"choices": [{"message": {"content": '{"tipo": "caso"}'}}]}
+    c, usados, peticiones = _con_externo(monkeypatch, _RespuestaHttp(datos=datos))
+    monkeypatch.setattr(llm.config, "EXTERNO_TIEMPO_CLASIFICAR", 7)
+    assert c.generar_json("s", "m", {"type": "object"}) == {"tipo": "caso"}
+    assert usados == [] and len(peticiones) == 1
+
+
+def test_si_el_externo_no_clasifica_clasifica_gemini(monkeypatch):
+    from ethicai import externo
+    c, usados = _cliente_falso(monkeypatch, set())
+    monkeypatch.setattr(llm.config, "MODELO_CLASIFICADOR", "principal")
+
+    class ExternoCaido:
+        etiqueta = "Groq:x"
+
+        def generar_json(self, *a, **k):
+            raise llm.ErrorModelo("Groq: 429 rate limit")
+
+    c.externo = ExternoCaido()
+
+    class Respuesta:
+        text = '{"tipo": "duda"}'
+        usage_metadata = None
+
+    c.cliente.models.generate_content = lambda model, contents, config: (usados.append(model), Respuesta())[1]
+    assert c.generar_json("s", "m", {"type": "object"}) == {"tipo": "duda"}
+    assert usados == ["principal"]
+
+
+def test_clasificar_con_gemini_si_se_configura(monkeypatch):
+    datos = {"choices": [{"message": {"content": "{}"}}]}
+    c, usados, peticiones = _con_externo(monkeypatch, _RespuestaHttp(datos=datos))
+    monkeypatch.setattr(llm.config, "CLASIFICAR_CON_EXTERNO", False)
+    c.generar_json("s", "m", {"type": "object"})
+    # Gemini lo intenta primero (aquí sin cuota) y el externo es el respaldo
+    assert usados[0] == "principal" and len(peticiones) == 1
 
 
 def test_si_el_externo_tambien_falla_se_informa_el_error_de_gemini(monkeypatch):
@@ -1124,5 +1310,67 @@ def test_asistente_busca_con_diversidad_configurada(monkeypatch):
 
     a = Asistente(ClienteSimulado(), IndiceEspia())
     a.recuperar("consulta")
+    # El texto de la consulta va también al índice, para la búsqueda por palabras
     assert llamadas == {"k": config.TOP_K, "max_por_documento": config.MAX_POR_DOCUMENTO,
-                        "margen": config.MARGEN_DIVERSIDAD}
+                        "margen": config.MARGEN_DIVERSIDAD, "consulta": "consulta"}
+
+
+def test_busqueda_por_trozos_e_hibrida():
+    # Un fragmento largo cuenta por su trozo más parecido, y la consulta que
+    # nombra un documento ("Chequeado") lo trae aunque el vector no lo elija
+    from ethicai.indice import Indice
+    frags = [ingesta.Fragmento(id=f"{s}-{n}", etiqueta=f"{s}, parte {n}", documento=s, apartado="",
+                               texto=t, archivo=f"{s}.pdf")
+             for s, n, t in [("SPJ", 1, "corregir errores con rapidez"),
+                             ("Chequeado", 1, "usamos inteligencia artificial para transcribir"),
+                             ("FIP", 1, "secreto profesional de las fuentes")]]
+    # SPJ tiene dos trozos: el segundo apunta en la dirección de la consulta
+    vectores = [[0, 1], [1, 0], [0.6, 0.8], [0, 1]]
+    ind = Indice(frags, vectores, trozos=[2, 1, 1])
+    sims = ind.similitudes([1, 0])
+    assert sims[0] == pytest.approx(1.0) and sims[2] == pytest.approx(0.0)
+    r = ind.buscar([1, 0], 2, consulta="¿Qué hace Chequeado con la IA?")
+    assert {x.fragmento.id for x in r} == {"SPJ-1", "Chequeado-1"}
+    assert r[0].fragmento.id in ("SPJ-1", "Chequeado-1")
+    r = ind.buscar([0, 1], 1, consulta="¿Qué dice Chequeado?")
+    assert r[0].fragmento.id == "Chequeado-1"      # nombrado y con palabras en común
+
+
+def test_trozos_para_el_modelo_local():
+    from ethicai import vectores
+    texto = " ".join(f"p{i}" for i in range(130))
+    partes = vectores.trozos(texto, 60)
+    # 60 + 60 + 10: el último trozo es muy corto y se une al anterior
+    assert [len(p.split()) for p in partes] == [60, 70]
+    assert vectores.trozos("corto", 60) == ["corto"]
+    assert vectores.partes_para_vector(texto, "gemini-embedding-001") == [texto]
+    assert len(vectores.partes_para_vector(texto, "local:modelo")) == 2
+
+
+def test_pregunta_repetida_sin_llamadas_al_modelo(indice):
+    cliente = ClienteSimulado()
+    a = Asistente(cliente, indice, umbral=0.0)
+    primera = a.procesar("¿Puedo usar una imagen generada por IA?", [])
+    n = len(cliente.llamadas)
+    escrito = []
+    segunda = a.procesar("  ¿puedo usar una imagen   generada por IA? ", [], al_escribir=escrito.append)
+    assert len(cliente.llamadas) == n            # ni clasificar ni redactar
+    assert segunda.texto == primera.texto and escrito == [primera.texto]
+    assert [r.fragmento.id for r in segunda.fragmentos] == [r.fragmento.id for r in primera.fragmentos]
+    # Con conversación previa u otro idioma, se responde de nuevo
+    a.procesar("¿Puedo usar una imagen generada por IA?", [{"role": "user", "content": "hola"}])
+    a.procesar("¿Puedo usar una imagen generada por IA?", [], idioma="en")
+    assert len(cliente.llamadas) == n + 4
+
+
+def test_memoria_de_respuestas_limitada(monkeypatch, indice):
+    from ethicai import config
+    monkeypatch.setattr(config, "MEMORIA_RESPUESTAS", 2)
+    a = Asistente(ClienteSimulado(), indice, umbral=0.0)
+    for q in ("uno sobre IA", "dos sobre IA", "tres sobre IA"):
+        a.procesar(q, [])
+    assert [c[1] for c in a.memoria] == ["dos sobre ia", "tres sobre ia"]
+    monkeypatch.setattr(config, "MEMORIA_RESPUESTAS", 0)
+    b = Asistente(ClienteSimulado(), indice, umbral=0.0)
+    b.procesar("uno sobre IA", [])
+    assert not b.memoria

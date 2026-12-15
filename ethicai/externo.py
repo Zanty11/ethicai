@@ -46,13 +46,14 @@ class ClienteExterno:
             cuerpo["reasoning_effort"] = config.EXTERNO_RAZONAMIENTO
         return cuerpo
 
-    def _enviar(self, cuerpo: dict, stream: bool = False) -> requests.Response:
+    def _enviar(self, cuerpo: dict, stream: bool = False,
+                tiempo: float | None = None) -> requests.Response:
         try:
             r = requests.post(
                 self.url, json=cuerpo, stream=stream,
                 headers={"Authorization": f"Bearer {self.clave}"},
                 # (conexión, espera entre datos)
-                timeout=(10, config.EXTERNO_TIEMPO_MAXIMO))
+                timeout=(10, tiempo or config.EXTERNO_TIEMPO_MAXIMO))
         except requests.RequestException as e:
             raise ErrorModelo(f"{self.nombre}: {type(e).__name__}: {e}") from e
         if r.status_code != 200:
@@ -107,13 +108,15 @@ class ClienteExterno:
             r.close()
         log.info("stream %s %.1fs", self.etiqueta, time.perf_counter() - inicio)
 
-    def generar_json(self, sistema: str, mensaje: str, esquema: dict) -> dict:
+    def generar_json(self, sistema: str, mensaje: str, esquema: dict,
+                     tiempo: float | None = None) -> dict:
         """Respuesta en modo JSON; el esquema va en las instrucciones."""
         inicio = time.perf_counter()
         sistema_json = (f"{sistema}\n\nResponde únicamente con un objeto JSON que cumpla "
                         f"este esquema:\n{json.dumps(esquema, ensure_ascii=False)}")
         datos = self._enviar(self._cuerpo(sistema_json, mensaje, 0.0,
-                                          response_format={"type": "json_object"})).json()
+                                          response_format={"type": "json_object"}),
+                             tiempo=tiempo).json()
         log.info("clasificar %s %.1fs", self.etiqueta, time.perf_counter() - inicio)
         texto = self._texto(datos)
         try:

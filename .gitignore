@@ -6,3 +6,4 @@ pruebas/resultados.csv
 .venv/
 .claude/
 static/fuentes/
+data/indice/vectores_pendientes*.npz

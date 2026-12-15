@@ -15,7 +15,9 @@ división genérica por ventanas de ~150 palabras.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, asdict
+from functools import lru_cache
 from pathlib import Path
 
 from pypdf import PdfReader
@@ -56,7 +58,15 @@ PRINCIPIOS_SPJ = [
 
 def extraer_paginas(ruta: Path) -> list[str]:
     """Texto de cada página de un PDF."""
-    return [(p.extract_text() or "") for p in PdfReader(str(ruta)).pages]
+    estado = Path(ruta).stat()
+    return list(_paginas(str(ruta), estado.st_mtime_ns, estado.st_size))
+
+
+@lru_cache(maxsize=64)
+def _paginas(ruta: str, _modificado: int, _tamano: int) -> tuple[str, ...]:
+    # Leer un PDF largo (la Ley 26.522 tiene 226 páginas) lleva segundos: se
+    # guarda mientras el archivo no cambie (misma fecha y tamaño)
+    return tuple((p.extract_text() or "") for p in PdfReader(ruta).pages)
 
 
 def extraer_texto(ruta: Path) -> str:
@@ -64,12 +74,19 @@ def extraer_texto(ruta: Path) -> str:
     return "\n".join(extraer_paginas(ruta))
 
 
+_ENCABEZADO_ARTICULO = re.compile(r"\s*(?:NOTA\s+)?(?:ART[ÍI]CULO|Art[íi]culo|Art\.?)\s*#", re.I)
+
+
 def quitar_encabezados(paginas: list[str], bordes: int = 3) -> list[str]:
     """Quita encabezados y pies de página repetidos y los números de página.
 
     Una línea de los bordes de la página (las primeras o últimas `bordes`) se
-    considera encabezado si aparece en al menos la mitad de las páginas; un
-    número solo en esos bordes, número de página. Las líneas se comparan sin
+    considera encabezado si aparece en al menos el 40 % de las páginas (los
+    libros alternan encabezados en las páginas pares e impares); un número
+    solo en esos bordes, número de página. En documentos largos también se
+    quitan los títulos cortos de la parte que se repiten arriba de muchas
+    páginas ("decreto 1225/2010", "notaS"). Un encabezado de artículo nunca se
+    quita. Las líneas se comparan sin
     sus cifras, porque algunos encabezados llevan dentro el número de página
     ("Ley 1581 de 2012 5 EVA - Gestor Normativo"). Con menos de 3 páginas no se
     toca nada, porque no hay forma de saber qué se repite."""
@@ -83,7 +100,11 @@ def quitar_encabezados(paginas: list[str], bordes: int = 3) -> list[str]:
     for ls in lineas:
         for l in {forma(x) for x in ls[:bordes] + ls[-bordes:] if x.strip()}:
             veces[l] = veces.get(l, 0) + 1
-    repetidas = {l for l, n in veces.items() if n >= max(3, len(paginas) / 2)}
+    total = len(paginas)
+    repetidas = {l for l, n in veces.items()
+                 if not _ENCABEZADO_ARTICULO.match(l)
+                 and (n >= max(3, total * 0.4)
+                      or (len(l.split()) <= 3 and n >= max(15, total * 0.08)))}
 
     def sobra(linea: str) -> bool:
         x = linea.strip()
@@ -176,8 +197,9 @@ def dividir_numerados(texto: str, max_numero: int = 400, limpio: bool = True) ->
 def ventanas(texto: str, palabras: int = 150, solape: int = 30) -> list[str]:
     tokens = limpiar(texto).split(" ")
     paso = max(1, palabras - solape)
+    # Una última ventana que cabría entera en el solape de la anterior no aporta nada
     return [" ".join(tokens[i:i + palabras]) for i in range(0, len(tokens), paso)
-            if tokens[i:i + palabras]]
+            if tokens[i:i + palabras] and (i == 0 or len(tokens) - i > solape)]
 
 
 # ---------------------------------------------------------------------------
@@ -328,20 +350,24 @@ def fragmentar_spj(texto: str) -> list[Fragmento]:
 
 
 def dividir_articulos(texto: str, salto_maximo: int = 3) -> list[tuple[str, str]]:
-    """Divide por encabezados "Artículo 1", "Art. 2º", "Art 3", "Art. 55-A"...
+    """Divide por encabezados "Artículo 1", "Art. 2º", "Art 3", "Art. 55-A" y por
+    las notas de una ley ("NOTA artículo 4º")...
 
     Los números deben ir en orden; se admite un salto corto (artículos vetados
-    o derogados que no figuran) y los artículos con letra que siguen a su
+    o derogados que no figuran; las notas pueden saltar cualquier número) y los artículos con letra que siguen a su
     número ("55-A", "55-B"), que añaden las reformas. Devuelve el número como
     texto ("9", "55-A") y el cuerpo del artículo."""
     candidatos = re.finditer(
-        r"(?:(?<=\n)|^)\s*(?:ART[ÍI]CULO|Art[íi]culo|Art\.?)\s*(\d{1,3})(?:[º°ª]|\b)"
+        r"(?:(?<=\n)|^)\s*(?:NOTA\s+[Aa]rt[íi]culos?|ART[ÍI]CULO|Art[íi]culo|Art\.?)\s*(\d{1,3})(?:[º°ª]|\b)"
         r"(?:\s*-\s*([A-Z])\b)?[ º°ª.:\-–]*", texto)
     bloques, ultimo, letra = [], 0, ""
     for m in candidatos:
         n, sufijo = int(m.group(1)), m.group(2) or ""
+        nota = m.group(0).lstrip().startswith("NOTA")
         if sufijo:
             valido = n == ultimo and ord(sufijo) == (ord(letra) + 1 if letra else ord("A"))
+        elif nota:  # solo se anotan algunos artículos: basta con que vayan en orden
+            valido = n > ultimo
         else:
             valido = ultimo < n <= ultimo + 1 + salto_maximo
         if valido:
@@ -368,22 +394,28 @@ def _es_mayusculas(texto: str) -> bool:
     return len(letras) >= 3 and all(c.isupper() for c in letras)
 
 
+_LINEA_INDICE = re.compile(r"\.{4,}|\.{3}\s*\d+\s*$|…\s*\d+\s*$")
+
+
 def dividir_secciones(texto: str) -> list[tuple[str, str, str]]:
     """Divide una guía por secciones numeradas ("2.1.", "3.2.1.") y por títulos
     sin número como "GLOSARIO" o "CASO DE USO...".
 
     Devuelve (etiqueta, título, cuerpo); la etiqueta es "secc. 2.1", el nombre
     de una sección sin número ("Glosario") o, dentro de un anexo, ambos
-    ("Caso de uso ilustrativo, secc. 1.2"). Un primer nivel ("1. TÍTULO") solo
-    cuenta si está en mayúsculas, para no confundirlo con una lista. Las
-    secciones de siglas y bibliografía se descartan."""
+    ("Caso de uso ilustrativo, secc. 1.2"). Un primer nivel ("1. TÍTULO") cuenta
+    si está en mayúsculas o si sigue la numeración de los anteriores (después
+    de la sección 2 viene "3. Recomendaciones") y no la de una lista que se
+    está enumerando ("1. Centralidad", "2. ...", "3. ...", "4. ..."). Las secciones de siglas y bibliografía se descartan."""
     lineas = texto.split("\n")
     secciones: list[list] = []          # [etiqueta, título, líneas del cuerpo]
     bloque = ""
+    ultimo_primer_nivel = 0
+    ultimo_de_lista = 0                 # "1.", "2."... de una lista dentro de una sección
     i = 0
     while i < len(lineas):
         linea = lineas[i].replace("\t", " ").strip()
-        indice = "..." in linea           # línea del índice ("1. INTRODUCCIÓN.......2")
+        indice = _LINEA_INDICE.search(linea)   # "1. INTRODUCCIÓN.......2", no "¿Y ahora qué...?"
         libre = _SECCION_LIBRE.match(linea) if not indice else None
         m = _SECCION_NUMERADA.match(linea) if not libre else None
         titulo = etiqueta = None
@@ -391,16 +423,24 @@ def dividir_secciones(texto: str) -> list[tuple[str, str, str]]:
             titulo = linea.rstrip(":").strip()
             nombre = titulo.capitalize()
             if not _SIN_INTERES.match(titulo):
-                bloque = nombre if re.match(r"ANEXO|CASO", titulo) else bloque
+                if re.match(r"ANEXO|CASO", titulo):
+                    bloque, ultimo_primer_nivel = nombre, 0
             etiqueta = nombre
         elif m and not indice and len(linea) < 120:
             numero, punto, resto = m.groups()
             nivel_alto = "." in numero
-            if resto[:1].isupper() and (nivel_alto or (punto and _es_mayusculas(resto))):
+            inicial = resto.lstrip("¿¡\"“«")[:1]
+            sigue = (not nivel_alto and int(numero) == ultimo_primer_nivel + 1
+                     and not (ultimo_de_lista and int(numero) == ultimo_de_lista + 1))
+            if inicial.isupper() and (nivel_alto or (punto and (_es_mayusculas(resto) or sigue))):
+                if not nivel_alto:
+                    ultimo_primer_nivel, ultimo_de_lista = int(numero), 0
                 titulo = re.sub(r"\s+", " ", resto)
                 etiqueta = f"secc. {numero}"
                 if bloque:
                     etiqueta = f"{bloque}, {etiqueta}"
+            elif not nivel_alto:
+                ultimo_de_lista = int(numero)
         if titulo is None:
             if secciones:
                 secciones[-1][2].append(lineas[i])
@@ -438,12 +478,13 @@ def _en_trozos(cuerpo: str) -> list[str]:
     return ventanas(cuerpo, palabras=220, solape=40) if len(cuerpo.split()) > 260 else [cuerpo]
 
 
-def _por_unidades(texto, dividir, abreviatura, apartado, sigla, documento, base) -> list[Fragmento]:
-    """Un fragmento por artículo o numeral, si hay al menos 5 con texto."""
+def _por_unidades(texto, dividir, abreviatura, apartado, sigla, documento, base,
+                  minimo: int = 5) -> list[Fragmento]:
+    """Un fragmento por artículo o numeral, si hay al menos `minimo` con texto."""
     # Los artículos vetados o derogados no tienen texto propio
     partes = [(n, t) for n, t in dividir(texto)
               if len(t.split()) >= 8 and not _SIN_TEXTO.match(t)]
-    if len(partes) < 5:  # no es una estructura numerada real, sino una lista suelta
+    if len(partes) < minimo:  # no es una estructura numerada real, sino una lista suelta
         return []
     frags = []
     for n, cuerpo in partes:
@@ -487,16 +528,93 @@ def fragmentar_generico(texto: str, nombre: str, ficha: dict | None = None) -> l
     ficha = ficha or ficha_de({}, nombre)
     sigla = ficha.get("sigla") or Path(nombre).stem
     documento = nombre_completo(ficha) or sigla
-    base = re.sub(r"[^a-z0-9]+", "-", sigla.lower()).strip("-") or "doc"
+    base = _slug(sigla) or "doc"
 
-    frags = (_por_unidades(texto, dividir_articulos, "art.", "Artículo", sigla, documento, base)
-             or _por_secciones(texto, sigla, documento, base)
-             or _por_unidades(texto, dividir_numerados, "núm.", "Numeral", sigla, documento, base))
+    # Informes con infografías: su numeración no es una estructura fiable
+    solo_ventanas = ficha.get("division") == "ventanas"
+    partes = ficha.get("partes") or []
+    if not partes:
+        return _ids_unicos(_fragmentar_bloque(texto, sigla, documento, base, solo_ventanas=solo_ventanas))
+    frags = []
+    for parte, bloque in dividir_partes(texto, partes):
+        if parte.get("omitir"):
+            continue
+        nombre_parte = parte.get("nombre")
+        if not nombre_parte:
+            frags += _fragmentar_bloque(bloque, sigla, documento, base, minimo=1,
+                                        solo_ventanas=solo_ventanas)
+            continue
+        # Un título corto ("ANEXO I", "NOTAS") ya va en la cita
+        primera, _, resto = bloque.partition("\n")
+        if len(primera.strip()) <= 30:
+            bloque = resto
+        clave = _slug(nombre_parte)
+        for f in _fragmentar_bloque(bloque, f"{sigla}, {nombre_parte}", documento,
+                                    f"{base}-{clave}", minimo=1, solo_ventanas=solo_ventanas):
+            f.apartado = f"{nombre_parte[:1].upper()}{nombre_parte[1:]}. {f.apartado}"
+            frags.append(f)
+    return _ids_unicos(frags)
+
+
+def _slug(texto: str) -> str:
+    """"Constitución Argentina" -> "constitucion-argentina" (para los id)."""
+    sin_tildes = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", sin_tildes.lower()).strip("-")
+
+
+def _ids_unicos(frags: list[Fragmento]) -> list[Fragmento]:
+    """La sección 1 partida en trozos ("s-1-1", "s-1-2") puede coincidir con
+    las secciones 1.1 y 1.2: el id repetido recibe una letra ("s-1-1-b")."""
+    vistos: set[str] = set()
+    for f in frags:
+        original, letra = f.id, "b"
+        while f.id in vistos:
+            f.id, letra = f"{original}-{letra}", chr(ord(letra) + 1)
+        vistos.add(f.id)
+    return frags
+
+
+def dividir_partes(texto: str, partes: list[dict]) -> list[tuple[dict, str]]:
+    """Separa un documento que reúne varias normas (una ley y sus decretos, una
+    resolución y su anexo) según la ficha del catálogo.
+
+    Cada parte se indica con "inicio", una expresión regular que reconoce la
+    primera línea de la parte, y "nombre", que se añade a las citas
+    ("Ley 26.522, reglamentación, art. 68"); "omitir": true la deja fuera (p. ej.
+    un decreto que solo promulga la ley). Las partes se buscan en orden y las
+    líneas del índice ("....") no cuentan. El texto anterior a la primera parte
+    es el cuerpo principal, sin nombre."""
+    cortes, desde = [], 0
+    for parte in partes:
+        patron = re.compile(parte["inicio"])
+        posicion = 0
+        for linea in texto.split("\n"):
+            limpia = linea.replace("\t", " ").strip()
+            if posicion >= desde and not _LINEA_INDICE.search(limpia) and patron.search(limpia):
+                cortes.append((posicion, parte))
+                desde = posicion + 1
+                break
+            posicion += len(linea) + 1
+    resultado = [({}, texto[:cortes[0][0]] if cortes else texto)]
+    for i, (posicion, parte) in enumerate(cortes):
+        fin = cortes[i + 1][0] if i + 1 < len(cortes) else len(texto)
+        resultado.append((parte, texto[posicion:fin]))
+    return resultado
+
+
+def _fragmentar_bloque(texto, sigla, documento, base, minimo: int = 5,
+                       solo_ventanas: bool = False) -> list[Fragmento]:
+    """Artículos, secciones de una guía o numerales; si no hay estructura,
+    ventanas de ~150 palabras ("parte 1", "parte 2"...)."""
+    frags = [] if solo_ventanas else (
+        _por_unidades(texto, dividir_articulos, "art.", "Artículo", sigla, documento, base, minimo)
+        or _por_secciones(texto, sigla, documento, base)
+        or _por_unidades(texto, dividir_numerados, "núm.", "Numeral", sigla, documento, base))
     if frags:
         return frags
     return [Fragmento(id=f"{base}-{i:03d}", etiqueta=f"{sigla}, parte {i}",
                       documento=documento, apartado=f"Parte {i}", texto=t)
-            for i, t in enumerate(ventanas(texto), start=1)]
+            for i, t in enumerate(ventanas(texto), start=1) if len(t.split()) >= 8]
 
 
 def fragmentar(texto: str, nombre_archivo: str, ficha: dict | None = None) -> list[Fragmento]:

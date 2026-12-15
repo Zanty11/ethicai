@@ -9,13 +9,26 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
+import math
+import re
+import unicodedata
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
-from ethicai import catalogo, citas
+from ethicai import catalogo, citas, config
+from ethicai.vectores import partes_para_vector
 from ethicai.ingesta import Fragmento, cargar_fuentes
+
+log = logging.getLogger(__name__)
+
+# Textos que se envían a la API por petición al construir el índice. Tras cada
+# lote se guarda el avance: si se agota la cuota diaria a mitad de camino (la
+# capa gratuita admite unos 1.000 textos al día), lo ya calculado no se pierde.
+LOTE_EMBEDDINGS = 50
 
 
 @dataclass
@@ -26,7 +39,80 @@ class Resultado:
 
 # Sube este número cuando cambie cómo se fragmentan o describen los documentos:
 # el índice se rehace, pero reutiliza los vectores de los textos que no cambiaron.
-VERSION_INDICE = 4  # 4: guías por secciones; encabezados con número de página
+VERSION_INDICE = 6  # 5: documentos con varias partes; 6: modelo local, un vector por trozo
+
+
+def _leer_pendientes(ruta: Path, modelo: str) -> dict[str, np.ndarray]:
+    if not ruta.exists():
+        return {}
+    with np.load(ruta) as datos:  # textos como cadenas: no hace falta pickle
+        if str(datos["modelo"]) != modelo:
+            return {}
+        return {str(t): v for t, v in zip(datos["textos"], datos["vectores"])}
+
+
+def _guardar_pendientes(ruta: Path, calculados: dict[str, np.ndarray], modelo: str) -> None:
+    temporal = ruta.with_name(ruta.stem + "_tmp.npz")
+    np.savez(temporal, textos=np.array(list(calculados), dtype=str), modelo=np.array(modelo),
+             vectores=np.array(list(calculados.values()), dtype=np.float32))
+    temporal.replace(ruta)
+
+
+# -- Búsqueda por palabras ---------------------------------------------------
+
+_RRF = 60          # constante habitual de la fusión de rangos
+_CANDIDATOS = 50   # puestos de cada lista que entran en la fusión
+_VACIAS = set("""a al como con de del el en es esta este la las lo los mas o para pero
+    por que se sobre su sus un una y puede debe dice the of and to in is for""".split())
+
+
+def _normalizar_texto(texto: str) -> str:
+    sin_tildes = unicodedata.normalize("NFKD", texto.lower()).encode("ascii", "ignore").decode()
+    return " ".join(re.findall(r"[a-z0-9]+", sin_tildes))
+
+
+def _palabras(texto: str) -> list[str]:
+    return [p for p in _normalizar_texto(texto).split() if p not in _VACIAS and len(p) > 1]
+
+
+class _Palabras:
+    """BM25 sobre los fragmentos, y los documentos que nombra una consulta."""
+
+    def __init__(self, textos: list[str], siglas: list[str], k1: float = 1.2, b: float = 0.75):
+        self.k1, self.b = k1, b
+        docs = [_palabras(t) for t in textos]
+        self.largos = np.array([len(d) for d in docs], dtype=np.float32)
+        self.media = float(self.largos.mean()) if len(docs) else 1.0
+        self.n = len(docs)
+        self.apariciones: dict[str, list[tuple[int, int]]] = {}
+        for i, d in enumerate(docs):
+            for palabra, veces in Counter(d).items():
+                self.apariciones.setdefault(palabra, []).append((i, veces))
+        # "Ley 25.326" -> "ley 25 326"; las siglas en mayúsculas ("ADEPA" en
+        # "Guía ADEPA") también cuentan solas
+        self.por_nombre: dict[str, list[int]] = {}
+        for i, sigla in enumerate(siglas):
+            nombres = {_normalizar_texto(sigla)}
+            nombres |= {p.lower() for p in sigla.split() if p.isupper() and len(p) >= 3}
+            for nombre in nombres - {""}:
+                self.por_nombre.setdefault(nombre, []).append(i)
+
+    def puntuar(self, consulta: str) -> np.ndarray:
+        puntos = np.zeros(self.n)
+        for palabra in set(_palabras(consulta)):
+            lista = self.apariciones.get(palabra)
+            if not lista:
+                continue
+            idf = math.log(1 + (self.n - len(lista) + 0.5) / (len(lista) + 0.5))
+            for i, veces in lista:
+                norma = self.k1 * (1 - self.b + self.b * self.largos[i] / self.media)
+                puntos[i] += idf * veces * (self.k1 + 1) / (veces + norma)
+        return puntos
+
+    def nombrados(self, consulta: str) -> list[int]:
+        texto = f" {_normalizar_texto(consulta)} "
+        return sorted({i for nombre, filas in self.por_nombre.items()
+                       if f" {nombre} " in texto for i in filas})
 
 
 def huella_fuentes(carpeta: Path) -> str:
@@ -50,10 +136,17 @@ def _normalizar(m: np.ndarray) -> np.ndarray:
 
 class Indice:
     def __init__(self, fragmentos: list[Fragmento], vectores: np.ndarray,
-                 fichas: dict[str, dict] | None = None):
+                 fichas: dict[str, dict] | None = None, trozos: list[int] | None = None):
         self.fragmentos = fragmentos
         self.vectores = _normalizar(np.asarray(vectores, dtype=np.float32))
+        # Fila de `vectores` -> fragmento: con el modelo local cada fragmento
+        # tiene un vector por trozo (trozos[i] filas); con Gemini, uno solo
+        self.fila = np.repeat(np.arange(len(fragmentos)), trozos or [1] * len(fragmentos))
+        if len(self.fila) != len(self.vectores):
+            raise ValueError("el número de vectores no coincide con los trozos de los fragmentos")
+        self._palabras: _Palabras | None = None
         self.fichas = fichas or {}  # catálogo: archivo -> ficha del documento
+        self.pendientes = 0  # vectores que faltaron (índice anterior en uso)
         # Las citas de cualquier documento del corpus se reconocen y verifican
         citas.registrar_siglas({f.etiqueta.split(",")[0] for f in fragmentos}
                                | {x.get("sigla") or "" for x in self.fichas.values()})
@@ -69,40 +162,86 @@ class Indice:
         huella = huella_fuentes(carpeta_fuentes)
         meta_ruta = carpeta_indice / "fragmentos.json"
         vec_ruta = carpeta_indice / "vectores.npy"
+        pendientes_ruta = carpeta_indice / "vectores_pendientes.npz"
 
+        # Los vectores de modelos distintos no se pueden comparar: si cambia el
+        # modelo de embeddings, no se reutiliza nada de lo guardado
+        modelo = config.MODELO_EMBEDDINGS
         previos: dict[str, np.ndarray] = {}  # texto -> vector ya calculado
+        anterior = None  # índice guardado, aunque esté desactualizado
         if meta_ruta.exists() and vec_ruta.exists():
             meta = json.loads(meta_ruta.read_text(encoding="utf-8"))
+            mismo_modelo = meta.get("modelo", "gemini-embedding-001") == modelo
             guardados = [Fragmento(**f) for f in meta["fragmentos"]]
             vectores_guardados = np.load(vec_ruta)
-            if meta.get("huella") == huella and meta.get("version") == VERSION_INDICE:
-                return cls(guardados, vectores_guardados, catalogo.cargar(carpeta_fuentes))
-            if len(guardados) == len(vectores_guardados):
-                previos = {texto_para_vector(f): v for f, v in zip(guardados, vectores_guardados)}
+            trozos_guardados = meta.get("trozos") or [1] * len(guardados)
+            if mismo_modelo and meta.get("huella") == huella and meta.get("version") == VERSION_INDICE:
+                return cls(guardados, vectores_guardados, catalogo.cargar(carpeta_fuentes), trozos_guardados)
+            if mismo_modelo and sum(trozos_guardados) == len(vectores_guardados):
+                anterior = (guardados, vectores_guardados)
+                fila = 0
+                for f, n in zip(guardados, trozos_guardados):
+                    partes = partes_para_vector(texto_para_vector(f), modelo)
+                    if len(partes) == n:  # si cambió cómo se trocea, no se reutiliza
+                        previos.update(zip(partes, vectores_guardados[fila:fila + n]))
+                    fila += n
+        calculados = _leer_pendientes(pendientes_ruta, modelo)  # de una construcción interrumpida
+        previos.update(calculados)
 
         frags = cargar_fuentes(carpeta_fuentes)
         if not frags:
             raise FileNotFoundError(f"No hay PDF en {carpeta_fuentes}")
         # Solo se piden a la API los vectores de textos nuevos o modificados:
         # agregar un documento no obliga a recalcular los demás.
-        textos = [texto_para_vector(f) for f in frags]
+        partes = [partes_para_vector(texto_para_vector(f), modelo) for f in frags]
+        textos = [t for ps in partes for t in ps]
         faltan = list(dict.fromkeys(t for t in textos if t not in previos))
-        if faltan:
-            nuevos = cliente.embeddings(faltan, "RETRIEVAL_DOCUMENT")
-            previos.update({t: np.asarray(v, dtype=np.float32) for t, v in zip(faltan, nuevos)})
+        carpeta_indice.mkdir(parents=True, exist_ok=True)
+        for i in range(0, len(faltan), LOTE_EMBEDDINGS):
+            lote = faltan[i:i + LOTE_EMBEDDINGS]
+            try:
+                nuevos = cliente.embeddings(lote, "RETRIEVAL_DOCUMENT")
+            except Exception:
+                if not anterior:
+                    raise
+                # Sin cuota: se sigue con el índice anterior (sin los documentos
+                # nuevos) y la próxima vez se continúa desde aquí
+                log.exception("índice incompleto: faltan %d de %d vectores; se usa el índice anterior",
+                              len(faltan) - i, len(faltan))
+                indice = cls(*anterior, catalogo.cargar(carpeta_fuentes), trozos_guardados)
+                indice.pendientes = len(faltan) - i
+                return indice
+            lote_vectores = {t: np.asarray(v, dtype=np.float32) for t, v in zip(lote, nuevos)}
+            previos.update(lote_vectores)
+            calculados.update(lote_vectores)
+            if i + LOTE_EMBEDDINGS < len(faltan):
+                _guardar_pendientes(pendientes_ruta, calculados, modelo)
         vectores = np.array([previos[t] for t in textos], dtype=np.float32)
 
-        carpeta_indice.mkdir(parents=True, exist_ok=True)
         np.save(vec_ruta, vectores)
         meta_ruta.write_text(json.dumps(
-            {"huella": huella, "version": VERSION_INDICE, "fragmentos": [f.a_dict() for f in frags]},
+            {"huella": huella, "version": VERSION_INDICE, "modelo": modelo,
+             "trozos": [len(ps) for ps in partes], "fragmentos": [f.a_dict() for f in frags]},
             ensure_ascii=False, indent=1), encoding="utf-8")
-        return cls(frags, vectores, catalogo.cargar(carpeta_fuentes))
+        pendientes_ruta.unlink(missing_ok=True)
+        return cls(frags, vectores, catalogo.cargar(carpeta_fuentes), [len(ps) for ps in partes])
 
     # -- Búsqueda ---------------------------------------------------------
+    def similitudes(self, vector_consulta) -> np.ndarray:
+        """Similitud de coseno de cada fragmento con la consulta: la de su
+        trozo más parecido."""
+        q = _normalizar(np.asarray(vector_consulta, dtype=np.float32).reshape(1, -1))
+        por_fila = (self.vectores @ q.T).ravel()
+        similitudes = np.full(len(self.fragmentos), -1.0, dtype=np.float32)
+        np.maximum.at(similitudes, self.fila, por_fila)
+        return similitudes
+
     def buscar(self, vector_consulta, k: int = 4, max_por_documento: int | None = None,
-               margen: float = 0.08) -> list[Resultado]:
-        """Los k fragmentos más similares a la consulta.
+               margen: float = 0.08, consulta: str = "") -> list[Resultado]:
+        """Los k fragmentos más pertinentes para la consulta.
+
+        Con el texto de la `consulta`, la búsqueda es híbrida (ver _hibrida):
+        combina el parecido de significado con las palabras que coinciden.
 
         Con max_por_documento, un mismo documento aporta como máximo esa
         cantidad mientras haya fragmentos de otros documentos a menos de
@@ -110,8 +249,9 @@ class Indice:
         iguales (la SPJ) no ocupa todos los puestos cuando otro documento
         trata lo mismo. Si no hay otros documentos cerca, se completa con los
         más similares, sin forzar fragmentos poco pertinentes."""
-        q = _normalizar(np.asarray(vector_consulta, dtype=np.float32).reshape(1, -1))
-        similitudes = (self.vectores @ q.T).ravel()
+        similitudes = self.similitudes(vector_consulta)
+        if consulta.strip():
+            return self._hibrida(similitudes, consulta, k, max_por_documento)
         orden = [int(i) for i in np.argsort(-similitudes)]
         if not max_por_documento or not orden:
             elegidos = orden[:k]
@@ -129,6 +269,37 @@ class Indice:
             # Puestos libres: los más similares que quedaron fuera
             elegidos += [i for i in orden if i not in elegidos][:k - len(elegidos)]
             elegidos.sort(key=lambda i: -similitudes[i])
+        return [Resultado(self.fragmentos[i], float(similitudes[i])) for i in elegidos]
+
+    def _hibrida(self, similitudes: np.ndarray, consulta: str, k: int,
+                 max_por_documento: int | None) -> list[Resultado]:
+        """Fusión de rangos (RRF) entre la búsqueda por significado y la de
+        palabras (BM25), más un empujón a los documentos que la consulta nombra
+        ("¿Qué dice Chequeado...?", "la Ley 25.326"). Con el modelo local, que
+        es pequeño, las palabras rescatan nombres propios, siglas y números de
+        ley que el vector capta mal; el vector encuentra lo que se dice con
+        otras palabras o en otro idioma."""
+        if self._palabras is None:
+            self._palabras = _Palabras([texto_para_vector(f) for f in self.fragmentos],
+                                       [f.etiqueta.split(",")[0] for f in self.fragmentos])
+        puntos = np.zeros(len(self.fragmentos))
+        for rango, i in enumerate(np.argsort(-similitudes)[:_CANDIDATOS]):
+            puntos[i] += 1 / (_RRF + rango)
+        bm25 = self._palabras.puntuar(consulta)
+        for rango, i in enumerate(np.argsort(-bm25)[:_CANDIDATOS]):
+            if bm25[i] > 0:
+                puntos[i] += 1 / (_RRF + rango)
+        puntos[self._palabras.nombrados(consulta)] += 1 / _RRF
+        orden = [int(i) for i in np.argsort(-puntos)]
+        elegidos, por_documento = [], {}
+        for i in orden[:_CANDIDATOS]:
+            if len(elegidos) == k:
+                break
+            doc = self.fragmentos[i].archivo or self.fragmentos[i].documento
+            if not max_por_documento or por_documento.get(doc, 0) < max_por_documento:
+                elegidos.append(i)
+                por_documento[doc] = por_documento.get(doc, 0) + 1
+        elegidos += [i for i in orden if i not in elegidos][:k - len(elegidos)]
         return [Resultado(self.fragmentos[i], float(similitudes[i])) for i in elegidos]
 
     def resumen(self) -> dict[str, int]:

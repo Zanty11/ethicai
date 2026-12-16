@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 
 ARCHIVO = "catalogo.json"
-CAMPOS = ("sigla", "nombre", "organismo", "ambito", "tipo", "medio", "anio", "idioma", "url", "partes", "division")
+CAMPOS = ("sigla", "nombre", "organismo", "ambito", "tipo", "medio", "anio", "idioma", "url", "partes", "division", "capitular")
 
 
 def cargar(carpeta: Path) -> dict[str, dict]:

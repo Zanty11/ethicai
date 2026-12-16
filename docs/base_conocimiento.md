@@ -18,17 +18,17 @@ Fecha de actualización del corpus: 15 de diciembre de 2026.
 | Constitución Argentina | Constitución de la Nación Argentina | Convención Nacional Constituyente | Argentina | Constitución | 1994 | es | 24 | 157 |
 | Ley 26.032 | Ley de Libertad de Expresión en Internet | Congreso de la Nación Argentina | Argentina | Ley | 2005 | es | 1 | 2 |
 | Ley 26.522 | Ley de Servicios de Comunicación Audiovisual, con notas, decretos 1225/2010, 1525/2009 y 1526/2009 y estatuto de RTA | Congreso de la Nación Argentina | Argentina | Ley | 2009 | es | 226 | 542 |
-| Ley 11.723 | Ley de Propiedad Intelectual y su Decreto 41.233/34 | Congreso de la Nación Argentina | Argentina | Ley | 1933 | es | 21 | 141 |
+| Ley 11.723 | Ley de Propiedad Intelectual y su Decreto 41.233/34 | Congreso de la Nación Argentina | Argentina | Ley | 1933 | es | 21 | 143 |
 | Ley 27.078 | Ley Argentina Digital | Congreso de la Nación Argentina | Argentina | Ley | 2014 | es | 27 | 112 |
 | Ley 25.326 | Ley de Protección de los Datos Personales | Congreso de la Nación Argentina | Argentina | Ley | 2000 | es | 15 | 51 |
 | Ley 12.908 | Estatuto del Periodista Profesional | Congreso de la Nación Argentina | Argentina | Ley (estatuto profesional) | 1946 | es | 16 | 86 |
 | Disp. 2/2023 | Recomendaciones para una Inteligencia Artificial Fiable | Subsecretaría de Tecnologías de la Información | Argentina | Disposición (directrices éticas) | 2023 | es | 27 | 72 |
 | Res. 161/2023 | Programa de Transparencia y Protección de Datos Personales en el Uso de la IA | Agencia de Acceso a la Información Pública | Argentina | Resolución | 2023 | es | 6 | 7 |
-| ADEPA 2026 | Inteligencia artificial y medios argentinos 2026 | ADEPA | Argentina | Informe | 2026 | es | 57 | 102 |
-| Guía ADEPA | Guía para el uso de la IA en los medios argentinos | ADEPA | Argentina | Guía de recomendaciones | 2025 | es | 6 | 13 |
+| ADEPA 2026 | Inteligencia artificial y medios argentinos 2026 | ADEPA | Argentina | Informe | 2026 | es | 57 | 106 |
+| Guía ADEPA | Guía para el uso de la IA en los medios argentinos | ADEPA | Argentina | Guía de recomendaciones | 2025 | es | 6 | 12 |
 | Chequeado | Política de uso de IA en Chequeado | Chequeado | Argentina | Política editorial de un medio | 2025 | es | 4 | 12 |
 | Todo Jujuy | Uso e instrumentación de la IA en Todo Jujuy | Todo Jujuy | Argentina | Declaración editorial de un medio | — | es | 2 | 5 |
-| | **Total (20 documentos)** | | | | | | **594** | **1.802** |
+| | **Total (20 documentos)** | | | | | | **594** | **1.807** |
 
 Cobertura: **los 13 documentos del reto** (la tabla "Normas argentinas
 ejercicio periodístico" que entregó el docente: Constitución, leyes, normas
@@ -109,7 +109,9 @@ página para saber después en qué página empieza cada fragmento.
 | Notas de una ley que solo comentan algunos artículos ("NOTA artículo 6º", "NOTA artículos 2º y 3º") | Se dividen por nota; basta con que los números vayan en orden |
 | Varias normas en un mismo PDF, cada una numerada desde 1 (Ley 26.522 y sus decretos; Ley 11.723 y su decreto; Disposición 2/2023 y su anexo) | La ficha del catálogo indica dónde empieza cada parte ("partes"); cada una se fragmenta por separado y su nombre entra en la cita. El decreto que solo promulga la ley se omite |
 | Líneas del índice ("1. INTRODUCCIÓN.......2") | Se descartan; un título con puntos suspensivos ("¿Y ahora qué...?") no cuenta como índice |
-| Informe con infografías, cifras y menús repetidos (ADEPA 2026) | Su numeración no es estructura: se divide en ventanas de 150 palabras ("division": "ventanas") |
+| Informe con infografías, cifras y menús repetidos (ADEPA 2026) | Su numeración no es estructura: la ficha indica sus secciones (qué cambió, hallazgos 01 a 05, nuevo escenario, situación en Argentina, desafíos, conclusiones, anexos) y cada una se divide en ventanas de 150 palabras |
+| Letra capital separada del párrafo (Guía ADEPA: "ransparentar..." y una "T" suelta, a veces junto al número siguiente, "P 03") y la introducción impresa dos veces | Con "capitular": true la letra vuelve a su palabra; la copia de la introducción se omite |
+| Números solos arriba de la página ("02", "05") | Un número con cero inicial no es número de página: numera un principio o un hallazgo |
 
 ### 2.3 Fragmentación
 
@@ -122,9 +124,10 @@ modelo copia como cita y el usuario puede buscar en el original:
 | SPJ | Pauta (viñeta ►) dentro de cada uno de los cuatro principios, más la introducción de cada principio y el preámbulo. Los principios se traducen al español | `SPJ, Minimizar el daño, pauta 6` |
 | UNESCO | Párrafo numerado (1 a 141), anotado con su sección o ámbito de actuación; el preámbulo en ventanas de 150 palabras | `UNESCO, párr. 115` |
 | Guías por secciones (MinTIC, anexo de la Disp. 2/2023) | Sección numerada ("2.1.", "3.2.1."; un primer nivel "1. Título" solo si está en mayúsculas o sigue la numeración de las secciones y no la de una lista que se está enumerando; los títulos pueden empezar con "¿"), glosario y anexos. El anexo antepone su nombre a sus secciones, que vuelven a empezar en 1. Se descartan el índice, las siglas y la bibliografía | `MinTIC, secc. 3.2.1` |
-| Otros (FENAJ, LGPD, Ley 1581 y las leyes argentinas) | "Artículo N" / "Art. N" / "Art. Nº" / "Art. N-A"; si no hay, secciones de guía; si no hay, numerales "N."; si tampoco, ventanas de 150 palabras con 30 de solape. Un artículo de más de 260 palabras se divide en trozos de 220 | `LOC, art. 22` |
+| Otros (FENAJ, LGPD, Ley 1581 y las leyes argentinas) | "Artículo N" / "Art. N" / "Art. Nº" / "Art. N-A" / "Artículo N bis" (Constitución, art. 14 bis; Ley 11.723, arts. 34, 55 y 72 bis); si no hay, secciones de guía; si no hay, numerales "N."; si tampoco, ventanas de 150 palabras con 30 de solape. Un artículo de más de 260 palabras se divide en trozos de 220 | `LOC, art. 22` |
 | Documentos con varias partes (Ley 26.522, Ley 11.723, Constitución, Disp. 2/2023, Res. 161/2023) | Cada parte con la misma regla; su nombre va en la cita | `Ley 26.522, notas, art. 32`, `Constitución Argentina, disposiciones transitorias, parte 2` |
-| Pautas de medios y el informe de ADEPA (Guía ADEPA, Chequeado, Todo Jujuy, ADEPA 2026) | Ventanas de 150 palabras con 30 de solape (no tienen artículos ni secciones numeradas) | `Chequeado, parte 4` |
+| Pautas de medios (Chequeado, Todo Jujuy) e informe de ADEPA (ADEPA 2026) | Ventanas de 150 palabras con 30 de solape (no tienen artículos ni secciones numeradas); en el informe, dentro de cada sección | `Chequeado, parte 8`, `ADEPA 2026, hallazgo 04 (1)` |
+| Guía ADEPA | Un fragmento por principio (01 a 08) | `Guía ADEPA, principio 04` |
 
 Por qué así y no en ventanas fijas: una ventana corta un principio a la mitad
 y mezcla dos artículos, lo que empeora la búsqueda y no da una referencia que
@@ -142,7 +145,7 @@ faltan los artículos vetados (28 y 55 a 59) y el 55-B, revocado: no tienen text
 Cada fragmento guarda la página donde empieza: se busca su comienzo en el texto
 "compacto" (sin espacios, guiones ni mayúsculas) de cada página; si no aparece,
 se prueba con otro trozo y, como último recurso, hereda la página del anterior.
-Los 1.802 fragmentos tienen página asignada. Con ella el enlace de cada cita abre
+Los 1.807 fragmentos tienen página asignada. Con ella el enlace de cada cita abre
 el PDF en la página correcta y resalta el texto.
 
 ### 2.5 Embeddings e índice
@@ -160,8 +163,16 @@ el PDF en la página correcta y resalta el texto.
 - Texto que se vectoriza: `documento. apartado. texto`, para que el vector
   incluya de qué norma se trata. El modelo local lee como máximo ~90 palabras,
   así que cada fragmento se divide en trozos de 60 palabras con un vector cada
-  uno (4.403 vectores para 1.802 fragmentos), y **el fragmento puntúa con su
+  uno (4.384 vectores para 1.807 fragmentos), y **el fragmento puntúa con su
   trozo más parecido** a la consulta.
+- **Apartados nombrados.** El clasificador conoce un mapa breve del corpus
+  (qué artículo o principio trata cada tema: Constitución art. 14 y censura
+  previa, art. 43 y hábeas data, Guía ADEPA principio 04 y sesgos...) y lo
+  agrega a la consulta reformulada ("...; Constitución Argentina artículo 14").
+  Un apartado nombrado así pasa delante en la búsqueda. Con las 32 preguntas
+  del docente (casos aplicados, sin nombres de normas), el apartado que él
+  indica quedó entre los 4 fragmentos recuperados en **22 de 26** preguntas
+  con fuente esperada; sin el mapa, en 1 de 26.
 - **Búsqueda híbrida.** El modelo local es más pequeño que el de Gemini y
   confunde más; por eso su orden se combina (fusión de rangos, RRF) con una
   búsqueda por palabras (BM25) y con un empujón a los documentos que la

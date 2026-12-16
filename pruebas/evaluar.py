@@ -3,6 +3,7 @@
 Uso (desde la raíz del proyecto, con GEMINI_API_KEY configurada):
     python -m pruebas.evaluar                                # todas
     python -m pruebas.evaluar --categorias multiturno,comparacion --salida resultados_extra.csv
+    python -m pruebas.evaluar --consultas preguntas_docente.csv --salida resultados_docente.csv
 
 Genera pruebas/resultados.csv (o el archivo de --salida) con la respuesta de
 cada consulta y columnas vacías para que dos evaluadores califiquen con la
@@ -39,6 +40,9 @@ def main() -> None:
                         help="solo estas categorías, separadas por comas")
     parser.add_argument("--salida", default="resultados.csv",
                         help="archivo de resultados dentro de pruebas/")
+    parser.add_argument("--ids", default="", help="solo estas consultas (P01,P06...)")
+    parser.add_argument("--consultas", default="consultas_prueba.csv",
+                        help="archivo de consultas dentro de pruebas/")
     args = parser.parse_args()
     categorias = {c.strip() for c in args.categorias.split(",") if c.strip()}
 
@@ -46,9 +50,10 @@ def main() -> None:
     indice = Indice.construir(config.CARPETA_FUENTES, config.CARPETA_INDICE, cliente)
     asistente = Asistente(cliente, indice)
 
-    with open(CARPETA / "consultas_prueba.csv", encoding="utf-8") as f:
+    with open(CARPETA / args.consultas, encoding="utf-8") as f:
         consultas = [c for c in csv.DictReader(f)
-                     if not categorias or c["categoria"] in categorias]
+                     if (not categorias or c["categoria"] in categorias)
+                     and (not args.ids or c["id"] in args.ids.split(","))]
 
     filas = []
     actual = ""                     # secuencia multiturno en curso
@@ -73,11 +78,14 @@ def main() -> None:
             tipo, texto = r.tipo, r.texto
             citas = "; ".join(citas_usadas(r.texto))
             eliminadas = "; ".join(r.citas_eliminadas)
-            similitud = f"{r.fragmentos[0].similitud:.3f}" if r.fragmentos else ""
+            similitud = (f"{max(x.similitud for x in r.fragmentos):.3f}"
+                         if r.fragmentos else "")
         except Exception as e:  # se registra el error y se continúa
             tipo, texto, citas, eliminadas, similitud = "error", str(e), "", "", ""
         segundos = time.perf_counter() - inicio
+        fuentes = "; ".join(x.fragmento.etiqueta for x in r.fragmentos) if tipo != "error" else ""
         filas.append({**c, "tipo_obtenido": tipo, "segundos": f"{segundos:.1f}",
+                      "fuentes": fuentes,
                       "similitud_max": similitud, "citas": citas,
                       "citas_eliminadas": eliminadas, "respuesta": texto,
                       "evaluador1": "", "evaluador2": "", "observaciones": ""})

@@ -9,7 +9,7 @@ Fecha: 10 de diciembre de 2026.
 
 **Dos niveles de prueba:**
 
-1. **Pruebas automáticas** (`python -m pytest`): 92 pruebas con un modelo
+1. **Pruebas automáticas** (`python -m pytest`): 95 pruebas con un modelo
    simulado, sin internet ni claves. Verifican la lógica determinista: ingesta,
    verificación de citas, flujo de la conversación, modelos de respaldo,
    historial, idiomas y mensajes de error.
@@ -151,6 +151,7 @@ trazabilidad o la experiencia), **baja** (forma).
 | E17 | Corpus de Argentina | Ley 26.522 y otros 12 documentos | El art. 166 de la Ley 26.522 se tragaba 61.000 palabras (notas, decretos, estatuto); los encabezados alternos del libro quedaban en el texto; las notas «NOTA artículo 6º» no se separaban; títulos de sección con «¿» o con «...» se perdían; ids repetidos en la Disp. 2/2023 | El PDF reúne varias normas numeradas desde 1; los encabezados cambian entre páginas pares e impares; las notas saltan números | Alta | Partes declaradas en el catálogo, encabezados cortos frecuentes, notas en orden con saltos, secciones que siguen la numeración, ids únicos | Corregido | 1.302 fragmentos argentinos; Ley 26.522 en ley, notas, reglamentación, 3 decretos y estatuto; los demás documentos solo pierden 10 ventanas repetidas y ganan 3 secciones en el anexo de MinTIC |
 | E18 | Construcción del índice | Corpus argentino | El índice no se pudo construir y la app dejó de buscar: «429 RESOURCE_EXHAUSTED, Embed content requests per day» | La capa gratuita de embeddings de Gemini admite ~1.000 textos al día; faltaban 1.307 y la misma cuota convierte las consultas. Lo calculado se perdía porque el índice se guardaba al final | Crítica | Embeddings con un modelo local multilingüe (`fastembed`, sin cuota), un vector por trozo y búsqueda híbrida con BM25; el avance se guarda por lotes y, sin cuota, se sigue con el índice anterior | Corregido | 1.802 fragmentos indexados en 89 s sin API; 23/24 consultas de control con el documento correcto entre los 4 primeros; cita «Ley 12.908, art. 5» verificada y resaltada en el PDF |
 | E19 | Uso de cuota | Todas las consultas | Cada mensaje gastaba dos llamadas de Gemini (clasificar y redactar), y la misma pregunta repetida volvía a gastarlas | Todo el flujo usaba el mismo proveedor y no había memoria | Media | Groq clasifica (Gemini de respaldo) y Gemini solo redacta; las preguntas repetidas al inicio de una conversación se responden desde la memoria | Corregido | 5 pruebas automáticas: clasificación externa, respaldo de Gemini, configuración, pregunta repetida sin llamadas y límite de la memoria |
+| E20 | Preguntas del docente | 32 preguntas de revisión | Las normas que indica el docente (Constitución arts. 14, 19, 32, 42, 43 y 14 bis; Guía ADEPA principios 01 a 07; ADEPA 2026 hallazgo 04) casi nunca se recuperaban: 1 de 26 entre los 4 primeros. El art. 14 bis estaba pegado al 14, la Guía ADEPA en «partes» sin número de principio y sin su primera letra, y la noticia falsa se rechazaba como fuera de alcance sin explicar por qué | Casos aplicados frente a normas generales; artículos «bis» no reconocidos; letra capital separada y números de principio tomados como números de página; el clasificador trataba un pedido de contenido engañoso como ajeno al tema | Alta | Mapa del corpus en el clasificador y empujón a los apartados nombrados; artículos «bis»; Guía ADEPA por principios y ADEPA 2026 por secciones y hallazgos; los pedidos de contenido engañoso se responden negándose y explicando, y los «responde sí o no» explican por qué no se puede | Corregido | 22 de 26 con el apartado esperado entre los 4 recuperados; 4 pruebas automáticas nuevas; respuestas completas en `pruebas/resultados_docente.csv` |
 
 ## 6. Indicadores que requieren evaluación humana
 
@@ -175,7 +176,7 @@ Procedimiento propuesto (dos evaluadores, por separado):
 
 ## 7. Pruebas automáticas
 
-92 pruebas, todas en verde (`python -m pytest`, unos dos minutos). Cubren:
+95 pruebas, todas en verde (`python -m pytest`, unos dos minutos). Cubren:
 
 - **Ingesta**: numeración secuencial, negrita doble, fragmentos de la FIP, la
   SPJ y la UNESCO, páginas, documento nuevo con artículos y ficha, documento

@@ -101,14 +101,17 @@ def quitar_encabezados(paginas: list[str], bordes: int = 3) -> list[str]:
         for l in {forma(x) for x in ls[:bordes] + ls[-bordes:] if x.strip()}:
             veces[l] = veces.get(l, 0) + 1
     total = len(paginas)
+    # Un número solo se juzga aparte (número de página o no): como "forma"
+    # quita las cifras, "02", "05" y "08" contarían como la misma línea
     repetidas = {l for l, n in veces.items()
-                 if not _ENCABEZADO_ARTICULO.match(l)
+                 if l != "#" and not _ENCABEZADO_ARTICULO.match(l)
                  and (n >= max(3, total * 0.4)
                       or (len(l.split()) <= 3 and n >= max(15, total * 0.08)))}
 
     def sobra(linea: str) -> bool:
         x = linea.strip()
-        return not x or forma(x) in repetidas or bool(re.fullmatch(r"\d{1,4}", x))
+        # "02" no es un número de página: suele numerar un principio o un hallazgo
+        return not x or forma(x) in repetidas or bool(re.fullmatch(r"[1-9]\d{0,3}", x))
 
     limpias = []
     for ls in lineas:
@@ -359,11 +362,18 @@ def dividir_articulos(texto: str, salto_maximo: int = 3) -> list[tuple[str, str]
     texto ("9", "55-A") y el cuerpo del artículo."""
     candidatos = re.finditer(
         r"(?:(?<=\n)|^)\s*(?:NOTA\s+[Aa]rt[íi]culos?|ART[ÍI]CULO|Art[íi]culo|Art\.?)\s*(\d{1,3})(?:[º°ª]|\b)"
-        r"(?:\s*-\s*([A-Z])\b)?[ º°ª.:\-–]*", texto)
-    bloques, ultimo, letra = [], 0, ""
+        r"(?:\s*-\s*([A-Z])\b|\s+(bis|ter|quater)\b)?[ º°ª.:\-–]*", texto)
+    bloques, ultimo, letra, latino = [], 0, "", ""
     for m in candidatos:
-        n, sufijo = int(m.group(1)), m.group(2) or ""
+        n, sufijo, agregado = int(m.group(1)), m.group(2) or "", m.group(3) or ""
         nota = m.group(0).lstrip().startswith("NOTA")
+        if agregado:  # "Artículo 14 bis", agregado por una reforma tras el 14
+            orden = ("", "bis", "ter", "quater")
+            valido = n == ultimo and orden.index(agregado) == orden.index(latino) + 1
+            if valido:
+                bloques.append((f"{n} {agregado}", m.start(), m.end()))
+                latino = agregado
+            continue
         if sufijo:
             valido = n == ultimo and ord(sufijo) == (ord(letra) + 1 if letra else ord("A"))
         elif nota:  # solo se anotan algunos artículos: basta con que vayan en orden
@@ -372,7 +382,7 @@ def dividir_articulos(texto: str, salto_maximo: int = 3) -> list[tuple[str, str]
             valido = ultimo < n <= ultimo + 1 + salto_maximo
         if valido:
             bloques.append((f"{n}-{sufijo}" if sufijo else str(n), m.start(), m.end()))
-            ultimo, letra = n, sufijo
+            ultimo, letra, latino = n, sufijo, ""
     resultado = []
     for i, (numero, _, fin_encabezado) in enumerate(bloques):
         fin = bloques[i + 1][1] if i + 1 < len(bloques) else len(texto)
@@ -465,8 +475,8 @@ def dividir_secciones(texto: str) -> list[tuple[str, str, str]]:
 
 
 def _clave(numero) -> str:
-    """Parte del id de un fragmento: 7 -> "007", "55-A" -> "055a"."""
-    n, _, sufijo = str(numero).partition("-")
+    """Parte del id de un fragmento: 7 -> "007", "55-A" -> "055a", "14 bis" -> "014bis"."""
+    n, _, sufijo = str(numero).replace(" ", "-").partition("-")
     return f"{int(n):03d}{sufijo.lower()}"
 
 
@@ -535,6 +545,10 @@ def fragmentar_generico(texto: str, nombre: str, ficha: dict | None = None) -> l
     partes = ficha.get("partes") or []
     if not partes:
         return _ids_unicos(_fragmentar_bloque(texto, sigla, documento, base, solo_ventanas=solo_ventanas))
+    if ficha.get("capitular"):
+        # La capital de un párrafo puede quedar junto al número del siguiente
+        # ("P 03"): se separa para que cada una vaya con su bloque
+        texto = re.sub(r"(?m)^([A-ZÁÉÍÓÚÑ]) (\d{1,2})$", r"\1\n\2", texto)
     frags = []
     for parte, bloque in dividir_partes(texto, partes):
         if parte.get("omitir"):
@@ -548,12 +562,37 @@ def fragmentar_generico(texto: str, nombre: str, ficha: dict | None = None) -> l
         primera, _, resto = bloque.partition("\n")
         if len(primera.strip()) <= 30:
             bloque = resto
+        if ficha.get("capitular"):
+            bloque = _recuperar_capitular(bloque)
         clave = _slug(nombre_parte)
-        for f in _fragmentar_bloque(bloque, f"{sigla}, {nombre_parte}", documento,
-                                    f"{base}-{clave}", minimo=1, solo_ventanas=solo_ventanas):
-            f.apartado = f"{nombre_parte[:1].upper()}{nombre_parte[1:]}. {f.apartado}"
+        titulo = f"{nombre_parte[:1].upper()}{nombre_parte[1:]}"
+        de_la_parte = _fragmentar_bloque(bloque, f"{sigla}, {nombre_parte}", documento,
+                                         f"{base}-{clave}", minimo=1, solo_ventanas=solo_ventanas)
+        if de_la_parte and all(f.apartado.startswith("Parte ") for f in de_la_parte):
+            # Sin estructura propia: "Guía ADEPA, principio 04" o
+            # "ADEPA 2026, hallazgo 04 (2)", en lugar de "..., parte 2"
+            varios = len(de_la_parte) > 1
+            for k, f in enumerate(de_la_parte, start=1):
+                sufijo = f" ({k})" if varios else ""
+                f.etiqueta, f.apartado = f"{sigla}, {nombre_parte}{sufijo}", f"{titulo}{sufijo}"
+            frags += de_la_parte
+            continue
+        for f in de_la_parte:
+            f.apartado = f"{titulo}. {f.apartado}"
             frags.append(f)
     return _ids_unicos(frags)
+
+
+def _recuperar_capitular(bloque: str) -> str:
+    """En algunos diseños la letra capital del primer párrafo se extrae aparte,
+    al final del bloque: "ransparentar y explicitar... T" -> "Transparentar y
+    explicitar..."."""
+    lineas = bloque.rstrip().split("\n")
+    if len(lineas) > 1 and re.fullmatch(r"[A-ZÁÉÍÓÚÑ]", lineas[-1].strip()):
+        letra, resto = lineas[-1].strip(), "\n".join(lineas[:-1]).lstrip()
+        if resto[:1].islower():
+            return letra + resto
+    return bloque
 
 
 def _slug(texto: str) -> str:

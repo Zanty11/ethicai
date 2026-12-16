@@ -39,7 +39,7 @@ class Resultado:
 
 # Sube este número cuando cambie cómo se fragmentan o describen los documentos:
 # el índice se rehace, pero reutiliza los vectores de los textos que no cambiaron.
-VERSION_INDICE = 6  # 5: documentos con varias partes; 6: modelo local, un vector por trozo
+VERSION_INDICE = 7  # 5: documentos con varias partes; 6: modelo local, un vector por trozo; 7: arts. "bis", principios y hallazgos de ADEPA
 
 
 def _leer_pendientes(ruta: Path, modelo: str) -> dict[str, np.ndarray]:
@@ -71,6 +71,12 @@ def _normalizar_texto(texto: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", sin_tildes))
 
 
+def _forma_apartado(texto: str) -> str:
+    """"Constitución Argentina artículo 14" y la etiqueta "Constitución
+    Argentina, art. 14" quedan iguales: "constitucion argentina art 14"."""
+    return re.sub(r"\barticulos?\b", "art", _normalizar_texto(texto))
+
+
 def _palabras(texto: str) -> list[str]:
     return [p for p in _normalizar_texto(texto).split() if p not in _VACIAS and len(p) > 1]
 
@@ -78,7 +84,8 @@ def _palabras(texto: str) -> list[str]:
 class _Palabras:
     """BM25 sobre los fragmentos, y los documentos que nombra una consulta."""
 
-    def __init__(self, textos: list[str], siglas: list[str], k1: float = 1.2, b: float = 0.75):
+    def __init__(self, textos: list[str], siglas: list[str], etiquetas: list[str] | None = None,
+                 k1: float = 1.2, b: float = 0.75):
         self.k1, self.b = k1, b
         docs = [_palabras(t) for t in textos]
         self.largos = np.array([len(d) for d in docs], dtype=np.float32)
@@ -96,6 +103,12 @@ class _Palabras:
             nombres |= {p.lower() for p in sigla.split() if p.isupper() and len(p) >= 3}
             for nombre in nombres - {""}:
                 self.por_nombre.setdefault(nombre, []).append(i)
+        # "Constitución Argentina, art. 43 (2)" -> "constitucion argentina art 43"
+        self.por_apartado: dict[str, list[int]] = {}
+        for i, etiqueta in enumerate(etiquetas or []):
+            clave = _forma_apartado(re.sub(r"\s*\(\d+\)$", "", etiqueta))
+            if re.search(r"\d", clave):
+                self.por_apartado.setdefault(clave, []).append(i)
 
     def puntuar(self, consulta: str) -> np.ndarray:
         puntos = np.zeros(self.n)
@@ -108,6 +121,11 @@ class _Palabras:
                 norma = self.k1 * (1 - self.b + self.b * self.largos[i] / self.media)
                 puntos[i] += idf * veces * (self.k1 + 1) / (veces + norma)
         return puntos
+
+    def apartados(self, consulta: str) -> list[int]:
+        texto = f" {_forma_apartado(consulta)} "
+        return sorted({i for clave, filas in self.por_apartado.items()
+                       if f" {clave} " in texto for i in filas})
 
     def nombrados(self, consulta: str) -> list[int]:
         texto = f" {_normalizar_texto(consulta)} "
@@ -281,7 +299,8 @@ class Indice:
         otras palabras o en otro idioma."""
         if self._palabras is None:
             self._palabras = _Palabras([texto_para_vector(f) for f in self.fragmentos],
-                                       [f.etiqueta.split(",")[0] for f in self.fragmentos])
+                                       [f.etiqueta.split(",")[0] for f in self.fragmentos],
+                                       [f.etiqueta for f in self.fragmentos])
         puntos = np.zeros(len(self.fragmentos))
         for rango, i in enumerate(np.argsort(-similitudes)[:_CANDIDATOS]):
             puntos[i] += 1 / (_RRF + rango)
@@ -290,6 +309,10 @@ class Indice:
             if bm25[i] > 0:
                 puntos[i] += 1 / (_RRF + rango)
         puntos[self._palabras.nombrados(consulta)] += 1 / _RRF
+        # Un apartado nombrado con su número ("Constitución Argentina artículo
+        # 14", "Guía ADEPA principio 04"; el clasificador los agrega a la
+        # consulta) pasa delante: es el texto exacto de la norma que se busca
+        puntos[self._palabras.apartados(consulta)] += 2 / _RRF
         orden = [int(i) for i in np.argsort(-puntos)]
         elegidos, por_documento = [], {}
         for i in orden[:_CANDIDATOS]:

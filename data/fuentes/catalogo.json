@@ -243,7 +243,53 @@
     "anio": 2026,
     "idioma": "es",
     "url": "https://adepa.org.ar/wp-content/uploads/2026/09/Inteligencia-artificial-y-medios-argentinos-2026-adopcion-gobernanza-y-sostenibilidad.pdf",
-    "division": "ventanas"
+    "division": "ventanas",
+    "partes": [
+      {
+        "inicio": "^QUÉ CAMBIÓ EN UN AÑO$",
+        "nombre": "qué cambió en un año"
+      },
+      {
+        "inicio": "^01$",
+        "nombre": "hallazgo 01"
+      },
+      {
+        "inicio": "^02$",
+        "nombre": "hallazgo 02"
+      },
+      {
+        "inicio": "^03$",
+        "nombre": "hallazgo 03"
+      },
+      {
+        "inicio": "^04$",
+        "nombre": "hallazgo 04"
+      },
+      {
+        "inicio": "^05$",
+        "nombre": "hallazgo 05"
+      },
+      {
+        "inicio": "^NUEVO ESCENARIO$",
+        "nombre": "nuevo escenario"
+      },
+      {
+        "inicio": "^SITUACIÓN EN ARGENTINA$",
+        "nombre": "situación en Argentina"
+      },
+      {
+        "inicio": "^DESAFÍOS$",
+        "nombre": "desafíos"
+      },
+      {
+        "inicio": "^CONCLUSIONES$",
+        "nombre": "conclusiones"
+      },
+      {
+        "inicio": "^ANEXOS$",
+        "nombre": "anexos"
+      }
+    ]
   },
   "AR-11-ADEPA-Guia-IA-Medios.pdf": {
     "sigla": "Guía ADEPA",
@@ -254,7 +300,51 @@
     "medio": "IA en medios",
     "anio": 2025,
     "idioma": "es",
-    "url": "https://adepa.org.ar/recomendacionesusoiaenmedios/guia-para-el-uso-de-la-ia-en-los-medios-argentinos.pdf"
+    "url": "https://adepa.org.ar/recomendacionesusoiaenmedios/guia-para-el-uso-de-la-ia-en-los-medios-argentinos.pdf",
+    "division": "ventanas",
+    "capitular": true,
+    "partes": [
+      {
+        "inicio": "^INTRODUCCIÓN$",
+        "omitir": true
+      },
+      {
+        "inicio": "^02$",
+        "nombre": "principio 02"
+      },
+      {
+        "inicio": "^01$",
+        "nombre": "principio 01"
+      },
+      {
+        "inicio": "^03$",
+        "nombre": "principio 03"
+      },
+      {
+        "inicio": "^05$",
+        "nombre": "principio 05"
+      },
+      {
+        "inicio": "^04$",
+        "nombre": "principio 04"
+      },
+      {
+        "inicio": "^06$",
+        "nombre": "principio 06"
+      },
+      {
+        "inicio": "^08$",
+        "nombre": "principio 08"
+      },
+      {
+        "inicio": "^07$",
+        "nombre": "principio 07"
+      },
+      {
+        "inicio": "^EQUIPO DE TRABAJO$",
+        "omitir": true
+      }
+    ]
   },
   "AR-12-Chequeado-Politica-IA.pdf": {
     "sigla": "Chequeado",

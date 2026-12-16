@@ -821,7 +821,7 @@ def test_partes_sin_estructura_y_pocos_articulos():
     ficha = {"sigla": "Res. 1/2023", "partes": [{"inicio": "^ANEXO$", "nombre": "anexo"}]}
     etiquetas = [f.etiqueta for f in ingesta.fragmentar(texto, "res.pdf", ficha)]
     assert etiquetas[:3] == ["Res. 1/2023, art. 1", "Res. 1/2023, art. 2", "Res. 1/2023, art. 3"]
-    assert etiquetas[3:5] == ["Res. 1/2023, anexo, parte 1", "Res. 1/2023, anexo, parte 2"]
+    assert etiquetas[3:5] == ["Res. 1/2023, anexo (1)", "Res. 1/2023, anexo (2)"]
 
 
 def test_secciones_que_siguen_la_numeracion():
@@ -1374,3 +1374,46 @@ def test_memoria_de_respuestas_limitada(monkeypatch, indice):
     b = Asistente(ClienteSimulado(), indice, umbral=0.0)
     b.procesar("uno sobre IA", [])
     assert not b.memoria
+
+
+def test_articulos_bis_de_una_reforma():
+    texto = ("ARTÍCULO 1.- Todos los habitantes gozan de publicar sus ideas por la prensa sin censura previa.\n"
+             "ARTÍCULO 1 bis.- El trabajo en sus diversas formas gozará de la protección de las leyes.\n"
+             "ARTÍCULO 2.- En la Nación Argentina no hay esclavos: los pocos que hoy existen quedan libres.\n"
+             "ARTÍCULO 2 ter.- Un agregado fuera de orden que no debe contar como artículo nuevo.\n")
+    assert [n for n, _ in ingesta.dividir_articulos(texto)] == ["1", "1 bis", "2"]
+    assert ingesta._clave("14 bis") == "014bis"
+
+
+def test_principios_numerados_con_letra_capital_aparte():
+    # Como la Guía ADEPA: "02" arriba de la página, la capital al final del
+    # bloque o junto al número del siguiente ("P 03")
+    paginas = ["Portada de la guía\ncon su título", "INTRODUCCIÓN\ntexto de la introducción repetida",
+               "02\nransparentar siempre el uso de IA en las producciones periodísticas.\nT\n01\n"
+               "riorizar la IA como herramienta con supervisión humana en todas las etapas.\nP 03\n"
+               "rabajar para mitigar los riesgos de la IA para terceros y trabajadores.\nT",
+               "EQUIPO DE TRABAJO\nnombres"]
+    ficha = {"sigla": "Guía X", "division": "ventanas", "capitular": True,
+             "partes": [{"inicio": "^INTRODUCCIÓN$", "omitir": True}]
+             + [{"inicio": f"^0{n}$", "nombre": f"principio 0{n}"} for n in (2, 1, 3)]
+             + [{"inicio": "^EQUIPO DE TRABAJO$", "omitir": True}]}
+    texto = "\n".join(ingesta.quitar_encabezados(paginas))
+    frags = {f.etiqueta: f.texto for f in ingesta.fragmentar_generico(texto, "guia.pdf", ficha)}
+    assert frags["Guía X, principio 02"].startswith("Transparentar siempre")
+    assert frags["Guía X, principio 01"].startswith("Priorizar la IA")
+    assert frags["Guía X, principio 03"].startswith("Trabajar para mitigar")
+    assert not any("repetida" in t or "nombres" in t for t in frags.values())
+
+
+def test_apartado_nombrado_en_la_consulta_pasa_delante():
+    from ethicai.indice import Indice
+    datos = [("Constitución Argentina", "art. 14", "publicar ideas por la prensa sin censura previa"),
+             ("Constitución Argentina", "art. 19", "acciones privadas de los hombres"),
+             ("Guía ADEPA", "principio 04", "sesgos y estereotipos en los datos"),
+             ("SPJ", "pauta 1", "filtrar comentarios de lectores con inteligencia artificial")]
+    frags = [ingesta.Fragmento(id=f"f{n}", etiqueta=f"{s}, {a}", documento=s, apartado=a, texto=t,
+                               archivo=f"{s}.pdf") for n, (s, a, t) in enumerate(datos)]
+    ind = Indice(frags, [[0, 1], [0, 1], [0, 1], [1, 0]])
+    consulta = "Filtrar comentarios con IA y censura. Constitución Argentina artículo 14; Guía ADEPA principio 04"
+    r = ind.buscar([1, 0], 3, consulta=consulta)
+    assert {x.fragmento.etiqueta for x in r[:2]} == {"Constitución Argentina, art. 14", "Guía ADEPA, principio 04"}

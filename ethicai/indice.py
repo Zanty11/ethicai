@@ -39,7 +39,7 @@ class Resultado:
 
 # Sube este número cuando cambie cómo se fragmentan o describen los documentos:
 # el índice se rehace, pero reutiliza los vectores de los textos que no cambiaron.
-VERSION_INDICE = 7  # 5: documentos con varias partes; 6: modelo local, un vector por trozo; 7: arts. "bis", principios y hallazgos de ADEPA
+VERSION_INDICE = 8  # 5: documentos con varias partes; 6: modelo local, un vector por trozo; 7: arts. "bis", principios y hallazgos de ADEPA; 8: bloques sin estructura citados por página
 
 
 def _leer_pendientes(ruta: Path, modelo: str) -> dict[str, np.ndarray]:

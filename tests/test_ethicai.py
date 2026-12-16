@@ -1417,3 +1417,23 @@ def test_apartado_nombrado_en_la_consulta_pasa_delante():
     consulta = "Filtrar comentarios con IA y censura. Constitución Argentina artículo 14; Guía ADEPA principio 04"
     r = ind.buscar([1, 0], 3, consulta=consulta)
     assert {x.fragmento.etiqueta for x in r[:2]} == {"Constitución Argentina, art. 14", "Guía ADEPA, principio 04"}
+
+
+def test_bloques_sin_estructura_se_citan_por_pagina():
+    frags = [ingesta.Fragmento(id=f"c{k}", etiqueta=f"Chequeado, parte {k}", documento="Chequeado",
+                               apartado=f"parte {k}", texto="...", pagina=p)
+             for k, p in ((1, 1), (2, 1), (3, 2))]
+    frags.append(ingesta.Fragmento(id="x", etiqueta="FIP, art. 3", documento="FIP",
+                                   apartado="art. 3", texto="...", pagina=1))
+    ingesta.nombrar_por_pagina(frags)
+    assert [f.etiqueta for f in frags] == ["Chequeado, pág. 1 (1)", "Chequeado, pág. 1 (2)",
+                                           "Chequeado, pág. 2", "FIP, art. 3"]
+    assert frags[2].apartado == "pág. 2"
+    from ethicai.i18n import etiqueta_visible
+    assert etiqueta_visible("Chequeado, pág. 2", "en") == "Chequeado, p. 2"
+    from ethicai import citas
+    citas.registrar_siglas(["Chequeado"])
+    try:
+        assert citas_usadas("Según [Chequeado, pág. 1 (2)] ...") == ["Chequeado, pág. 1 (2)"]
+    finally:
+        citas.registrar_siglas([])

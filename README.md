@@ -10,10 +10,22 @@ Autores: Santiago Matute y Andrés Cuenca (2026).
 (sin registro; si estuvo varios días sin visitas, pulsa el botón para
 despertarla y espera menos de un minuto).
 
-EthicAI no emite veredictos: identifica los valores en conflicto, cita los
-artículos pertinentes de la **Carta Mundial de Ética para Periodistas (FIP)**,
-el **Código de Ética de la SPJ (2026)** y la **Recomendación de la UNESCO sobre
-la ética de la IA**, y devuelve la decisión al usuario con preguntas.
+EthicAI no emite veredictos: identifica los valores en conflicto, cita el
+artículo o principio pertinente de **20 documentos** (1.807 fragmentos) y
+devuelve la decisión al usuario con preguntas:
+
+- **Internacionales:** Carta Mundial de Ética para Periodistas (FIP), Código
+  de Ética de la SPJ (2026) y Recomendación de la UNESCO sobre la ética de la IA.
+- **Brasil:** código de ética de la FENAJ y LGPD.
+- **Colombia:** Ley 1581 de 2012 y Guía Ética de IA de MinTIC.
+- **Argentina:** Constitución Nacional, leyes de datos personales, propiedad
+  intelectual, servicios audiovisuales, internet y estatuto del periodista,
+  normas de IA de la Jefatura de Gabinete y la AAIP, Guía e informe 2026 de
+  ADEPA y las políticas de IA de Chequeado y Todo Jujuy.
+
+Cada cita se puede pulsar para leer el texto original resaltado en el PDF, y
+la conversación se puede guardar en PDF con los textos citados. En el celular
+se instala como app ("Añadir a pantalla de inicio").
 
 ## Arquitectura
 
@@ -22,7 +34,8 @@ la ética de la IA**, y devuelve la decisión al usuario con preguntas.
 | Presentación | Streamlit | `app.py` |
 | Orquestación | Python (flujo por estados, clasificador JSON) | `ethicai/orquestador.py` |
 | Conocimiento | Fragmentación por artículo + embeddings locales multilingües (`fastembed`) + búsqueda híbrida (vectores + BM25) sobre un índice NumPy | `ethicai/ingesta.py`, `ethicai/vectores.py`, `ethicai/indice.py` |
-| Generación | Gemini 3.5 Flash (Google AI Studio) | `ethicai/llm.py`, `ethicai/prompts.py` |
+| Clasificación | Groq (`gpt-oss-120b`), con Gemini de respaldo | `ethicai/externo.py`, `ethicai/llm.py` |
+| Generación | Gemini 3.5 Flash (Google AI Studio), con modelos y proveedor de respaldo | `ethicai/llm.py`, `ethicai/prompts.py` |
 | Control de citas | Verificación de citas contra los fragmentos recuperados | `ethicai/citas.py` |
 
 ## Documentación
@@ -177,8 +190,9 @@ ethicai/
 data/fuentes/              PDF de la base de conocimiento y su catálogo
 static/fuentes/            copia de los PDF que sirve la app (se crea sola, no va a git)
 static/pdfjs/              visor PDF.js 6.5.438 de Mozilla (Apache 2.0) que resalta la cita
+static/manifest.json       app instalable en el celular (íconos: static/crear_iconos.py)
 tests/                     pruebas automáticas (pytest)
-pruebas/                   54 consultas de prueba, script de evaluación y resultados
+pruebas/                   54 consultas de prueba, las 32 preguntas del docente, script de evaluación y resultados
 docs/                      documentación técnica, manual, informe de pruebas y plan
 ```
 
@@ -196,5 +210,13 @@ fragmento completo y, si cruza un salto de página, sus primeras palabras.
   al siguiente sin esperar; con todos saturados, las respuestas tardan más.
 - La recuperación documental reduce las respuestas sin respaldo, pero no las
   elimina; el usuario debe verificar las citas en el documento original.
-- El umbral de similitud (0,60) es un valor inicial que debe calibrarse con
-  los resultados de `pruebas/evaluar.py`.
+- El umbral de similitud (0,35 con el modelo local) se calibró con la batería
+  de `pruebas/`: las consultas del dominio obtuvieron 0,38 a 0,86 y las de
+  fuera de dominio 0,18 a 0,46 (estas las descarta antes el clasificador).
+- El "mapa del corpus" que ayuda al clasificador a nombrar el artículo o
+  principio de cada tema (`ethicai/prompts.py`) se mantiene a mano: al agregar
+  un documento hay que sumarlo allí.
+- La base todavía no incluye normativa de Ecuador; ante una consulta de otra
+  jurisdicción, el bot debe aclarar que los documentos no son de ese país.
+- La app necesita ~700 MB de memoria por el modelo de búsqueda local: entra en
+  Streamlit Community Cloud, pero no en servidores gratuitos de 512 MB.

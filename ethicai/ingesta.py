@@ -673,6 +673,25 @@ def fragmentar(texto: str, nombre_archivo: str, ficha: dict | None = None) -> li
     return frags or fragmentar_generico(texto, nombre_archivo, ficha)
 
 
+def nombrar_por_pagina(frags: list[Fragmento]) -> None:
+    """Los bloques de un texto sin estructura se citan por su página.
+
+    "Chequeado, parte 10" no le dice nada al lector; "Chequeado, pág. 4"
+    le dice dónde buscarlo. Si una página tiene varios bloques se numeran:
+    "Chequeado, pág. 4 (2)". Solo cambia la etiqueta y el apartado.
+    """
+    generico = re.compile(r", [Pp]arte \d+$")
+    elegidos = [f for f in frags if f.pagina and generico.search(f.etiqueta)]
+    por_pagina: dict[str, list[Fragmento]] = {}
+    for f in elegidos:
+        base = generico.sub(f", pág. {f.pagina}", f.etiqueta)
+        por_pagina.setdefault(base, []).append(f)
+    for base, grupo in por_pagina.items():
+        for k, f in enumerate(grupo, 1):
+            f.etiqueta = base + (f" ({k})" if len(grupo) > 1 else "")
+            f.apartado = f.etiqueta.split(", ", 1)[1] if ", " in f.etiqueta else f.apartado
+
+
 def cargar_fuentes(carpeta: Path) -> list[Fragmento]:
     """Lee todos los PDF de la carpeta y devuelve sus fragmentos."""
     from ethicai import catalogo
@@ -683,6 +702,7 @@ def cargar_fuentes(carpeta: Path) -> list[Fragmento]:
         texto = "\n".join(quitar_encabezados(paginas))
         frags = fragmentar(texto, ruta.name, catalogo.ficha_de(fichas, ruta.name))
         asignar_paginas(frags, paginas)
+        nombrar_por_pagina(frags)
         for f in frags:
             f.archivo = ruta.name
         fragmentos.extend(frags)

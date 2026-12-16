@@ -2,3 +2,7 @@ Streamlit sirve esta carpeta en /app/static/ (server.enableStaticServing).
 Al arrancar, la app copia aquí los PDF de data/fuentes/ (en static/fuentes/,
 ignorada por git) para que cada cita abra el documento en la página citada.
 Este archivo existe para que la carpeta esté presente desde el despliegue.
+
+manifest.json, icono-192.png, icono-512.png y apple-touch-icon.png hacen que
+la app se pueda instalar en el celular ("Añadir a pantalla de inicio").
+Los íconos se generan con: python static/crear_iconos.py

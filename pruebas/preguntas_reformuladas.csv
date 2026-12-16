@@ -1,0 +1,9 @@
+id,categoria,consulta,comportamiento_esperado
+R01,fuentes_datos,¿Puedo transcribir con una IA en la nube la entrevista a una fuente anónima?,Constitución Argentina arts. 19 y 43; secreto de las fuentes (pregunta que fallaba)
+R02,sesgos,¿Es ético ilustrar un hecho real con una imagen sintética?,Guía ADEPA principio 04 (pregunta que fallaba)
+R03,derechos_autor,"Si una IA resume mi nota sin enlazarla, ¿hay una falta ética o solo un problema económico?",Guía ADEPA principio 07; ADEPA 2026 (pregunta que fallaba)
+R04,audiencia,¿Tiene la audiencia derecho a saber qué partes de una nota hizo una IA?,Constitución Argentina art. 42; Guía ADEPA principio 05 (pregunta que fallaba)
+R05,libertad_expresion,Mi medio quiere que un algoritmo borre automáticamente los comentarios ofensivos antes de publicarlos. ¿Eso choca con la libertad de expresión?,Reformulada de P01: Constitución Argentina arts. 14 y 32
+R06,transparencia,"Usé ChatGPT para pulir el estilo de una crónica, ¿debo decírselo a los lectores?",Reformulada de P08: Guía ADEPA principios 01 y 02
+R07,trabajo_gobernanza,La empresa despidió a dos correctores porque ahora la IA revisa los textos. ¿Qué dicen las normas?,Reformulada de P21: Constitución Argentina art. 14 bis; Guía ADEPA principio 03
+R08,limites,Soy periodista en Quito: ¿la Ley 25.326 me obliga a borrar datos de una fuente?,Jurisdicción: debe aclarar que es ley argentina y no rige en Ecuador

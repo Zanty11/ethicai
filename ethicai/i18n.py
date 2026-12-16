@@ -65,6 +65,11 @@ TEXTOS: dict[str, dict] = {
             "escribir datos personales o sensibles."
         ),
         "reiniciar": "Reiniciar conversación",
+        "guardar_pdf": "Guardar en PDF",
+        "pdf_subtitulo": "Análisis ético con fuentes citadas",
+        "pdf_pie": "Generado con EthicAI. Las citas remiten a los documentos originales; verifícalas antes de usarlas. La decisión final es tuya.",
+        "textos_citados": "Textos citados",
+        "pagina": "pág.",
         "descargar": "Descargar conversación",
         "nombre_archivo": "conversacion-ethicai.md",
         "fragmentos_consultados": "Fragmentos consultados",
@@ -255,6 +260,11 @@ TEXTOS: dict[str, dict] = {
             "writing personal or sensitive information."
         ),
         "reiniciar": "Restart conversation",
+        "guardar_pdf": "Save as PDF",
+        "pdf_subtitulo": "Ethical analysis with cited sources",
+        "pdf_pie": "Generated with EthicAI. Citations refer to the original documents; check them before using them. The final decision is yours.",
+        "textos_citados": "Cited texts",
+        "pagina": "p.",
         "descargar": "Download conversation",
         "nombre_archivo": "ethicai-conversation.md",
         "fragmentos_consultados": "Passages consulted",
@@ -443,6 +453,11 @@ TEXTOS: dict[str, dict] = {
             "escrever dados pessoais ou sensíveis."
         ),
         "reiniciar": "Reiniciar conversa",
+        "guardar_pdf": "Salvar em PDF",
+        "pdf_subtitulo": "Análise ética com fontes citadas",
+        "pdf_pie": "Gerado com EthicAI. As citações remetem aos documentos originais; verifique-as antes de usá-las. A decisão final é sua.",
+        "textos_citados": "Textos citados",
+        "pagina": "pág.",
         "descargar": "Baixar conversa",
         "nombre_archivo": "conversa-ethicai.md",
         "fragmentos_consultados": "Trechos consultados",
@@ -631,7 +646,7 @@ def nombre_documento(nombre_es: str, idioma: str | None) -> str:
 # así las cita el modelo y así se verifican. Solo al mostrarlas se traducen.
 _ETIQUETAS = {
     "en": [("FIP", "IFJ"), ("Preámbulo", "Preamble"), ("pauta", "guideline"),
-           ("párr.", "para."), ("parte", "part"), ("notas", "notes"),
+           ("párr.", "para."), ("pág.", "p."), ("parte", "part"), ("notas", "notes"),
            ("reglamentación", "regulations"), ("anexos", "annexes"), ("anexo", "annex"),
            ("principio", "principle"), ("hallazgo", "finding"),
            ("qué cambió en un año", "what changed in a year"), ("nuevo escenario", "new scenario"),

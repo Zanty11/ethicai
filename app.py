@@ -10,7 +10,9 @@ enlace directo a la versión en otro idioma.
 
 from __future__ import annotations
 
+import html
 import logging
+import re
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -70,7 +72,10 @@ summary:focus-visible, textarea:focus-visible, input:focus-visible {
     position: sticky; top: 0; z-index: 50;
     background: var(--eth-fondo, #fff);
     border-bottom: 1px solid rgba(128,128,128,.14);
-    padding: .35rem 0 .55rem; margin-bottom: .4rem;
+    padding: .35rem 0 .7rem; margin-bottom: .4rem;
+    /* Sombra suave: el texto que pasa por debajo al bajar no se confunde
+       con el subtítulo de la barra */
+    box-shadow: 0 8px 12px -10px rgba(15, 23, 42, .25);
 }
 /* La cabecera de Streamlit es transparente y no debe tapar los clics */
 [data-testid="stHeader"] {pointer-events: none;}
@@ -400,7 +405,8 @@ hr {border-color: var(--eth-border) !important;}
 
 /* Mensajes y barra superior */
 [data-testid="stLayoutWrapper"]:has(> .st-key-barra) {background: var(--eth-bg) !important;
-    border-color: var(--eth-border) !important;}
+    border-color: var(--eth-border) !important;
+    box-shadow: 0 10px 14px -10px rgba(0, 0, 0, .75) !important;}
 [data-testid="stChatMessageContent"][aria-label="Chat message from user"] {
     background: linear-gradient(135deg, #3730A3, #4F46E5) !important;
     box-shadow: 0 4px 14px rgba(0, 0, 0, .35) !important;
@@ -669,6 +675,151 @@ if BIENVENIDA:
 # Barra lateral
 # ---------------------------------------------------------------------------
 
+# Guardar en PDF: el navegador imprime la conversación (con "Guardar como
+# PDF" como destino) desde un marco oculto; no hace falta otra librería
+guardar_pdf = st.components.v2.component(
+    "ethicai_guardar_pdf",
+    html='<button type="button"><span class="ic">picture_as_pdf</span><span class="tx"></span></button>',
+    css="""
+button {all: unset; box-sizing: border-box; cursor: pointer; width: 100%;
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        padding: 7px 12px; border-radius: 8px; font-size: 15px; line-height: 1.4;
+        font-family: "Source Sans", "Source Sans Pro", system-ui, sans-serif;
+        border: 1px solid rgba(49, 51, 63, .2); background: transparent;}
+button:hover {border-color: #3B5BDB; color: #3B5BDB;}
+button:focus-visible {outline: 2px solid #3B5BDB; outline-offset: 2px;}
+button.oscuro {color: #E2E8F0; border-color: rgba(148,163,184,.35);}
+button.oscuro:hover {color: #A5B4FC; border-color: #A5B4FC;}
+.ic {font-family: 'Material Symbols Rounded'; font-size: 20px; line-height: 1;}
+""",
+    js="""
+export default function(component) {
+    const { data, parentElement } = component;
+    const btn = parentElement.querySelector("button");
+    btn.querySelector(".tx").textContent = data.etiqueta;
+    btn.classList.toggle("oscuro", !!data.oscuro);
+    btn.onclick = () => {
+        const marco = document.createElement("iframe");
+        marco.setAttribute("aria-hidden", "true");
+        marco.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0";
+        marco.srcdoc = data.html;
+        marco.onload = () => {
+            marco.contentWindow.focus();
+            marco.contentWindow.print();
+            setTimeout(() => marco.remove(), 60000);
+        };
+        document.body.appendChild(marco);
+    };
+}
+""",
+)
+
+
+def md_a_html(texto: str) -> str:
+    """Markdown sencillo de las respuestas (párrafos, listas, negrita,
+    cursiva y títulos) a HTML para imprimir. Todo se escapa antes."""
+    def linea(x: str) -> str:
+        x = html.escape(x)
+        x = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", x)
+        x = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", x)
+        return re.sub(r"\[([^\]]+)\]", r'<span class="cita">[\1]</span>', x)
+
+    partes, lista = [], None
+    for crudo in texto.split("\n"):
+        x = crudo.strip()
+        viñeta = re.match(r"^([-*•]|\d+[.)])\s+(.*)", x)
+        if viñeta:
+            tipo = "ol" if viñeta.group(1)[0].isdigit() else "ul"
+            if lista != tipo:
+                if lista:
+                    partes.append(f"</{lista}>")
+                partes.append(f"<{tipo}>")
+                lista = tipo
+            partes.append(f"<li>{linea(viñeta.group(2))}</li>")
+            continue
+        if lista:
+            partes.append(f"</{lista}>")
+            lista = None
+        if not x:
+            continue
+        titulo = re.match(r"^(#{1,4})\s+(.*)", x)
+        if titulo:
+            partes.append(f"<h3>{linea(titulo.group(2))}</h3>")
+        else:
+            partes.append(f"<p>{linea(x)}</p>")
+    if lista:
+        partes.append(f"</{lista}>")
+    return "\n".join(partes)
+
+
+def fragmentos_por_cita() -> dict:
+    """Fragmento de cada etiqueta, para anexar el texto citado al PDF."""
+    indice = asistente.indice
+    if not hasattr(indice, "_por_cita"):
+        indice._por_cita = {citas.clave(f.etiqueta): f for f in indice.fragmentos}
+    return indice._por_cita
+
+
+def exportar_html() -> str:
+    """La conversación como página lista para imprimir o guardar en PDF:
+    cada respuesta con el texto de las citas que usa, su documento y su página."""
+    por_cita = fragmentos_por_cita()
+    bloques = []
+    for m in st.session_state.mensajes:
+        if m.get("i18n") == ["saludo"]:   # el saludo inicial no aporta al documento
+            continue
+        texto = texto_mensaje(m)
+        if m["role"] == "user":
+            bloques.append(f'<div class="pregunta"><b>{html.escape(t("tu", L))}</b>'
+                           f'<p>{html.escape(texto)}</p></div>')
+            continue
+        citadas = []
+        for c in citas.citas_usadas(texto):
+            f = por_cita.get(citas.clave(c))
+            if f and f not in citadas:
+                citadas.append(f)
+        anexo = "".join(
+            f'<li><b>{html.escape(etiqueta_visible(f.etiqueta, L))}</b>'
+            f' — {html.escape(nombre_documento(f.documento, L))}'
+            + (f', {html.escape(t("pagina", L))} {f.pagina}' if f.pagina else "")
+            + f'<blockquote>{html.escape(f.texto)}</blockquote></li>'
+            for f in citadas)
+        bloques.append(
+            f'<div class="respuesta"><b>EthicAI</b>{md_a_html(texto)}'
+            + (f'<div class="citas"><h4>{html.escape(t("textos_citados", L))}</h4>'
+               f'<ol>{anexo}</ol></div>' if anexo else "") + "</div>")
+    fecha = datetime.now().strftime("%Y-%m-%d %H:%M")
+    return f"""<!DOCTYPE html><html lang="{L}"><head><meta charset="utf-8">
+<title>EthicAI — {fecha}</title><style>
+@page {{margin: 18mm 16mm;}}
+body {{font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: #0F172A;
+      font-size: 11pt; line-height: 1.5;}}
+header {{display: flex; justify-content: space-between; align-items: baseline;
+        border-bottom: 2px solid #3B5BDB; padding-bottom: 6px; margin-bottom: 14px;}}
+header h1 {{font-size: 18pt; margin: 0; color: #1E3A8A;}}
+header span {{color: #475569; font-size: 9.5pt;}}
+.pregunta {{background: #EEF2FF; border-radius: 8px; padding: 8px 12px; margin: 14px 0 8px;
+           break-inside: avoid;}}
+.pregunta p {{margin: 4px 0 0;}}
+.respuesta {{margin: 6px 0 14px;}}
+.respuesta > b, .pregunta > b {{font-size: 9pt; text-transform: uppercase; letter-spacing: .04em;
+                               color: #475569;}}
+.cita {{color: #1E3A8A; font-weight: 600; white-space: nowrap;}}
+h3 {{font-size: 12pt; margin: 12px 0 4px;}}
+.citas {{border-top: 1px solid #CBD5E1; margin-top: 10px; padding-top: 4px; font-size: 9.5pt;}}
+.citas h4 {{font-size: 9.5pt; margin: 4px 0; color: #475569; text-transform: uppercase;}}
+.citas li {{margin-bottom: 6px; break-inside: avoid;}}
+blockquote {{margin: 3px 0 0; padding: 4px 10px; border-left: 3px solid #3B5BDB;
+            background: #F8FAFC; color: #334155;}}
+footer {{margin-top: 18px; border-top: 1px solid #CBD5E1; padding-top: 6px;
+        font-size: 8.5pt; color: #475569;}}
+</style></head><body>
+<header><h1>EthicAI</h1><span>{html.escape(t("pdf_subtitulo", L))} · {fecha}</span></header>
+{"".join(bloques)}
+<footer>{html.escape(t("pdf_pie", L))}</footer>
+</body></html>"""
+
+
 def exportar_markdown() -> str:
     lineas = [f"# EthicAI — {datetime.now():%Y-%m-%d %H:%M}", ""]
     for m in st.session_state.mensajes:
@@ -694,8 +845,43 @@ function leer() {
     } catch (e) { return []; }
 }
 
+// En el celular la barra lateral tapa el chat: al elegir una conversación o
+// empezar una nueva, se cierra sola
+function cerrarBarraEnCelular(evento) {
+  if (window.innerWidth >= 768) return;
+  const boton = evento.target.closest('[data-testid="stSidebar"] button');
+  if (!boton || !boton.closest('[class*="st-key-conv_"], [class*="st-key-nueva"]')) return;
+  // El clic recarga la app: se reintenta hasta que la barra quede cerrada
+  let intentos = 0;
+  const cerrar = () => {
+    const barra = document.querySelector('[data-testid="stSidebar"]');
+    if (!barra || barra.getBoundingClientRect().right < 40 || ++intentos > 8) return;
+    const boton = document.querySelector('[data-testid="stSidebarCollapseButton"] button');
+    if (boton) boton.click();
+    setTimeout(cerrar, 400);
+  };
+  setTimeout(cerrar, 300);
+}
+
 export default function(component) {
     const { data, setStateValue } = component;
+    if (!window.__ethCerrarBarra) {
+        window.__ethCerrarBarra = true;
+        document.addEventListener("click", cerrarBarraEnCelular, true);
+    }
+    // App instalable: manifiesto, ícono para iPhone y color de la barra del sistema
+    if (!document.querySelector('link[rel="manifest"]')) {
+        const agregar = (etiqueta, atributos) => {
+            const el = document.createElement(etiqueta);
+            Object.entries(atributos).forEach(([k, v]) => el.setAttribute(k, v));
+            document.head.appendChild(el);
+        };
+        agregar("link", {rel: "manifest", href: "app/static/manifest.json"});
+        agregar("link", {rel: "apple-touch-icon", href: "app/static/apple-touch-icon.png"});
+        agregar("meta", {name: "theme-color", content: "#1E3A8A"});
+        agregar("meta", {name: "apple-mobile-web-app-title", content: "EthicAI"});
+        agregar("meta", {name: "mobile-web-app-capable", content: "yes"});
+    }
     if (!data) return;
 
     // Si otra pestaña cambia el historial, se le pasa a Python para mostrarlo
@@ -823,7 +1009,7 @@ with st.sidebar:
             st.rerun()
 
     st.button(t("nueva_conversacion", L), type="primary", icon=":material/edit_square:",
-              use_container_width=True, on_click=estado_inicial)
+              use_container_width=True, on_click=estado_inicial, key="nueva")
 
     st.markdown(f"**{t('historial', L)}**")
     grupos = historial.agrupar(st.session_state.conversaciones)
@@ -854,6 +1040,10 @@ with st.sidebar:
         for doc, n in asistente.indice.resumen().items()
     )
     st.markdown(docs, unsafe_allow_html=True)
+    if len(st.session_state.mensajes) >= 2:
+        guardar_pdf(key="guardar_pdf", data={
+            "html": exportar_html(), "etiqueta": t("guardar_pdf", L),
+            "oscuro": OSCURO})
     st.download_button(
         t("descargar", L), data=exportar_markdown(), file_name=t("nombre_archivo", L),
         mime="text/markdown", use_container_width=True, icon=":material/download:",
@@ -961,7 +1151,7 @@ const CSS = `
   background: var(--eth-panel, #FFFFFF); color: var(--eth-text, #0F172A);
   border-left: 1px solid var(--eth-border, #E2E8F0);
   box-shadow: -8px 0 24px rgba(15, 23, 42, .12);
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: "Source Sans", "Source Sans Pro", system-ui, sans-serif;  /* la del resto de la app */
   transform: translateX(100%); visibility: hidden;
   transition: transform .22s ease, visibility 0s linear .22s;}
 .eth-panel.abierto {transform: none; visibility: visible; transition: transform .22s ease;}

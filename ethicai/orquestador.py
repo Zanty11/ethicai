@@ -27,6 +27,7 @@ from dataclasses import dataclass, field, replace
 from typing import Callable
 
 from ethicai import config, prompts
+from ethicai.estilo import esperar_al_escribir, sin_relleno
 from ethicai.citas import verificar
 from ethicai.i18n import t
 from ethicai.indice import Indice, Resultado
@@ -82,16 +83,23 @@ class Asistente:
 
     # -- Generación (con streaming opcional) ------------------------------
     def _generar(self, sistema: str, mensaje: str, al_escribir: Escritor = None) -> str:
+        """Genera la respuesta sin arranques de relleno ("Es una pregunta
+        excelente."): se quitan también mientras se escribe en vivo."""
         if al_escribir is None or not hasattr(self.cliente, "generar_stream"):
-            texto = self.cliente.generar(sistema, mensaje)
+            texto = sin_relleno(self.cliente.generar(sistema, mensaje))
             if al_escribir:
                 al_escribir(texto)
             return texto
-        texto = ""
+        texto = mostrado = ""
         for parte in self.cliente.generar_stream(sistema, mensaje):
             texto += parte
+            if not esperar_al_escribir(texto):
+                mostrado = sin_relleno(texto)
+                al_escribir(mostrado)
+        texto = sin_relleno(texto.strip())
+        if texto != mostrado.strip():
             al_escribir(texto)
-        return texto.strip()
+        return texto
 
     # -- Paso 1: clasificación --------------------------------------------
     def clasificar(self, consulta: str, historial: list[dict], idioma: str = "es") -> dict:

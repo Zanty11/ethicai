@@ -1437,3 +1437,48 @@ def test_bloques_sin_estructura_se_citan_por_pagina():
         assert citas_usadas("Según [Chequeado, pág. 1 (2)] ...") == ["Chequeado, pág. 1 (2)"]
     finally:
         citas.registrar_siglas([])
+
+
+# -- Arranques de relleno ---------------------------------------------------
+import pytest
+from ethicai.estilo import esperar_al_escribir, sin_relleno
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    # casos reales de pruebas/resultados_*.csv
+    ("Es una pregunta excelente y muy actual. La SPJ pide transparencia.",
+     "La SPJ pide transparencia."),
+    ("Es una pregunta clave.\n\nLa FIP exige citar la fuente.", "La FIP exige citar la fuente."),
+    ("Esta es una pregunta compleja que toca el corazón de la transformación laboral. "
+     "La Constitución protege el trabajo.", "La Constitución protege el trabajo."),
+    ("Esta es una tensión clásica en el periodismo digital: el equilibrio entre debate "
+     "y libertad.", "El equilibrio entre debate y libertad."),
+    ("¡Excelente pregunta! Es un tema delicado. La UNESCO dice X.", "La UNESCO dice X."),
+    ("Muy buena pregunta. Sí, deberías informarlo.", "Sí, deberías informarlo."),
+    ("Great question! The SPJ asks for transparency.", "The SPJ asks for transparency."),
+    ("That's a really interesting question. FIP says X.", "FIP says X."),
+    ("Ótima pergunta! A FENAJ exige X.", "A FENAJ exige X."),
+    ("Gracias por tu pregunta. La FIP dice X.", "La FIP dice X."),
+])
+def test_quita_elogios_y_relleno_al_inicio(texto, esperado):
+    assert sin_relleno(texto) == esperado
+
+
+@pytest.mark.parametrize("texto", [
+    "No, la Guía de ADEPA no es una ley ni tiene carácter obligatorio.",
+    "Es un caso de plagio claro según la FIP. Revisa el art. 10.",
+    "Es una distinción difícil de separar, porque la economía y la ética se mezclan. Más.",
+    "La pregunta clave es quién decide. Lo analizamos.",
+    "**En resumen**: la SPJ pide transparencia.",
+    "Es una pregunta excelente.",  # sin nada después, no se borra todo
+    "Transcribir una entrevista plantea un dilema importante. La fuente…",
+])
+def test_respeta_frases_con_contenido(texto):
+    assert sin_relleno(texto) == texto
+
+
+def test_no_muestra_el_elogio_mientras_se_escribe():
+    assert esperar_al_escribir("Es una pregunta exce")
+    assert esperar_al_escribir("¡Excelente preg")
+    assert not esperar_al_escribir("No, la Guía de ADEPA")
+    assert not esperar_al_escribir("Es una pregunta excelente. La")

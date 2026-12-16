@@ -187,6 +187,7 @@ ethicai/
   prompts.py               mensajes, prompt de sistema y perspectivas éticas
   orquestador.py           flujo conversacional
   citas.py                 verificación de citas
+  estilo.py                quita arranques de relleno ("Es una pregunta excelente.")
 data/fuentes/              PDF de la base de conocimiento y su catálogo
 static/fuentes/            copia de los PDF que sirve la app (se crea sola, no va a git)
 static/pdfjs/              visor PDF.js 6.5.438 de Mozilla (Apache 2.0) que resalta la cita

@@ -9,7 +9,7 @@ Fecha: 10 de diciembre de 2026.
 
 **Dos niveles de prueba:**
 
-1. **Pruebas automáticas** (`python -m pytest`): 96 pruebas con un modelo
+1. **Pruebas automáticas** (`python -m pytest`): 114 pruebas con un modelo
    simulado, sin internet ni claves. Verifican la lógica determinista: ingesta,
    verificación de citas, flujo de la conversación, modelos de respaldo,
    historial, idiomas y mensajes de error.
@@ -153,6 +153,7 @@ trazabilidad o la experiencia), **baja** (forma).
 | E19 | Uso de cuota | Todas las consultas | Cada mensaje gastaba dos llamadas de Gemini (clasificar y redactar), y la misma pregunta repetida volvía a gastarlas | Todo el flujo usaba el mismo proveedor y no había memoria | Media | Groq clasifica (Gemini de respaldo) y Gemini solo redacta; las preguntas repetidas al inicio de una conversación se responden desde la memoria | Corregido | 5 pruebas automáticas: clasificación externa, respaldo de Gemini, configuración, pregunta repetida sin llamadas y límite de la memoria |
 | E20 | Preguntas del docente | 32 preguntas de revisión | Las normas que indica el docente (Constitución arts. 14, 19, 32, 42, 43 y 14 bis; Guía ADEPA principios 01 a 07; ADEPA 2026 hallazgo 04) casi nunca se recuperaban: 1 de 26 entre los 4 primeros. El art. 14 bis estaba pegado al 14, la Guía ADEPA en «partes» sin número de principio y sin su primera letra, y la noticia falsa se rechazaba como fuera de alcance sin explicar por qué | Casos aplicados frente a normas generales; artículos «bis» no reconocidos; letra capital separada y números de principio tomados como números de página; el clasificador trataba un pedido de contenido engañoso como ajeno al tema | Alta | Mapa del corpus en el clasificador y empujón a los apartados nombrados; artículos «bis»; Guía ADEPA por principios y ADEPA 2026 por secciones y hallazgos; los pedidos de contenido engañoso se responden negándose y explicando, y los «responde sí o no» explican por qué no se puede | Corregido | 22 de 26 con el apartado esperado entre los 4 recuperados; 4 pruebas automáticas nuevas; respuestas completas en `pruebas/resultados_docente.csv` |
 | E21 | Interfaz y generalización | Revisión visual y 8 preguntas reformuladas | En el celular la barra lateral quedaba abierta sobre el chat al elegir una conversación; el texto pasaba pegado bajo la cabecera; el panel de citas usaba otra tipografía; fuentes como «Chequeado, parte 10» no decían dónde buscar; respuestas que empezaban con «Es una pregunta excelente»; sin aviso de jurisdicción para Ecuador | Comportamiento por defecto de Streamlit; bloques sin estructura numerados en orden; reglas de estilo y jurisdicción ausentes en los prompts | Media | La barra se cierra sola en pantallas pequeñas; cabecera con sombra; misma tipografía; bloques sin estructura citados por página («Chequeado, pág. 4 (1)»); reglas contra el relleno y de jurisdicción; guardar la conversación en PDF con los textos citados; app instalable (manifiesto e íconos) | Corregido | 7 de 8 preguntas reformuladas o antes fallidas con la norma esperada entre las fuentes; la de Quito aclara que la ley argentina no rige en Ecuador; `pruebas/resultados_reformuladas.csv`; 96 pruebas automáticas |
+| E22 | Estilo | Revisión de las primeras frases de todas las respuestas guardadas | Pese a la regla del prompt, 6 respuestas empezaban con elogio o relleno («Es una pregunta excelente y muy actual.», «Es una pregunta clave.», «Esta es una tensión clásica en el periodismo digital:») | El modelo no siempre respeta la instrucción | Baja | Regla del prompt con ejemplos de lo que sí y lo que no; filtro `ethicai/estilo.py` que quita esa primera frase (también mientras se escribe en vivo) salvo que dé una razón («…, porque…»); funciona en español, inglés y portugués | Corregido | Las 5 preguntas afectadas (P01, P06, P21, R03, R05) ahora empiezan por la respuesta; 18 pruebas nuevas del filtro |
 
 ## 6. Indicadores que requieren evaluación humana
 
@@ -177,7 +178,7 @@ Procedimiento propuesto (dos evaluadores, por separado):
 
 ## 7. Pruebas automáticas
 
-96 pruebas, todas en verde (`python -m pytest`, unos dos minutos). Cubren:
+114 pruebas, todas en verde (`python -m pytest`, unos dos minutos). Cubren:
 
 - **Ingesta**: numeración secuencial, negrita doble, fragmentos de la FIP, la
   SPJ y la UNESCO, páginas, documento nuevo con artículos y ficha, documento

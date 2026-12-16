@@ -540,8 +540,23 @@ def enlace_fuente(f) -> str | None:
     return f"app/static/fuentes/{quote(f.archivo)}" + (f"#{pagina}" if pagina else "")
 
 
-@st.cache_resource(show_spinner=False)
-def cargar_asistente() -> Asistente:
+def version_codigo() -> str:
+    """Marca del código y del índice en disco (fecha de modificación más reciente).
+
+    Streamlit Cloud baja cada push sin reiniciar el proceso, y
+    st.cache_resource conservaría el asistente anterior (índice, prompts)
+    hasta un reinicio manual. Con esta marca como argumento, un cambio en
+    ethicai/ o en data/indice/ crea un asistente nuevo.
+    """
+    raiz = Path(__file__).resolve().parent
+    archivos = [*(raiz / "ethicai").glob("*.py"), *config.CARPETA_INDICE.glob("*"),
+                config.CARPETA_FUENTES / "catalogo.json"]
+    return str(max((f.stat().st_mtime_ns for f in archivos if f.is_file()), default=0))
+
+
+@st.cache_resource(show_spinner=False, max_entries=1)
+def cargar_asistente(version: str) -> Asistente:
+    """version solo distingue la caché (ver version_codigo)."""
     cliente = ClienteGemini()
     indice = Indice.construir(config.CARPETA_FUENTES, config.CARPETA_INDICE, cliente)
     publicar_pdfs()
@@ -596,7 +611,7 @@ if "conversaciones" not in st.session_state:
 
 try:
     with st.spinner(t("cargando", L)):
-        asistente = cargar_asistente()
+        asistente = cargar_asistente(version_codigo())
 except ErrorModelo:
     log.exception("no se pudo iniciar el asistente")
     st.error(t("error_clave", L))

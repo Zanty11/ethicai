@@ -1537,3 +1537,24 @@ def test_apartados_del_clasificador_se_suman_a_la_busqueda():
     assert con_apartados("x; Guía ADEPA principio 04", ["guía adepa principio 04"]) == "x; Guía ADEPA principio 04"
     assert con_apartados("hola", None) == "hola"
     assert "apartados" in _prompts.ESQUEMA_CLASIFICADOR["required"]
+
+
+def test_cada_apartado_nombrado_tiene_un_puesto_y_bis_no_es_el_articulo():
+    from ethicai.indice import Indice
+    datos = [("ADEPA 2026", "hallazgo 01 (1)", "reemplazo de personal por IA, miedo"),
+             ("ADEPA 2026", "hallazgo 01 (2)", "reemplazo de personal por IA, copiloto"),
+             ("Guía ADEPA", "principio 03", "derechos laborales y riesgos"),
+             ("Ley 12.908", "art. 5", "libertad de prensa del periodista"),
+             ("Constitución Argentina", "art. 14 bis", "trabajo en condiciones dignas"),
+             ("Constitución Argentina", "art. 14", "publicar ideas sin censura previa")]
+    frags = [ingesta.Fragmento(id=f"f{n}", etiqueta=f"{d}, {a}", documento=d, apartado=a, texto=t,
+                               archivo=f"{d}.pdf") for n, (d, a, t) in enumerate(datos)]
+    ind = Indice(frags, [[1, 0], [1, 0], [0.6, 0.4], [0.5, 0.5], [0, 1], [0, 1]])
+    consulta = ("reemplazo de personal por IA; Constitución Argentina artículo 14 bis; Ley 12.908 "
+                "artículo 5; Guía ADEPA principio 03; ADEPA 2026 hallazgo 01")
+    r = ind.buscar([1, 0], 4, max_por_documento=2, consulta=consulta)
+    etiquetas = {x.fragmento.etiqueta for x in r}
+    assert "Constitución Argentina, art. 14 bis" in etiquetas
+    assert {"Guía ADEPA, principio 03", "Ley 12.908, art. 5"} <= etiquetas
+    assert "Constitución Argentina, art. 14" not in etiquetas
+    assert len([e for e in etiquetas if e.startswith("ADEPA 2026")]) == 1

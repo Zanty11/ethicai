@@ -107,9 +107,10 @@ Criterios:
 
 MAPA DEL CORPUS (qué apartado trata cada tema)
 - Constitución Argentina: artículo 14 (publicar ideas por la prensa sin
-  censura previa, libertad de expresión); artículo 14 bis (trabajo,
+  censura previa, libertad de expresión; ante censura, nómbralo junto al
+  artículo 32); artículo 14 bis (trabajo,
   condiciones dignas, derechos laborales y gremiales); artículo 19
-  (acciones privadas, intimidad); artículo 32 (libertad de imprenta: el
+  (acciones privadas, intimidad); artículo 32 (libertad de imprenta y censura: el
   Congreso no dicta leyes que la restrinjan; presiones del Estado sobre un
   medio); artículo 42 (consumidores y usuarios:
   información adecuada y veraz); artículo 43 (amparo, hábeas data:

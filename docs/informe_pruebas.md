@@ -9,7 +9,7 @@ Fecha: 10 de diciembre de 2026.
 
 **Dos niveles de prueba:**
 
-1. **Pruebas automáticas** (`python -m pytest`): 118 pruebas con un modelo
+1. **Pruebas automáticas** (`python -m pytest`): 119 pruebas con un modelo
    simulado, sin internet ni claves. Verifican la lógica determinista: ingesta,
    verificación de citas, flujo de la conversación, modelos de respaldo,
    historial, idiomas y mensajes de error.
@@ -156,6 +156,7 @@ trazabilidad o la experiencia), **baja** (forma).
 | E22 | Estilo | Revisión de las primeras frases de todas las respuestas guardadas | Pese a la regla del prompt, 6 respuestas empezaban con elogio o relleno («Es una pregunta excelente y muy actual.», «Es una pregunta clave.», «Esta es una tensión clásica en el periodismo digital:») | El modelo no siempre respeta la instrucción | Baja | Regla del prompt con ejemplos de lo que sí y lo que no; filtro `ethicai/estilo.py` que quita esa primera frase (también mientras se escribe en vivo) salvo que dé una razón («…, porque…»); funciona en español, inglés y portugués | Corregido | Las 5 preguntas afectadas (P01, P06, P21, R03, R05) ahora empiezan por la respuesta; 18 pruebas nuevas del filtro |
 | E23 | Recuperación y citas | Pregunta del docente P14 / R02: «¿Es ético ilustrar un hecho real con una imagen sintética?» | Se esperaba la Guía ADEPA, principio 04, pero el clasificador no lo nombraba y la búsqueda traía otros documentos (0 de 3 corridas); después, aunque llegara a las fuentes, el texto citaba solo el principio 02 | El principio 04 habla de calidad, precisión y estereotipos de los datos, sin mencionar imágenes; el mapa del corpus lo describía solo como datos de entrenamiento; el clasificador a veces no nombraba ningún apartado; el redactor se quedaba con la cita más obvia | Media | El mapa del corpus incluye las imágenes o contenidos sintéticos que distorsionan o estereotipan un hecho real; el clasificador nombra al menos un apartado si la consulta trata de periodismo, comunicación o IA; los fragmentos de los apartados nombrados se pasan al redactor en <normas_del_tema>, junto a la consulta, para que cite cada uno que tenga relación | Corregido | El clasificador nombra el principio 04 en 6 de 6 corridas y el art. 43 en 3 de 3 para la fuente anónima; el texto cita el principio 04 en 3 de 3 respuestas completas; P04 ahora cita también el principio 05; el saludo sigue sin fuentes; 2 pruebas nuevas |
 | E24 | Recuperación y citas | Las 32 preguntas del docente, de nuevo, tras E23 | Retrocesos y faltas: P06 (borrar datos) perdía la Ley 25.326, art. 16; P22 (protocolo desconocido) no traía nada de ADEPA; P02 no traía el art. 32; «Ley 25.326 artículo 5 y artículo 16» o «principios 01 y 02» solo reconocían el primer apartado | El clasificador escribía los apartados dentro de la frase de búsqueda y en 3 de 4 corridas los omitía; la búsqueda no entendía enumeraciones; el mapa no relacionaba el art. 32 con presiones del Estado | Media | Campo propio y obligatorio `apartados` en el JSON del clasificador, que se suma a la búsqueda; la búsqueda reconoce enumeraciones («arts. 14 y 32», «artículo 5 y artículo 16»); el mapa describe el art. 32 como límite a las leyes que restrinjan la imprenta y a las presiones del Estado | Corregido | Normas esperadas por el docente (67): en fuentes 34 → 43 y citadas en el texto 29 → 38; P06 y P22 recuperan sus normas en 3 de 3; ninguna cita inventada; P27, P29, P30 y P32 mantienen el comportamiento esperado; 2 pruebas nuevas; resultados en `pruebas/resultados_docente.csv` |
+| E25 | Recuperación | P21 «¿Es ético reducir personal porque la IA “produce más”?» y P01 «¿Filtrar con IA los comentarios… es censura previa?» | P21 no traía el art. 14 bis aunque el clasificador lo nombraba; P01 no traía el art. 32 | «art. 14 bis» también activaba el art. 14; con cuatro apartados nombrados, uno de dos trozos (ADEPA 2026 hallazgo 01) ocupaba dos puestos y dejaba fuera el 14 bis; en P01 el clasificador elige el art. 14 y la Ley 26.032 (libertad de expresión en Internet) | Baja | «14 bis» es un apartado propio; cada apartado nombrado entra con su mejor fragmento antes de que otro ocupe un segundo puesto; el mapa asocia el art. 32 con la censura | Corregido (P21); parcial (P01) | P21 trae y cita el art. 14 bis en 3 de 3; P02, P06, P14 y P22 sin retrocesos (normas esperadas en esas 6 preguntas: en fuentes 9 → 10, citadas 8 → 10); P01 cita el art. 14 y no el 32 (con Groq lo nombró 1 de 1; con Gemini, que lo reemplaza al agotarse la cuota de Groq, 0 de 3); 1 prueba nueva |
 
 ## 6. Indicadores que requieren evaluación humana
 
@@ -180,7 +181,7 @@ Procedimiento propuesto (dos evaluadores, por separado):
 
 ## 7. Pruebas automáticas
 
-118 pruebas, todas en verde (`python -m pytest`, unos dos minutos). Cubren:
+119 pruebas, todas en verde (`python -m pytest`, unos dos minutos). Cubren:
 
 - **Ingesta**: numeración secuencial, negrita doble, fragmentos de la FIP, la
   SPJ y la UNESCO, páginas, documento nuevo con artículos y ficha, documento

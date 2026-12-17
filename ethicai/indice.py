@@ -78,7 +78,9 @@ def _forma_apartado(texto: str) -> str:
     """"Constitución Argentina artículo 14" y la etiqueta "Constitución
     Argentina, art. 14" quedan iguales: "constitucion argentina art 14"."""
     texto = re.sub(r"\b(articulos?|arts?)\b", "art", _normalizar_texto(texto))
-    return re.sub(r"\b(principio|hallazgo|pauta)s\b", r"\1", texto)
+    texto = re.sub(r"\b(principio|hallazgo|pauta)s\b", r"\1", texto)
+    # "art 14 bis" es otro apartado: no debe coincidir con "art 14"
+    return re.sub(r"\b(\d+) bis\b", r"\1bis", texto)
 
 
 _UNIDADES = {"art", "principio", "hallazgo", "pauta"}
@@ -151,10 +153,14 @@ class _Palabras:
                 puntos[i] += idf * veces * (self.k1 + 1) / (veces + norma)
         return puntos
 
-    def apartados(self, consulta: str) -> list[int]:
+    def grupos_apartados(self, consulta: str) -> list[list[int]]:
+        """Fragmentos de cada apartado nombrado en la consulta, por apartado
+        ("Ley 25.326, art. 16" tiene dos: "(1)" y "(2)")."""
         texto = f" {_expandir_enumeraciones(_forma_apartado(consulta))} "
-        return sorted({i for clave, filas in self.por_apartado.items()
-                       if f" {clave} " in texto for i in filas})
+        return [filas for clave, filas in self.por_apartado.items() if f" {clave} " in texto]
+
+    def apartados(self, consulta: str) -> list[int]:
+        return sorted({i for filas in self.grupos_apartados(consulta) for i in filas})
 
     def nombrados(self, consulta: str) -> list[int]:
         texto = f" {_normalizar_texto(consulta)} "
@@ -343,10 +349,22 @@ class Indice:
         # consulta) pasa delante: es el texto exacto de la norma que se busca
         puntos[self._palabras.apartados(consulta)] += 2 / _RRF
         orden = [int(i) for i in np.argsort(-puntos)]
-        elegidos, por_documento = [], {}
+        # Cada apartado nombrado entra con su mejor fragmento antes de que
+        # otro ocupe un segundo puesto (ADEPA 2026 hallazgo 01 tiene dos
+        # trozos y dejaba fuera el art. 14 bis); con más apartados que
+        # puestos, entran los de más puntos
+        primeros = sorted({max(g, key=lambda i: puntos[i])
+                           for g in self._palabras.grupos_apartados(consulta)},
+                          key=lambda i: -puntos[i])[:k]
+        elegidos, por_documento = [int(i) for i in primeros], {}
+        for i in elegidos:
+            doc = self.fragmentos[i].archivo or self.fragmentos[i].documento
+            por_documento[doc] = por_documento.get(doc, 0) + 1
         for i in orden[:_CANDIDATOS]:
             if len(elegidos) == k:
                 break
+            if i in elegidos:
+                continue
             doc = self.fragmentos[i].archivo or self.fragmentos[i].documento
             if not max_por_documento or por_documento.get(doc, 0) < max_por_documento:
                 elegidos.append(i)

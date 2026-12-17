@@ -1482,3 +1482,13 @@ def test_no_muestra_el_elogio_mientras_se_escribe():
     assert esperar_al_escribir("¡Excelente preg")
     assert not esperar_al_escribir("No, la Guía de ADEPA")
     assert not esperar_al_escribir("Es una pregunta excelente. La")
+
+
+def test_mapa_lleva_las_imagenes_sinteticas_al_principio_04():
+    """El docente espera el principio 04 para "ilustrar un hecho real con una
+    imagen sintética"; el texto de la guía no nombra las imágenes, así que el
+    mapa del corpus le dice al clasificador que ese principio las cubre."""
+    sistema = _prompts.sistema_clasificador("es")
+    mapa = sistema[sistema.rfind("MAPA DEL CORPUS"):]
+    principio_04 = mapa.split("principio 04")[1].split("principio 05")[0]
+    assert "sintéticos" in principio_04 and "estereotip" in principio_04

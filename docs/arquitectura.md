@@ -146,7 +146,7 @@ flowchart LR
 
 ## 6. Calidad del código
 
-- 114 pruebas automáticas con `pytest` y un modelo simulado (`tests/simulado.py`),
+- 115 pruebas automáticas con `pytest` y un modelo simulado (`tests/simulado.py`),
   sin internet ni claves: ingesta, citas, clasificación, flujo, historial,
   idiomas, documentos nuevos, búsqueda y batería.
 - Batería de 54 consultas contra el modelo real (`pruebas/evaluar.py`), con

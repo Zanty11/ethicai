@@ -35,6 +35,9 @@ LOTE_EMBEDDINGS = 50
 class Resultado:
     fragmento: Fragmento
     similitud: float
+    # El clasificador nombró su apartado ("Guía ADEPA principio 04") porque
+    # el mapa del corpus lo da como pertinente para la consulta
+    senalado: bool = False
 
 
 # Sube este número cuando cambie cómo se fragmentan o describen los documentos:
@@ -323,7 +326,9 @@ class Indice:
                 elegidos.append(i)
                 por_documento[doc] = por_documento.get(doc, 0) + 1
         elegidos += [i for i in orden if i not in elegidos][:k - len(elegidos)]
-        return [Resultado(self.fragmentos[i], float(similitudes[i])) for i in elegidos]
+        senalados = set(self._palabras.apartados(consulta))
+        return [Resultado(self.fragmentos[i], float(similitudes[i]), i in senalados)
+                for i in elegidos]
 
     def resumen(self) -> dict[str, int]:
         """Número de fragmentos por documento."""

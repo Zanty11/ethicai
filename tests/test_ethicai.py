@@ -480,6 +480,7 @@ def test_historial_ida_y_vuelta(indice):
 
     restaurados = [historial.restaurar_mensaje(m, indice) for m in leidas["abc"]["mensajes"]]
     assert [f.fragmento.id for f in restaurados[2]["fragmentos"]] == [f.fragmento.id for f in r.fragmentos]
+    assert [f.senalado for f in restaurados[2]["fragmentos"]] == [f.senalado for f in r.fragmentos]
     ultima = historial.restaurar_respuesta(leidas["abc"]["ultima"], indice)
     assert ultima.caso == r.caso and len(ultima.fragmentos) == len(r.fragmentos)
 
@@ -1417,6 +1418,25 @@ def test_apartado_nombrado_en_la_consulta_pasa_delante():
     consulta = "Filtrar comentarios con IA y censura. Constitución Argentina artículo 14; Guía ADEPA principio 04"
     r = ind.buscar([1, 0], 3, consulta=consulta)
     assert {x.fragmento.etiqueta for x in r[:2]} == {"Constitución Argentina, art. 14", "Guía ADEPA, principio 04"}
+    # Quedan marcados para pedir al modelo que los cite (ver normas_del_tema)
+    assert {x.fragmento.etiqueta for x in r if x.senalado} == {"Constitución Argentina, art. 14",
+                                                                "Guía ADEPA, principio 04"}
+
+
+def test_normas_senaladas_van_junto_a_la_consulta():
+    from ethicai.indice import Resultado
+    from ethicai.orquestador import normas_senaladas
+    f = lambda e: ingesta.Fragmento(id=e, etiqueta=e, documento="Guía ADEPA", apartado="", texto="...")
+    r = [Resultado(f("Guía ADEPA, principio 02"), 0.5, True), Resultado(f("FIP, art. 1"), 0.6),
+         Resultado(f("Guía ADEPA, principio 04"), 0.4, True)]
+    normas = normas_senaladas(r)
+    assert normas == ["Guía ADEPA, principio 02", "Guía ADEPA, principio 04"]
+    for mensaje in (_prompts.mensaje_conversacion("¿imagen sintética?", "ctx", "", "", normas),
+                    _prompts.mensaje_tutor("¿imagen sintética?", "ctx", "", "", normas)):
+        bloque = mensaje.split("<normas_del_tema>")[1].split("</normas_del_tema>")[0]
+        assert "- [Guía ADEPA, principio 04]" in bloque and "FIP" not in bloque
+        assert mensaje.index("</normas_del_tema>") < mensaje.index("<consulta>")
+    assert "<normas_del_tema>" not in _prompts.mensaje_conversacion("hola", "", "")
 
 
 def test_bloques_sin_estructura_se_citan_por_pagina():

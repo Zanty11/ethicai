@@ -98,7 +98,9 @@ Criterios:
   los códigos éticos. Después agrega los apartados del MAPA DEL CORPUS que
   tratan el tema, escritos como en el mapa (por ejemplo: "Constitución
   Argentina artículo 14; Guía ADEPA principio 02"). Nombra de 1 a 4, solo
-  los pertinentes; si ninguno lo es, no nombres ninguno. La búsqueda usa
+  los pertinentes. Si la consulta trata de periodismo, comunicación o IA,
+  casi siempre alguno lo es: nombra al menos uno. Solo si ninguno tiene
+  relación, no nombres ninguno. La búsqueda usa
   esos nombres para encontrar el texto exacto de cada norma.
 
 MAPA DEL CORPUS (qué apartado trata cada tema)
@@ -193,9 +195,11 @@ CÓMO RESPONDER
    código lleva su etiqueta exacta entre corchetes, copiada tal cual y SIN
    traducirla, por ejemplo [SPJ, Minimizar el daño, pauta 6]. Si hay más de
    un fragmento pertinente, apóyate en dos o tres y di cómo se aplica cada
-   uno al caso, aunque lo trate en términos generales (un principio sobre
+   uno al caso. Las normas de <normas_del_tema> son las que tratan el tema
+   de la consulta: cita cada una que tenga relación y explica en una frase
+   cómo se aplica, aunque hable del tema en términos generales (un principio sobre
    precisión y estereotipos también vale para una imagen sintética que
-   distorsiona un hecho real). Si <contexto>
+   distorsiona un hecho real), sin atribuirle lo que no dice. Si <contexto>
    está vacío, no cites códigos ni inventes artículos: habla de principios
    generales y deja claro que no es una cita. Si el usuario da por hecho una
    norma, artículo o dato que no aparece en <contexto>, no lo confirmes:
@@ -235,6 +239,9 @@ REGLAS OBLIGATORIAS
    entre corchetes, copiada tal cual, por ejemplo [SPJ, Minimizar el daño,
    pauta 6]. No cites documentos, artículos ni párrafos que no estén en
    <contexto>. Distingue lo que dice el código de tu interpretación.
+   Las normas de <normas_del_tema> son las que tratan el tema del caso:
+   cita cada una que tenga relación y explica cómo se aplica, aunque hable
+   del tema en términos generales.
 3. Fidelidad: no atribuyas a un código obligaciones que no aparecen en el
    fragmento. Si un fragmento está en otro idioma, explícalo en {idioma}.
    Las etiquetas de cita se copian tal cual, SIN traducirlas, aunque
@@ -338,12 +345,25 @@ def sistema_conversacion(idioma: str = "es") -> str:
     return _idioma(_SISTEMA_CONVERSACION, idioma)
 
 
+def _normas_del_tema(normas: list[str]) -> str:
+    """Etiquetas de los fragmentos cuyo apartado nombró el clasificador (el
+    mapa del corpus los da como pertinentes). Van junto a la consulta para
+    que el modelo no se quede solo con la cita más obvia."""
+    if not normas:
+        return ""
+    lista = "\n".join(f"- [{n}]" for n in normas)
+    return (f"<normas_del_tema>\n{lista}\nCita cada una que tenga relación con la "
+            f"consulta, aunque sea general, y explica cómo se aplica; la que no "
+            f"tenga relación, no la cites.\n</normas_del_tema>\n\n")
+
+
 def mensaje_conversacion(consulta: str, contexto: str, historial: str,
-                         caso_actual: str = "") -> str:
+                         caso_actual: str = "", normas: list[str] = ()) -> str:
     return (
         f"<contexto>\n{contexto or '(sin fragmentos: no cites códigos)'}\n</contexto>\n\n"
         f"<caso_actual>\n{caso_actual or '(ninguno)'}\n</caso_actual>\n\n"
         f"<historial>\n{historial or '(sin mensajes previos)'}\n</historial>\n\n"
+        f"{_normas_del_tema(list(normas))}"
         f"<consulta>\n{consulta}\n</consulta>"
     )
 
@@ -353,12 +373,14 @@ SISTEMA_TUTOR = sistema_tutor("es")
 SISTEMA_SIN_RESPALDO = sistema_sin_respaldo("es")
 
 
-def mensaje_tutor(consulta: str, contexto: str, historial: str, perspectiva: str = "") -> str:
+def mensaje_tutor(consulta: str, contexto: str, historial: str, perspectiva: str = "",
+                  normas: list[str] = ()) -> str:
     extra = f"\n<instruccion_perspectiva>\n{perspectiva}\n</instruccion_perspectiva>\n" if perspectiva else ""
     return (
         f"<contexto>\n{contexto}\n</contexto>\n\n"
         f"<historial>\n{historial or '(sin mensajes previos)'}\n</historial>\n"
         f"{extra}\n"
+        f"{_normas_del_tema(list(normas))}"
         f"<consulta>\n{consulta}\n</consulta>"
     )
 

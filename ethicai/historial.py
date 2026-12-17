@@ -38,12 +38,13 @@ def ahora() -> str:
 # -- Fragmentos -----------------------------------------------------------
 
 def _fragmentos_a_lista(resultados) -> list[dict]:
-    return [{"id": r.fragmento.id, "similitud": round(float(r.similitud), 4)} for r in resultados]
+    return [{"id": r.fragmento.id, "similitud": round(float(r.similitud), 4),
+             **({"senalado": True} if r.senalado else {})} for r in resultados]
 
 
 def _fragmentos_desde_lista(lista, indice) -> list[Resultado]:
     por_id = {f.id: f for f in indice.fragmentos}
-    return [Resultado(por_id[d["id"]], float(d.get("similitud", 0.0)))
+    return [Resultado(por_id[d["id"]], float(d.get("similitud", 0.0)), bool(d.get("senalado")))
             for d in lista or [] if isinstance(d, dict) and d.get("id") in por_id]
 
 

@@ -70,6 +70,10 @@ def formatear_contexto(resultados: list[Resultado], indice: Indice | None = None
     return "\n\n".join(bloques)
 
 
+def normas_senaladas(resultados: list[Resultado]) -> list[str]:
+    return [r.fragmento.etiqueta for r in resultados if r.senalado]
+
+
 class Asistente:
     def __init__(self, cliente, indice: Indice,
                  top_k: int | None = None, umbral: float | None = None):
@@ -141,7 +145,8 @@ class Asistente:
         texto = self._generar(
             prompts.sistema_tutor(idioma),
             prompts.mensaje_tutor(caso, formatear_contexto(resultados, self.indice),
-                                  formatear_historial(historial), perspectiva),
+                                  formatear_historial(historial), perspectiva,
+                                  normas_senaladas(resultados)),
             al_escribir,
         )
         etiquetas = [r.fragmento.etiqueta for r in resultados]
@@ -154,7 +159,8 @@ class Asistente:
         texto = self._generar(
             prompts.sistema_conversacion(idioma),
             prompts.mensaje_conversacion(consulta, formatear_contexto(resultados, self.indice),
-                                         formatear_historial(historial), caso_actual),
+                                         formatear_historial(historial), caso_actual,
+                                         normas_senaladas(resultados)),
             al_escribir,
         )
         etiquetas = [r.fragmento.etiqueta for r in resultados]

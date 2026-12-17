@@ -20,6 +20,29 @@ from urllib.parse import quote
 
 import streamlit as st
 
+
+def recargar_ethicai_si_cambio() -> None:
+    """Olvida los módulos de ethicai/ si su código cambió en disco.
+
+    Streamlit Cloud baja cada push y vuelve a ejecutar este archivo, pero los
+    módulos ya importados (prompts, orquestador...) siguen en memoria con la
+    versión anterior hasta un reinicio manual. Al quitarlos de sys.modules,
+    los imports de abajo los cargan de nuevo. El asistente en caché también
+    se rehace, porque version_codigo() cambia con los mismos archivos.
+    """
+    import sys
+    carpeta = Path(__file__).resolve().parent / "ethicai"
+    marca = max((f.stat().st_mtime_ns for f in carpeta.glob("*.py")), default=0)
+    paquete = sys.modules.get("ethicai")
+    if paquete is not None and getattr(paquete, "_marca_codigo", marca) != marca:
+        for nombre in [n for n in sys.modules if n == "ethicai" or n.startswith("ethicai.")]:
+            del sys.modules[nombre]
+    import ethicai
+    ethicai._marca_codigo = marca
+
+
+recargar_ethicai_si_cambio()
+
 from ethicai import catalogo, citas, config, historial, prompts
 from ethicai.i18n import (IDIOMAS, detectar_idioma, etiqueta_visible, fecha_legible,
                           nombre_documento, normalizar, t)

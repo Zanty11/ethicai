@@ -77,7 +77,33 @@ def _normalizar_texto(texto: str) -> str:
 def _forma_apartado(texto: str) -> str:
     """"Constitución Argentina artículo 14" y la etiqueta "Constitución
     Argentina, art. 14" quedan iguales: "constitucion argentina art 14"."""
-    return re.sub(r"\barticulos?\b", "art", _normalizar_texto(texto))
+    texto = re.sub(r"\b(articulos?|arts?)\b", "art", _normalizar_texto(texto))
+    return re.sub(r"\b(principio|hallazgo|pauta)s\b", r"\1", texto)
+
+
+_UNIDADES = {"art", "principio", "hallazgo", "pauta"}
+
+
+def _expandir_enumeraciones(texto: str) -> str:
+    """"ley 25 326 art 5 y art 16" o "guia adepa principio 01 y 02" nombran
+    dos apartados: agrega "ley 25 326 art 16" y "guia adepa principio 02",
+    con el nombre del documento delante (de una a cuatro palabras, una de
+    ellas será el nombre exacto)."""
+    t = texto.split()
+    extra = []
+    for i, p in enumerate(t):
+        if p not in _UNIDADES or i + 1 >= len(t) or not t[i + 1].isdigit():
+            continue
+        j = i + 2
+        while j < len(t):
+            if t[j] in ("y", "e") or t[j] == p:
+                j += 1
+            elif t[j].isdigit():
+                extra += [" ".join(t[i - k:i] + [p, t[j]]) for k in range(1, 5) if i - k >= 0]
+                j += 1
+            else:
+                break
+    return " ; ".join([texto, *extra])
 
 
 def _palabras(texto: str) -> list[str]:
@@ -126,7 +152,7 @@ class _Palabras:
         return puntos
 
     def apartados(self, consulta: str) -> list[int]:
-        texto = f" {_forma_apartado(consulta)} "
+        texto = f" {_expandir_enumeraciones(_forma_apartado(consulta))} "
         return sorted({i for clave, filas in self.por_apartado.items()
                        if f" {clave} " in texto for i in filas})
 

@@ -1512,3 +1512,28 @@ def test_mapa_lleva_las_imagenes_sinteticas_al_principio_04():
     mapa = sistema[sistema.rfind("MAPA DEL CORPUS"):]
     principio_04 = mapa.split("principio 04")[1].split("principio 05")[0]
     assert "sintéticos" in principio_04 and "estereotip" in principio_04
+
+
+def test_apartados_enumerados_se_reconocen_todos():
+    from ethicai.indice import Indice
+    datos = [("Ley 25.326", "art. 5"), ("Ley 25.326", "art. 16"), ("Guía ADEPA", "principio 01"),
+             ("Guía ADEPA", "principio 02"), ("Constitución Argentina", "art. 32"), ("FIP", "art. 16")]
+    frags = [ingesta.Fragmento(id=f"f{n}", etiqueta=f"{d}, {a}", documento=d, apartado=a, texto="texto",
+                               archivo=f"{d}.pdf") for n, (d, a) in enumerate(datos)]
+    ind = Indice(frags, [[0, 1]] * len(frags))
+    consulta = ("Borrar datos. Ley 25.326 artículo 5 y artículo 16; Guía ADEPA principios 01 y 02; "
+                "Constitución Argentina arts. 14 y 32")
+    ind.buscar([0, 1], 6, consulta=consulta)
+    nombrados = {frags[i].etiqueta for i in ind._palabras.apartados(consulta)}
+    assert nombrados == {"Ley 25.326, art. 5", "Ley 25.326, art. 16", "Guía ADEPA, principio 01",
+                         "Guía ADEPA, principio 02", "Constitución Argentina, art. 32"}
+
+
+def test_apartados_del_clasificador_se_suman_a_la_busqueda():
+    from ethicai.orquestador import con_apartados
+    assert con_apartados("borrar datos", ["Ley 25.326 artículo 16", " ", 3]) == \
+        "borrar datos; Ley 25.326 artículo 16"
+    # No repite lo que ya está en la búsqueda, y sin apartados la deja igual
+    assert con_apartados("x; Guía ADEPA principio 04", ["guía adepa principio 04"]) == "x; Guía ADEPA principio 04"
+    assert con_apartados("hola", None) == "hola"
+    assert "apartados" in _prompts.ESQUEMA_CLASIFICADOR["required"]

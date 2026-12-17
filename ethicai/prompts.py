@@ -95,20 +95,23 @@ Criterios:
   afectados, qué valores chocan, qué opciones hay).
 - consulta_busqueda: reformula la consulta en una frase autónoma,
   incluyendo el contexto de la conversación si hace falta, para buscar en
-  los códigos éticos. Después agrega los apartados del MAPA DEL CORPUS que
-  tratan el tema, escritos como en el mapa (por ejemplo: "Constitución
-  Argentina artículo 14; Guía ADEPA principio 02"). Nombra de 1 a 4, solo
-  los pertinentes. Si la consulta trata de periodismo, comunicación o IA,
-  casi siempre alguno lo es: nombra al menos uno. Solo si ninguno tiene
-  relación, no nombres ninguno. La búsqueda usa
-  esos nombres para encontrar el texto exacto de cada norma.
+  los códigos éticos.
+- apartados: los apartados del MAPA DEL CORPUS que tratan el tema, uno por
+  elemento y escritos como en el mapa, con el nombre del documento
+  (por ejemplo: ["Constitución Argentina artículo 14", "Ley 25.326 artículo
+  16", "Guía ADEPA principio 02"]). De 1 a 4, solo los pertinentes. Si la
+  consulta trata de periodismo, comunicación, datos o IA, casi siempre
+  alguno lo es: nombra al menos uno. Solo para charla o temas sin relación
+  deja la lista vacía. La búsqueda usa esos nombres para encontrar el texto
+  exacto de cada norma.
 
 MAPA DEL CORPUS (qué apartado trata cada tema)
 - Constitución Argentina: artículo 14 (publicar ideas por la prensa sin
   censura previa, libertad de expresión); artículo 14 bis (trabajo,
   condiciones dignas, derechos laborales y gremiales); artículo 19
-  (acciones privadas, intimidad); artículo 32 (libertad de imprenta, el
-  Congreso no la restringe); artículo 42 (consumidores y usuarios:
+  (acciones privadas, intimidad); artículo 32 (libertad de imprenta: el
+  Congreso no dicta leyes que la restrinjan; presiones del Estado sobre un
+  medio); artículo 42 (consumidores y usuarios:
   información adecuada y veraz); artículo 43 (amparo, hábeas data:
   acceso, rectificación y supresión de datos; secreto de las fuentes de
   información periodística). No menciona la inteligencia artificial.
@@ -153,9 +156,10 @@ ESQUEMA_CLASIFICADOR = {
         "contexto_suficiente": {"type": "boolean"},
         "preguntas_aclaracion": {"type": "array", "items": {"type": "string"}},
         "consulta_busqueda": {"type": "string"},
+        "apartados": {"type": "array", "items": {"type": "string"}},
     },
     "required": ["tipo", "en_alcance", "contexto_suficiente", "preguntas_aclaracion",
-                 "consulta_busqueda"],
+                 "consulta_busqueda", "apartados"],
 }
 
 _SISTEMA_CONVERSACION = """Eres EthicAI, un asistente socrático personal que conversa con cualquier

@@ -9,7 +9,7 @@ Fecha: 10 de diciembre de 2026.
 
 **Dos niveles de prueba:**
 
-1. **Pruebas automáticas** (`python -m pytest`): 116 pruebas con un modelo
+1. **Pruebas automáticas** (`python -m pytest`): 118 pruebas con un modelo
    simulado, sin internet ni claves. Verifican la lógica determinista: ingesta,
    verificación de citas, flujo de la conversación, modelos de respaldo,
    historial, idiomas y mensajes de error.
@@ -155,6 +155,7 @@ trazabilidad o la experiencia), **baja** (forma).
 | E21 | Interfaz y generalización | Revisión visual y 8 preguntas reformuladas | En el celular la barra lateral quedaba abierta sobre el chat al elegir una conversación; el texto pasaba pegado bajo la cabecera; el panel de citas usaba otra tipografía; fuentes como «Chequeado, parte 10» no decían dónde buscar; respuestas que empezaban con «Es una pregunta excelente»; sin aviso de jurisdicción para Ecuador | Comportamiento por defecto de Streamlit; bloques sin estructura numerados en orden; reglas de estilo y jurisdicción ausentes en los prompts | Media | La barra se cierra sola en pantallas pequeñas; cabecera con sombra; misma tipografía; bloques sin estructura citados por página («Chequeado, pág. 4 (1)»); reglas contra el relleno y de jurisdicción; guardar la conversación en PDF con los textos citados; app instalable (manifiesto e íconos) | Corregido | 7 de 8 preguntas reformuladas o antes fallidas con la norma esperada entre las fuentes; la de Quito aclara que la ley argentina no rige en Ecuador; `pruebas/resultados_reformuladas.csv`; 96 pruebas automáticas |
 | E22 | Estilo | Revisión de las primeras frases de todas las respuestas guardadas | Pese a la regla del prompt, 6 respuestas empezaban con elogio o relleno («Es una pregunta excelente y muy actual.», «Es una pregunta clave.», «Esta es una tensión clásica en el periodismo digital:») | El modelo no siempre respeta la instrucción | Baja | Regla del prompt con ejemplos de lo que sí y lo que no; filtro `ethicai/estilo.py` que quita esa primera frase (también mientras se escribe en vivo) salvo que dé una razón («…, porque…»); funciona en español, inglés y portugués | Corregido | Las 5 preguntas afectadas (P01, P06, P21, R03, R05) ahora empiezan por la respuesta; 18 pruebas nuevas del filtro |
 | E23 | Recuperación y citas | Pregunta del docente P14 / R02: «¿Es ético ilustrar un hecho real con una imagen sintética?» | Se esperaba la Guía ADEPA, principio 04, pero el clasificador no lo nombraba y la búsqueda traía otros documentos (0 de 3 corridas); después, aunque llegara a las fuentes, el texto citaba solo el principio 02 | El principio 04 habla de calidad, precisión y estereotipos de los datos, sin mencionar imágenes; el mapa del corpus lo describía solo como datos de entrenamiento; el clasificador a veces no nombraba ningún apartado; el redactor se quedaba con la cita más obvia | Media | El mapa del corpus incluye las imágenes o contenidos sintéticos que distorsionan o estereotipan un hecho real; el clasificador nombra al menos un apartado si la consulta trata de periodismo, comunicación o IA; los fragmentos de los apartados nombrados se pasan al redactor en <normas_del_tema>, junto a la consulta, para que cite cada uno que tenga relación | Corregido | El clasificador nombra el principio 04 en 6 de 6 corridas y el art. 43 en 3 de 3 para la fuente anónima; el texto cita el principio 04 en 3 de 3 respuestas completas; P04 ahora cita también el principio 05; el saludo sigue sin fuentes; 2 pruebas nuevas |
+| E24 | Recuperación y citas | Las 32 preguntas del docente, de nuevo, tras E23 | Retrocesos y faltas: P06 (borrar datos) perdía la Ley 25.326, art. 16; P22 (protocolo desconocido) no traía nada de ADEPA; P02 no traía el art. 32; «Ley 25.326 artículo 5 y artículo 16» o «principios 01 y 02» solo reconocían el primer apartado | El clasificador escribía los apartados dentro de la frase de búsqueda y en 3 de 4 corridas los omitía; la búsqueda no entendía enumeraciones; el mapa no relacionaba el art. 32 con presiones del Estado | Media | Campo propio y obligatorio `apartados` en el JSON del clasificador, que se suma a la búsqueda; la búsqueda reconoce enumeraciones («arts. 14 y 32», «artículo 5 y artículo 16»); el mapa describe el art. 32 como límite a las leyes que restrinjan la imprenta y a las presiones del Estado | Corregido | Normas esperadas por el docente (67): en fuentes 34 → 43 y citadas en el texto 29 → 38; P06 y P22 recuperan sus normas en 3 de 3; ninguna cita inventada; P27, P29, P30 y P32 mantienen el comportamiento esperado; 2 pruebas nuevas; resultados en `pruebas/resultados_docente.csv` |
 
 ## 6. Indicadores que requieren evaluación humana
 
@@ -179,7 +180,7 @@ Procedimiento propuesto (dos evaluadores, por separado):
 
 ## 7. Pruebas automáticas
 
-116 pruebas, todas en verde (`python -m pytest`, unos dos minutos). Cubren:
+118 pruebas, todas en verde (`python -m pytest`, unos dos minutos). Cubren:
 
 - **Ingesta**: numeración secuencial, negrita doble, fragmentos de la FIP, la
   SPJ y la UNESCO, páginas, documento nuevo con artículos y ficha, documento

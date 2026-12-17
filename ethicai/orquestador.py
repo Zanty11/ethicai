@@ -70,6 +70,15 @@ def formatear_contexto(resultados: list[Resultado], indice: Indice | None = None
     return "\n\n".join(bloques)
 
 
+def con_apartados(consulta_busqueda: str, apartados) -> str:
+    """Agrega a la búsqueda los apartados que nombró el clasificador ("Guía
+    ADEPA principio 04"): la búsqueda híbrida los pone delante y el redactor
+    los recibe en <normas_del_tema>."""
+    nuevos = [a.strip() for a in apartados or [] if isinstance(a, str) and a.strip()
+              and a.strip().lower() not in consulta_busqueda.lower()][:4]
+    return "; ".join([consulta_busqueda, *nuevos]) if nuevos else consulta_busqueda
+
+
 def normas_senaladas(resultados: list[Resultado]) -> list[str]:
     return [r.fragmento.etiqueta for r in resultados if r.senalado]
 
@@ -123,7 +132,8 @@ class Asistente:
             "en_alcance": en_alcance,
             "contexto_suficiente": bool(r.get("contexto_suficiente", True)),
             "preguntas_aclaracion": list(r.get("preguntas_aclaracion") or [])[:3],
-            "consulta_busqueda": (r.get("consulta_busqueda") or consulta).strip(),
+            "consulta_busqueda": con_apartados((r.get("consulta_busqueda") or consulta).strip(),
+                                               r.get("apartados")),
         }
 
     # -- Recuperación -----------------------------------------------------

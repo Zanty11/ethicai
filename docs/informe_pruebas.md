@@ -166,7 +166,9 @@ La rúbrica mide tres tasas que un script no puede juzgar: si lo que dice el bot
 **inventó algo**. Las columnas `evaluador1` y `evaluador2` de los CSV están
 preparadas; falta completarlas.
 
-Procedimiento propuesto (dos evaluadores, por separado):
+Procedimiento propuesto (dos evaluadores, por separado; la guía detallada,
+con criterios y ejemplos, está en `docs/guia_calificacion.md`, y las fichas
+con el texto de cada cita se generan con `python -m pruebas.fichas`):
 
 1. Abrir la respuesta y, para cada cita, el fragmento correspondiente (en la
    app, pulsando la cita).

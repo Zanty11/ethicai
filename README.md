@@ -46,6 +46,7 @@ se instala como app ("Añadir a pantalla de inicio").
 | [docs/base_conocimiento.md](docs/base_conocimiento.md) | Documentos, preprocesamiento, fragmentación e índice |
 | [docs/manual_usuario.md](docs/manual_usuario.md) | Manual de usuario |
 | [docs/informe_pruebas.md](docs/informe_pruebas.md) | Batería, resultados alfa / beta y matriz de errores |
+| [docs/guia_calificacion.md](docs/guia_calificacion.md) | Cómo calificar las respuestas (exactitud, citas, alucinación) |
 | [docs/plan_evolucion.md](docs/plan_evolucion.md) | Escalabilidad y plan de evolución regional |
 
 ## Puesta en marcha (local)

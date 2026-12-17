@@ -1558,3 +1558,12 @@ def test_cada_apartado_nombrado_tiene_un_puesto_y_bis_no_es_el_articulo():
     assert {"Guía ADEPA, principio 03", "Ley 12.908, art. 5"} <= etiquetas
     assert "Constitución Argentina, art. 14" not in etiquetas
     assert len([e for e in etiquetas if e.startswith("ADEPA 2026")]) == 1
+
+
+def test_tasas_de_la_calificacion_humana():
+    from pruebas.tasas import codigos, tasas
+    assert codigos("E;C") == {"E", "C"} and codigos(" p ; d ; h ") == {"P", "D", "H"}
+    for malo in ("", "C", "E;P", "E;C;D", "E;Z"):
+        assert codigos(malo) is None
+    r = tasas([({"E", "C"}, True), ({"P", "D", "H"}, True), ({"E"}, False)])
+    assert r == {"exactitud (E)": (2, 3), "citación correcta (C)": (1, 2), "alucinación (H)": (1, 3)}

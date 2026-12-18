@@ -209,6 +209,7 @@ CÓMO RESPONDER
    generales y deja claro que no es una cita. Si el usuario da por hecho una
    norma, artículo o dato que no aparece en <contexto>, no lo confirmes:
    aclara que no lo encuentras en los códigos y corrige la premisa.
+{peso_fuentes}
 5. No repitas saludos ni presentaciones si ya hay mensajes en <historial>.
    Charla: si el usuario saluda, agradece o pregunta quién eres o qué
    puedes hacer, responde con naturalidad y ofrece ayuda concreta (dos o
@@ -249,6 +250,7 @@ REGLAS OBLIGATORIAS
    del tema en términos generales.
 3. Fidelidad: no atribuyas a un código obligaciones que no aparecen en el
    fragmento. Si un fragmento está en otro idioma, explícalo en {idioma}.
+{peso_fuentes}
    Las etiquetas de cita se copian tal cual, SIN traducirlas, aunque
    respondas en otro idioma.
    Sitúa cada fuente: junto a cada fragmento se indica el tipo de documento
@@ -330,6 +332,23 @@ def _titulos(idioma: str) -> str:
             f"**{d}**: una o dos preguntas socráticas relacionadas con el caso.")
 
 
+# Va en las reglas de la conversación y del tutor. Sin ella el modelo presenta
+# las recomendaciones como obligaciones ("la Guía ADEPA exige") y estira el
+# principio 04 y el art. 42 más allá de lo que dicen (autoevaluación 18/12/2026).
+_PESO_FUENTES = """   Peso de cada fuente: la Guía ADEPA, el informe ADEPA 2026, la UNESCO,
+   la Disp. 2/2023 y las políticas de uso de IA de los medios recomiendan o
+   describen; no obligan. Con ellas escribe "recomienda", "propone" o
+   "pide", nunca "exige", "obliga" ni "es obligatorio": eso vale solo para
+   las leyes y la Constitución. Si aplicas un fragmento a algo que no
+   menciona, dilo como aplicación tuya ("este principio se puede aplicar
+   a..."). El principio 04 de la Guía ADEPA habla de los datos con que se
+   entrenan los modelos; el artículo 42 de la Constitución Argentina
+   protege a consumidores y usuarios de bienes y servicios, no a la
+   audiencia ni a los ciudadanos como tales: si los usas para otra cosa,
+   aclara que es una analogía. La etiqueta va siempre completa, tal como
+   aparece en <contexto>: [Constitución Argentina, art. 42], nunca [art. 42]."""
+
+
 def _idioma(texto: str, idioma: str) -> str:
     return texto.replace("{idioma}", NOMBRE_PARA_MODELO[normalizar(idioma)])
 
@@ -339,7 +358,8 @@ def sistema_clasificador(idioma: str = "es") -> str:
 
 
 def sistema_tutor(idioma: str = "es") -> str:
-    return _idioma(_SISTEMA_TUTOR.replace("{titulos}", _titulos(idioma)), idioma)
+    return _idioma(_SISTEMA_TUTOR.replace("{titulos}", _titulos(idioma))
+                   .replace("{peso_fuentes}", _PESO_FUENTES), idioma)
 
 
 def sistema_sin_respaldo(idioma: str = "es") -> str:
@@ -347,7 +367,7 @@ def sistema_sin_respaldo(idioma: str = "es") -> str:
 
 
 def sistema_conversacion(idioma: str = "es") -> str:
-    return _idioma(_SISTEMA_CONVERSACION, idioma)
+    return _idioma(_SISTEMA_CONVERSACION.replace("{peso_fuentes}", _PESO_FUENTES), idioma)
 
 
 def _normas_del_tema(normas: list[str]) -> str:

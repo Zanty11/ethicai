@@ -81,6 +81,71 @@ def sin_codigo(texto: str) -> str:
         lambda m: f"[{m.group(1)}]" if parece_cita(m.group(1)) else m.group(0), texto)
 
 
+# "[art. 42]", "[principio 02]" o "[art. 42 de la Constitución Argentina]": el
+# modelo a veces escribe solo el apartado, o lo pone delante del documento.
+_APARTADO = re.compile(
+    r"^(?:art(?:[ií]culo)?s?\.?|principios?|pautas?|p[aá]rr(?:afo)?\.?|hallazgo)\s*\d", re.I)
+_DOC_DETRAS = re.compile(r"^(.+?)\s+(?:del?|de la|de el)\s+(.+)$", re.I)
+
+
+def _sin_ceros(texto: str) -> str:
+    """'principio 2' y 'principio 02' son lo mismo."""
+    return re.sub(r"\b0+(\d)", r"\1", texto)
+
+
+def _base(apartado: str) -> str:
+    """'art. 43 (2)' -> 'art. 43': las partes de un mismo apartado."""
+    return re.sub(r"\s*\(\d+\)$", "", apartado)
+
+
+def _etiqueta_entera(contenido: str, antes: str, partes) -> str | None:
+    contenido = contenido.strip()
+    doc = ""
+    d = _DOC_DETRAS.match(contenido)  # "art. 42 de la Constitución Argentina"
+    if d and _APARTADO.match(d.group(1)):
+        contenido, doc = d.group(1), _normalizar(d.group(2))
+    if parece_cita(contenido) or not _APARTADO.match(contenido):
+        return None
+    buscado = _sin_ceros(_normalizar(contenido))
+    candidatas = [(dc, e) for dc, ap, e in partes
+                  if _sin_ceros(_base(ap)) == buscado or _sin_ceros(ap) == buscado]
+    if doc:
+        candidatas = [(dc, e) for dc, e in candidatas if dc == doc or doc in dc or dc in doc]
+    if len({dc for dc, _ in candidatas}) > 1:  # mismo apartado en varios documentos
+        antes = _normalizar(antes[-80:])
+        candidatas = [(dc, e) for dc, e in candidatas if dc in antes]
+    if not candidatas or len({dc for dc, _ in candidatas}) > 1:
+        return None
+    return candidatas[0][1]  # partes de un mismo apartado: la mejor ubicada
+
+
+def completar(respuesta: str, etiquetas_validas: list[str]) -> str:
+    """Completa las citas que solo dan el apartado con la etiqueta entera de
+    un fragmento recuperado, cuando no hay duda de cuál es: "la Guía ADEPA
+    [principio 02]" -> "la [Guía ADEPA, principio 02]". Si dos documentos
+    tienen ese apartado, decide el que se nombra justo antes; si sigue
+    habiendo duda, la cita se deja como está."""
+    # (documento, apartado, etiqueta) de cada etiqueta "Documento, apartado"
+    partes = [(_normalizar(e.split(", ", 1)[0]), _normalizar(e.split(", ", 1)[1]), e)
+              for e in etiquetas_validas if ", " in e]
+    salida, desde = [], 0
+    for m in PATRON_CITA.finditer(respuesta):
+        antes = respuesta[desde:m.start()]
+        entera = _etiqueta_entera(m.group(1), respuesta[:m.start()], partes)
+        if entera is None:
+            salida += [antes, m.group(0)]
+        else:
+            # "la Guía ADEPA [principio 02]": el documento ya va en la etiqueta
+            documento = entera.split(", ", 1)[0]
+            recorte = antes.rstrip()
+            if _normalizar(recorte).endswith(_normalizar(documento)):
+                antes = recorte[:len(recorte) - len(documento)]
+            salida += [antes, f"[{entera}]"]
+        desde = m.end()
+    salida.append(respuesta[desde:])
+    return "".join(salida)
+
+
 def verificar(respuesta: str, etiquetas_validas: list[str]) -> tuple[str, list[str]]:
     """Elimina las citas que no corresponden a fragmentos recuperados.
 
@@ -99,7 +164,7 @@ def verificar(respuesta: str, etiquetas_validas: list[str]) -> tuple[str, list[s
         eliminadas.extend(p for p in partes if _normalizar(p) not in validas)
         return f"[{'; '.join(buenas)}]" if buenas else ""
 
-    respuesta = sin_codigo(respuesta)
+    respuesta = completar(sin_codigo(respuesta), etiquetas_validas)
     corregida = PATRON_CITA.sub(reemplazar, respuesta)
     corregida = re.sub(r"[ \t]+([.,;:])", r"\1", corregida)
     return corregida, eliminadas

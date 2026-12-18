@@ -1567,3 +1567,44 @@ def test_tasas_de_la_calificacion_humana():
         assert codigos(malo) is None
     r = tasas([({"E", "C"}, True), ({"P", "D", "H"}, True), ({"E"}, False)])
     assert r == {"exactitud (E)": (2, 3), "citación correcta (C)": (1, 2), "alucinación (H)": (1, 3)}
+
+
+def test_recomendaciones_no_se_presentan_como_obligaciones():
+    for sistema in (_prompts.sistema_conversacion("es"), _prompts.sistema_tutor("es"),
+                    _prompts.sistema_tutor("pt")):
+        assert "{peso_fuentes}" not in sistema
+        assert 'nunca "exige", "obliga" ni "es obligatorio"' in sistema
+        assert "aclara que es una analogía" in sistema
+        assert "consumidores y usuarios de bienes y servicios" in sistema
+        assert "nunca [art. 42]" in sistema
+
+
+def test_citas_cortas_se_completan_con_la_etiqueta_entera():
+    from ethicai import citas
+    citas.registrar_siglas(["Guía ADEPA", "Constitución Argentina", "Ley 25.326", "Ley 12.908"])
+    try:
+        validas = ["Guía ADEPA, principio 02", "Constitución Argentina, art. 42",
+                   "Constitución Argentina, art. 43 (2)", "Constitución Argentina, art. 43 (1)",
+                   "Constitución Argentina, art. 14 bis", "Ley 25.326, art. 5", "Ley 12.908, art. 5"]
+        casos = {
+            # el documento que va delante pasa a la etiqueta
+            "La Guía ADEPA [principio 02] recomienda.": "La [Guía ADEPA, principio 02] recomienda.",
+            "la Constitución Argentina [art. 42] dice": "la [Constitución Argentina, art. 42] dice",
+            "el [art. 42 de la Constitución Argentina] dice": "el [Constitución Argentina, art. 42] dice",
+            "[principio 2] pide": "[Guía ADEPA, principio 02] pide",
+            # partes de un mismo artículo: la mejor ubicada
+            "protege [art. 43] el secreto": "protege [Constitución Argentina, art. 43 (2)] el secreto",
+            # dos leyes con art. 5: decide la que se nombra antes
+            "la Ley 25.326 [art. 5] dice": "la [Ley 25.326, art. 5] dice",
+        }
+        for entrada, esperado in casos.items():
+            corregida, eliminadas = citas.verificar(entrada, validas)
+            assert corregida == esperado and not eliminadas
+        assert citas.citas_usadas(citas.verificar("la Guía ADEPA [principio 02]", validas)[0]) == \
+            ["Guía ADEPA, principio 02"]
+        # Con duda, sin recuperar o sin forma de apartado, no se toca
+        for igual in ("según [art. 5] es ilícito", "[art. 14] no es el 14 bis",
+                      "el [art. 32] prohíbe", "Según la [r]espetar", "un [ejemplo] cualquiera"):
+            assert citas.verificar(igual, validas) == (igual, [])
+    finally:
+        citas.registrar_siglas([])

@@ -92,6 +92,12 @@ FECHA_CORPUS = _leer("ETHICAI_FECHA_CORPUS", "2026-12-15")
 # Largo máximo de un mensaje del usuario (el cuadro de texto no deja escribir más)
 MAX_CARACTERES = int(_leer("ETHICAI_MAX_CARACTERES", "2000"))
 
+# Documentos adjuntos (PDF o texto): tamaño del archivo, páginas que se leen
+# y largo máximo del texto que se agrega a la consulta
+MAX_MB_DOCUMENTO = int(_leer("ETHICAI_MAX_MB_DOCUMENTO", "5"))
+MAX_PAGINAS_DOCUMENTO = int(_leer("ETHICAI_MAX_PAGINAS_DOCUMENTO", "30"))
+MAX_CARACTERES_DOCUMENTO = int(_leer("ETHICAI_MAX_CARACTERES_DOCUMENTO", "8000"))
+
 # Proveedor externo (opcional). Redacta si Gemini no puede responder: cuotas
 # agotadas, servicio saturado o caído, o cortes de red. Además, por defecto
 # clasifica cada mensaje (ETHICAI_CLASIFICADOR=externo), para que Gemini solo

@@ -43,7 +43,7 @@ def recargar_ethicai_si_cambio() -> None:
 
 recargar_ethicai_si_cambio()
 
-from ethicai import catalogo, citas, config, historial, prompts
+from ethicai import catalogo, citas, config, documentos, historial, prompts
 from ethicai.i18n import (IDIOMAS, detectar_idioma, etiqueta_visible, fecha_legible,
                           nombre_documento, normalizar, t)
 from ethicai.indice import Indice
@@ -93,6 +93,8 @@ button:focus-visible, a:focus-visible, [role="radio"]:focus-visible, [role="tab"
 summary:focus-visible, textarea:focus-visible, input:focus-visible {
     outline: 2px solid var(--eth-foco) !important; outline-offset: 2px !important;
 }
+/* El cuadro de escribir ya marca el foco con su borde: sin recuadro interno */
+[data-testid="stChatInputTextArea"]:focus-visible {outline: none !important;}
 ::selection {background: var(--eth-accent-suave); color: inherit;}
 /* Fondo de papel también si el servidor no cargó .streamlit/config.toml.
    Solo .stApp lo pinta: lo de encima es transparente para que se vea el
@@ -231,6 +233,17 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
 [data-testid="stChatMessage"] {
     background: transparent; border: none; padding: .5rem 0; gap: .85rem;
 }
+/* Documento adjunto, debajo del mensaje del usuario */
+.eth-adjunto {
+    display: inline-flex; align-items: center; gap: .4rem; flex-wrap: wrap;
+    margin-top: .45rem; padding: .3rem .65rem; border-radius: 8px;
+    background: var(--eth-surface); border: 1px solid var(--eth-border);
+    font-size: .85rem; max-width: 100%; overflow-wrap: anywhere;
+}
+.eth-adjunto .ic {font-family: 'Material Symbols Rounded'; font-size: 18px; line-height: 1;
+    color: var(--eth-accent) !important; font-weight: normal; font-style: normal;}
+.eth-adjunto small {color: var(--eth-muted) !important; font-size: .78rem;}
+
 /* Globo de 8 bits junto a cada respuesta: píxeles nítidos, sin marco */
 [data-testid="stChatMessageAvatarImage"] {
     width: 40px !important; height: 40px !important; flex: none; align-self: flex-start;
@@ -746,6 +759,13 @@ def estado_inicial() -> None:
     st.session_state.ver_original = False   # mostrar respuestas sin su traducción
 
 
+def mostrar_adjunto(m: dict) -> None:
+    """Debajo del mensaje del usuario: el documento que adjuntó."""
+    nota = f" · {t('documento_recortado', L, n=config.MAX_CARACTERES_DOCUMENTO)}" if m.get("recortado") else ""
+    st.markdown(f'<div class="eth-adjunto"><span class="ic">description</span>'
+                f'{html.escape(m["adjunto"])}<small>{nota}</small></div>', unsafe_allow_html=True)
+
+
 def texto_mensaje(m: dict) -> str:
     """Contenido visible de un mensaje en el idioma actual."""
     if "i18n" not in m:
@@ -758,6 +778,8 @@ def texto_mensaje(m: dict) -> str:
     valor = t(clave, L)
     for s in sub:
         valor = valor[s]
+    if m.get("i18n_args"):  # p. ej. el nombre del documento que no se pudo leer
+        valor = valor.format(**m["i18n_args"])
     if "{documentos}" in valor:  # "Consultar códigos": los documentos del índice
         valor = valor.replace("{documentos}", lista_documentos())
     return valor
@@ -798,8 +820,25 @@ except FileNotFoundError:
 # La entrada se lee antes de dibujar la página (st.chat_input queda fijo
 # abajo igualmente): así se sabe si hay que mostrar la bienvenida o la
 # respuesta en curso, y no se dibujan botones mientras se genera.
-escrito = st.chat_input(t("placeholder", L), max_chars=config.MAX_CARACTERES)
-escrito = (escrito or "").strip() or None  # un mensaje solo con espacios se ignora
+# El clip del cuadro adjunta un documento (PDF o texto) al mensaje
+enviado = st.chat_input(t("placeholder", L), max_chars=config.MAX_CARACTERES,
+                        accept_file=True, file_type=documentos.EXTENSIONES,
+                        max_upload_size=config.MAX_MB_DOCUMENTO)
+escrito = (enviado.text if enviado else "").strip() or None  # solo espacios se ignora
+archivo = enviado.files[0] if enviado and enviado.files else None
+adjunto = None  # {"nombre", "texto", "recortado"} del documento enviado ahora
+if archivo is not None:
+    try:
+        texto_doc, recortado = documentos.extraer_texto(archivo.name, archivo.getvalue())
+        adjunto = {"nombre": archivo.name, "texto": texto_doc, "recortado": recortado}
+        escrito = escrito or t("documento_sin_texto", L)
+    except documentos.DocumentoInvalido:
+        # No se llama al modelo: el aviso dice cómo seguir (pegar el texto)
+        st.session_state.mensajes += [
+            {"role": "user", "content": escrito or "", "adjunto": archivo.name},
+            {"role": "assistant", "i18n": ["error_documento"], "i18n_args": {"nombre": archivo.name}},
+        ]
+        escrito = None
 consulta = escrito or st.session_state.entrada
 st.session_state.entrada = None
 ocupado = bool(consulta or st.session_state.perspectiva)
@@ -1589,6 +1628,8 @@ for i, m in enumerate(st.session_state.mensajes):
     with st.chat_message(m["role"], avatar=AVATAR[m["role"]]):
         texto = texto_mensaje(m)
         st.markdown(resaltar_citas(texto) if m["role"] == "assistant" else texto)
+        if m.get("adjunto"):
+            mostrar_adjunto(m)
         if m.get("citas_eliminadas"):
             st.warning(t("citas_eliminadas", L, c=", ".join(m["citas_eliminadas"])))
         if m.get("fragmentos"):
@@ -1717,12 +1758,18 @@ def error_modelo(e: Exception) -> None:
     st.session_state.mensajes.append({"role": "assistant", "i18n": [clave]})
 
 
-def responder(texto_usuario: str, generar) -> None:
+def responder(texto_usuario: str, generar, adjunto: dict | None = None) -> None:
     """Muestra el mensaje del usuario al instante y la respuesta mientras se
-    escribe. `generar(al_escribir)` devuelve la Respuesta final."""
-    st.session_state.mensajes.append({"role": "user", "content": texto_usuario})
+    escribe. `generar(al_escribir)` devuelve la Respuesta final. Del documento
+    adjunto, el mensaje guarda solo el nombre (su texto va en la consulta)."""
+    mensaje = {"role": "user", "content": texto_usuario}
+    if adjunto:
+        mensaje.update(adjunto=adjunto["nombre"], recortado=adjunto["recortado"])
+    st.session_state.mensajes.append(mensaje)
     with st.chat_message("user", avatar=AVATAR["user"]):
         st.markdown(texto_usuario)
+        if adjunto:
+            mostrar_adjunto(mensaje)
     with st.chat_message("assistant", avatar=AVATAR["assistant"]):
         marcador = st.empty()
         marcador.markdown(f'<span class="eth-pensando"><img src="app/static/globo-piensa.svg" alt="">'
@@ -1739,9 +1786,12 @@ def responder(texto_usuario: str, generar) -> None:
 if consulta:
     st.session_state.update(menu=False, ejemplos=None)
     caso_actual = st.session_state.ultima.caso if st.session_state.ultima else None
+    # Con documento, el asistente lee su texto como parte del caso
+    para_modelo = (documentos.con_documento(consulta, adjunto["nombre"], adjunto["texto"], L)
+                   if adjunto else consulta)
     responder(consulta, lambda escribir: asistente.procesar(
-        consulta, historial_previo(), st.session_state.caso_pendiente, idioma=L,
-        caso_actual=caso_actual, al_escribir=escribir))
+        para_modelo, historial_previo(), st.session_state.caso_pendiente, idioma=L,
+        caso_actual=caso_actual, al_escribir=escribir), adjunto)
 
 if st.session_state.perspectiva:
     clave = st.session_state.perspectiva

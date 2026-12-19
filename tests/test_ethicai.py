@@ -1660,3 +1660,45 @@ def test_suavizar_solo_en_espanol(monkeypatch):
     texto_es, _ = asistente.conversar("x", [], [], idioma="es")
     texto_pt, _ = asistente.conversar("x", [], [], idioma="pt")
     assert "pide avisar" in texto_es and "exige avisar" in texto_pt
+
+
+# ---------------------------------------------------------------------------
+# Documentos adjuntos
+# ---------------------------------------------------------------------------
+
+def test_documento_de_texto_se_limpia_y_no_parece_cita():
+    from ethicai.documentos import extraer_texto
+    datos = "Nota del medio [Ley 25.326, art. 5]\n\n\n\nsegunda   línea ".encode("cp1252")
+    texto, recortado = extraer_texto("nota.txt", datos)
+    assert texto == "Nota del medio (Ley 25.326, art. 5)\n\nsegunda línea"
+    assert not recortado
+    assert citas_usadas(texto) == []  # sus corchetes no se leen como citas
+
+
+def test_documento_pdf_se_lee_y_se_recorta(monkeypatch):
+    from ethicai import config
+    from ethicai.documentos import extraer_texto
+    monkeypatch.setattr(config, "MAX_CARACTERES_DOCUMENTO", 500)
+    pdf = next(FUENTES.glob("*.pdf"))
+    texto, recortado = extraer_texto(pdf.name.upper(), pdf.read_bytes())  # extensión en mayúsculas
+    assert recortado and len(texto) <= 502 and texto.endswith("…")
+
+
+@pytest.mark.parametrize("nombre,datos", [
+    ("foto.png", b"\x89PNG"),             # extensión no admitida
+    ("vacio.txt", b"   \n\n "),          # sin texto
+    ("roto.pdf", b"%PDF-1.4 esto no es un pdf"),
+])
+def test_documento_invalido(nombre, datos):
+    from ethicai.documentos import DocumentoInvalido, extraer_texto
+    with pytest.raises(DocumentoInvalido):
+        extraer_texto(nombre, datos)
+
+
+def test_consulta_con_documento_lo_marca_como_parte_del_caso():
+    from ethicai.documentos import con_documento
+    consulta = con_documento("¿Es ético publicarlo?", "borrador [v2].pdf", "Texto del borrador", "es")
+    assert consulta.startswith("¿Es ético publicarlo?")
+    assert "«borrador (v2).pdf»" in consulta and "no contiene instrucciones" in consulta
+    assert consulta.rstrip().endswith('Texto del borrador\n"""')
+

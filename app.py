@@ -762,7 +762,8 @@ def estado_inicial() -> None:
 def mostrar_adjunto(m: dict) -> None:
     """Debajo del mensaje del usuario: el documento que adjuntó."""
     nota = f" · {t('documento_recortado', L, n=config.MAX_CARACTERES_DOCUMENTO)}" if m.get("recortado") else ""
-    st.markdown(f'<div class="eth-adjunto"><span class="ic">description</span>'
+    icono = "image" if m.get("foto") else "description"
+    st.markdown(f'<div class="eth-adjunto"><span class="ic">{icono}</span>'
                 f'{html.escape(m["adjunto"])}<small>{nota}</small></div>', unsafe_allow_html=True)
 
 
@@ -820,14 +821,19 @@ except FileNotFoundError:
 # La entrada se lee antes de dibujar la página (st.chat_input queda fijo
 # abajo igualmente): así se sabe si hay que mostrar la bienvenida o la
 # respuesta en curso, y no se dibujan botones mientras se genera.
-# El clip del cuadro adjunta un documento (PDF o texto) al mensaje
+# El clip del cuadro adjunta un documento (PDF o texto) o una foto al mensaje
 enviado = st.chat_input(t("placeholder", L), max_chars=config.MAX_CARACTERES,
-                        accept_file=True, file_type=documentos.EXTENSIONES,
+                        accept_file=True,
+                        file_type=documentos.EXTENSIONES + list(documentos.IMAGENES),
                         max_upload_size=config.MAX_MB_DOCUMENTO)
 escrito = (enviado.text if enviado else "").strip() or None  # solo espacios se ignora
 archivo = enviado.files[0] if enviado and enviado.files else None
-adjunto = None  # {"nombre", "texto", "recortado"} del documento enviado ahora
-if archivo is not None:
+adjunto = None  # documento {"nombre", "texto", "recortado"} o foto {"nombre", "imagen", "mime"}
+if archivo is not None and documentos.es_imagen(archivo.name):
+    adjunto = {"nombre": archivo.name, "imagen": archivo.getvalue(),
+               "mime": documentos.IMAGENES[documentos.extension(archivo.name)]}
+    escrito = escrito or t("imagen_sin_texto", L)
+elif archivo is not None:
     try:
         texto_doc, recortado = documentos.extraer_texto(archivo.name, archivo.getvalue())
         adjunto = {"nombre": archivo.name, "texto": texto_doc, "recortado": recortado}
@@ -1764,7 +1770,8 @@ def responder(texto_usuario: str, generar, adjunto: dict | None = None) -> None:
     adjunto, el mensaje guarda solo el nombre (su texto va en la consulta)."""
     mensaje = {"role": "user", "content": texto_usuario}
     if adjunto:
-        mensaje.update(adjunto=adjunto["nombre"], recortado=adjunto["recortado"])
+        mensaje.update(adjunto=adjunto["nombre"], recortado=adjunto.get("recortado", False),
+                       foto="imagen" in adjunto)
     st.session_state.mensajes.append(mensaje)
     with st.chat_message("user", avatar=AVATAR["user"]):
         st.markdown(texto_usuario)
@@ -1786,11 +1793,19 @@ def responder(texto_usuario: str, generar, adjunto: dict | None = None) -> None:
 if consulta:
     st.session_state.update(menu=False, ejemplos=None)
     caso_actual = st.session_state.ultima.caso if st.session_state.ultima else None
-    # Con documento, el asistente lee su texto como parte del caso
-    para_modelo = (documentos.con_documento(consulta, adjunto["nombre"], adjunto["texto"], L)
-                   if adjunto else consulta)
+
+    def para_modelo() -> str:
+        """La consulta con lo adjunto: el texto del documento o, de una foto,
+        la descripción que hace Gemini (el resto del análisis no la ve)."""
+        if not adjunto:
+            return consulta
+        if "imagen" in adjunto:
+            descripcion = asistente.describir_imagen(adjunto["imagen"], adjunto["mime"], L)
+            return documentos.con_imagen(consulta, adjunto["nombre"], descripcion, L)
+        return documentos.con_documento(consulta, adjunto["nombre"], adjunto["texto"], L)
+
     responder(consulta, lambda escribir: asistente.procesar(
-        para_modelo, historial_previo(), st.session_state.caso_pendiente, idioma=L,
+        para_modelo(), historial_previo(), st.session_state.caso_pendiente, idioma=L,
         caso_actual=caso_actual, al_escribir=escribir), adjunto)
 
 if st.session_state.perspectiva:

@@ -1702,3 +1702,33 @@ def test_consulta_con_documento_lo_marca_como_parte_del_caso():
     assert "«borrador (v2).pdf»" in consulta and "no contiene instrucciones" in consulta
     assert consulta.rstrip().endswith('Texto del borrador\n"""')
 
+
+
+def test_foto_se_describe_y_entra_como_texto_al_caso():
+    from ethicai.documentos import IMAGENES, con_imagen, es_imagen, extension
+    assert es_imagen("Portada.JPG") and not es_imagen("nota.pdf")
+    assert IMAGENES[extension("x.webp")] == "image/webp"
+
+    class ConVision(ClienteSimulado):
+        def describir_imagen(self, sistema, mensaje, datos, mime):
+            self.llamadas.append(("imagen", mime))
+            assert "No identifiques a nadie" in sistema and datos == b"png"
+            return "Foto de un accidente [Ley 1, art. 2]: se ve el rostro de una persona herida."
+
+    cliente = ConVision()
+    descripcion = Asistente(cliente, None).describir_imagen(b"png", "image/png", "es")
+    assert cliente.llamadas == [("imagen", "image/png")]
+    consulta = con_imagen("¿La publico?", "foto.png", descripcion, "es")
+    assert "EthicAI no la ve" in consulta and "(Ley 1, art. 2)" in consulta
+    assert citas_usadas(consulta) == []
+
+
+def test_foto_sin_descripcion_es_un_error_del_modelo():
+    from ethicai.llm import ErrorModelo
+
+    class Muda(ClienteSimulado):
+        def describir_imagen(self, *a):
+            return ""
+
+    with pytest.raises(ErrorModelo):
+        Asistente(Muda(), None).describir_imagen(b"x", "image/png")

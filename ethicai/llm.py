@@ -244,6 +244,16 @@ class ClienteGemini:
         _registrar("generar", self.ultimo_modelo, inicio, getattr(r, "usage_metadata", None))
         return (r.text or "").strip()
 
+    def describir_imagen(self, sistema: str, mensaje: str, datos: bytes, mime: str) -> str:
+        """Describe una imagen adjunta. Solo Gemini ve imágenes: si no puede
+        responder, el error llega al usuario (el proveedor externo no sirve)."""
+        inicio = time.perf_counter()
+        partes = [types.Part.from_bytes(data=datos, mime_type=mime), mensaje]
+        r = self._con_respaldo(config.MODELO_CHAT, lambda modelo: self.cliente.models.generate_content(
+            model=modelo, contents=partes, config=self._config(sistema, 0.2)))
+        _registrar("imagen", self.ultimo_modelo, inicio, getattr(r, "usage_metadata", None))
+        return (r.text or "").strip()
+
     def generar_stream(self, sistema: str, mensaje: str, temperatura: float | None = None):
         """Como generar(), pero devuelve el texto por partes a medida que llega."""
 

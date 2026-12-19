@@ -31,6 +31,7 @@ from ethicai.estilo import esperar_al_escribir, sin_relleno
 from ethicai.citas import suavizar, verificar
 from ethicai.i18n import normalizar, t
 from ethicai.indice import Indice, Resultado
+from ethicai.llm import ErrorModelo
 
 log = logging.getLogger("ethicai.orquestador")
 
@@ -175,6 +176,14 @@ class Asistente:
         )
         etiquetas = [r.fragmento.etiqueta for r in resultados]
         return verificar(suavizar(texto) if normalizar(idioma) == "es" else texto, etiquetas)
+
+    def describir_imagen(self, datos: bytes, mime: str, idioma: str = "es") -> str:
+        """Descripción objetiva de una foto adjunta, que entra al caso como texto."""
+        texto = self.cliente.describir_imagen(prompts.sistema_imagen(idioma),
+                                              t("imagen_pedido", idioma), datos, mime)
+        if not texto:
+            raise ErrorModelo("descripción de imagen vacía")
+        return texto
 
     # -- Flujo completo ----------------------------------------------------
     def procesar(self, consulta: str, historial: list[dict],

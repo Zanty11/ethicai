@@ -200,8 +200,15 @@ class Indice:
         self._palabras: _Palabras | None = None
         self.fichas = fichas or {}  # catálogo: archivo -> ficha del documento
         self.pendientes = 0  # vectores que faltaron (índice anterior en uso)
-        # Las citas de cualquier documento del corpus se reconocen y verifican
-        citas.registrar_siglas({f.etiqueta.split(",")[0] for f in fragmentos}
+        self.registrar_siglas()
+
+    def registrar_siglas(self) -> None:
+        """Las citas de cualquier documento del corpus se reconocen y verifican.
+
+        La app lo repite en cada ejecución: si recarga el módulo de citas
+        (cambio de código) y el índice viene de la caché, el módulo nuevo
+        no conocería las siglas y ninguna cita se vería como insignia."""
+        citas.registrar_siglas({f.etiqueta.split(",")[0] for f in self.fragmentos}
                                | {x.get("sigla") or "" for x in self.fichas.values()})
 
     def ficha(self, f: Fragmento) -> dict:

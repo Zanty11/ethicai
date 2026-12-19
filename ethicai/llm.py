@@ -244,6 +244,25 @@ class ClienteGemini:
         _registrar("generar", self.ultimo_modelo, inicio, getattr(r, "usage_metadata", None))
         return (r.text or "").strip()
 
+    def transcribir(self, sistema: str, mensaje: str, datos: bytes, idioma: str) -> str:
+        """Texto de un mensaje de voz (WAV). Primero el proveedor externo
+        (Whisper, sin gastar cuota de Gemini); si falla o no hay, Gemini."""
+        if self.externo is not None:
+            inicio = time.perf_counter()
+            try:
+                texto = self.externo.transcribir(datos, idioma)
+                _registrar("voz", config.EXTERNO_MODELO_AUDIO, inicio)
+                return texto
+            except ErrorModelo as e:
+                log.warning("%s no pudo transcribir (%s); transcribe Gemini",
+                            self.externo.etiqueta, str(e)[:120])
+        inicio = time.perf_counter()
+        partes = [types.Part.from_bytes(data=datos, mime_type="audio/wav"), mensaje]
+        r = self._con_respaldo(config.MODELO_CLASIFICADOR, lambda modelo: self.cliente.models.generate_content(
+            model=modelo, contents=partes, config=self._config(sistema, 0.0)))
+        _registrar("voz", self.ultimo_modelo, inicio, getattr(r, "usage_metadata", None))
+        return (r.text or "").strip()
+
     def describir_imagen(self, sistema: str, mensaje: str, datos: bytes, mime: str) -> str:
         """Describe una imagen adjunta. Solo Gemini ve imágenes: si no puede
         responder, el error llega al usuario (el proveedor externo no sirve)."""

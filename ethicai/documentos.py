@@ -9,6 +9,7 @@ valen para los fragmentos recuperados del índice (ver citas.verificar).
 from __future__ import annotations
 
 import io
+import wave
 import logging
 import re
 
@@ -100,3 +101,12 @@ def con_imagen(consulta: str, nombre: str, descripcion: str, idioma: str) -> str
     nombre = limpiar(nombre).replace("\n", " ")
     return (f"{consulta}\n\n{t('imagen_encabezado', idioma, nombre=nombre)}\n"
             f"\"\"\"\n{limpiar(descripcion)}\n\"\"\"")
+
+
+def segundos_audio(datos: bytes) -> float:
+    """Duración de un audio WAV (0 si no se puede leer)."""
+    try:
+        with wave.open(io.BytesIO(datos)) as w:
+            return w.getnframes() / float(w.getframerate() or 1)
+    except (wave.Error, EOFError):
+        return 0.0

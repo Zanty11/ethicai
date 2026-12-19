@@ -760,7 +760,12 @@ def estado_inicial() -> None:
 
 
 def mostrar_adjunto(m: dict) -> None:
-    """Debajo del mensaje del usuario: el documento que adjuntó."""
+    """Debajo del mensaje del usuario: el documento, la foto o la voz."""
+    if m.get("voz"):
+        st.markdown(f'<div class="eth-adjunto"><span class="ic">mic</span>'
+                    f'{t("voz_etiqueta", L)}</div>', unsafe_allow_html=True)
+    if not m.get("adjunto"):
+        return
     nota = f" · {t('documento_recortado', L, n=config.MAX_CARACTERES_DOCUMENTO)}" if m.get("recortado") else ""
     icono = "image" if m.get("foto") else "description"
     st.markdown(f'<div class="eth-adjunto"><span class="ic">{icono}</span>'
@@ -804,6 +809,7 @@ if "conversaciones" not in st.session_state:
 try:
     with st.spinner(t("cargando", L)):
         asistente = cargar_asistente(version_codigo())
+    asistente.indice.registrar_siglas()  # por si el módulo de citas se recargó
 except ErrorModelo:
     log.exception("no se pudo iniciar el asistente")
     st.error(t("error_clave", L))
@@ -821,12 +827,38 @@ except FileNotFoundError:
 # La entrada se lee antes de dibujar la página (st.chat_input queda fijo
 # abajo igualmente): así se sabe si hay que mostrar la bienvenida o la
 # respuesta en curso, y no se dibujan botones mientras se genera.
-# El clip del cuadro adjunta un documento (PDF o texto) o una foto al mensaje
+# El clip del cuadro adjunta un documento (PDF o texto) o una foto al mensaje;
+# el micrófono graba un mensaje de voz, que se transcribe y se envía como texto
 enviado = st.chat_input(t("placeholder", L), max_chars=config.MAX_CARACTERES,
                         accept_file=True,
                         file_type=documentos.EXTENSIONES + list(documentos.IMAGENES),
-                        max_upload_size=config.MAX_MB_DOCUMENTO)
+                        max_upload_size=config.MAX_MB_DOCUMENTO, accept_audio=True)
 escrito = (enviado.text if enviado else "").strip() or None  # solo espacios se ignora
+voz = False
+if enviado and enviado.get("audio") is not None:
+    audio = enviado.audio.getvalue()
+    if documentos.segundos_audio(audio) > config.MAX_SEGUNDOS_AUDIO:
+        st.session_state.mensajes += [
+            {"role": "user", "content": "", "voz": True},
+            {"role": "assistant", "i18n": ["error_voz_largo"],
+             "i18n_args": {"n": config.MAX_SEGUNDOS_AUDIO // 60}},
+        ]
+    else:
+        try:
+            with st.spinner(t("transcribiendo", L)):
+                dicho = asistente.transcribir(audio, L)
+        except Exception:  # noqa: BLE001 - el aviso basta, sin trazas
+            log.exception("no se pudo transcribir el audio")
+            dicho = ""
+        if dicho:
+            escrito = f"{escrito}\n\n{dicho}" if escrito else dicho
+            voz = True
+        else:
+            st.session_state.mensajes += [
+                {"role": "user", "content": escrito or "", "voz": True},
+                {"role": "assistant", "i18n": ["error_voz"]},
+            ]
+            escrito = None
 archivo = enviado.files[0] if enviado and enviado.files else None
 adjunto = None  # documento {"nombre", "texto", "recortado"} o foto {"nombre", "imagen", "mime"}
 if archivo is not None and documentos.es_imagen(archivo.name):
@@ -1634,7 +1666,7 @@ for i, m in enumerate(st.session_state.mensajes):
     with st.chat_message(m["role"], avatar=AVATAR[m["role"]]):
         texto = texto_mensaje(m)
         st.markdown(resaltar_citas(texto) if m["role"] == "assistant" else texto)
-        if m.get("adjunto"):
+        if m.get("adjunto") or m.get("voz"):
             mostrar_adjunto(m)
         if m.get("citas_eliminadas"):
             st.warning(t("citas_eliminadas", L, c=", ".join(m["citas_eliminadas"])))
@@ -1764,7 +1796,8 @@ def error_modelo(e: Exception) -> None:
     st.session_state.mensajes.append({"role": "assistant", "i18n": [clave]})
 
 
-def responder(texto_usuario: str, generar, adjunto: dict | None = None) -> None:
+def responder(texto_usuario: str, generar, adjunto: dict | None = None,
+              voz: bool = False) -> None:
     """Muestra el mensaje del usuario al instante y la respuesta mientras se
     escribe. `generar(al_escribir)` devuelve la Respuesta final. Del documento
     adjunto, el mensaje guarda solo el nombre (su texto va en la consulta)."""
@@ -1772,10 +1805,12 @@ def responder(texto_usuario: str, generar, adjunto: dict | None = None) -> None:
     if adjunto:
         mensaje.update(adjunto=adjunto["nombre"], recortado=adjunto.get("recortado", False),
                        foto="imagen" in adjunto)
+    if voz:
+        mensaje["voz"] = True
     st.session_state.mensajes.append(mensaje)
     with st.chat_message("user", avatar=AVATAR["user"]):
         st.markdown(texto_usuario)
-        if adjunto:
+        if adjunto or voz:
             mostrar_adjunto(mensaje)
     with st.chat_message("assistant", avatar=AVATAR["assistant"]):
         marcador = st.empty()
@@ -1806,7 +1841,7 @@ if consulta:
 
     responder(consulta, lambda escribir: asistente.procesar(
         para_modelo(), historial_previo(), st.session_state.caso_pendiente, idioma=L,
-        caso_actual=caso_actual, al_escribir=escribir), adjunto)
+        caso_actual=caso_actual, al_escribir=escribir), adjunto, voz and consulta == escrito)
 
 if st.session_state.perspectiva:
     clave = st.session_state.perspectiva

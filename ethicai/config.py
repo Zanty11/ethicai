@@ -122,6 +122,10 @@ EXTERNO_TIEMPO_MAXIMO = float(_leer("ETHICAI_EXTERNO_TIEMPO_MAXIMO", "30"))
 CLASIFICAR_CON_EXTERNO = _leer("ETHICAI_CLASIFICADOR", "externo").strip().lower() == "externo"
 # Al clasificar se espera menos: si tarda, se pasa a Gemini
 EXTERNO_TIEMPO_CLASIFICAR = float(_leer("ETHICAI_EXTERNO_TIEMPO_CLASIFICAR", "10"))
+# Mensajes de voz: los transcribe primero Whisper en el proveedor externo
+# (no gasta cuota de Gemini); si falla o no hay clave, Gemini
+EXTERNO_MODELO_AUDIO = _leer("ETHICAI_EXTERNO_MODELO_AUDIO", "whisper-large-v3-turbo")
+MAX_SEGUNDOS_AUDIO = int(_leer("ETHICAI_MAX_SEGUNDOS_AUDIO", "180"))
 
 # Respuestas guardadas para preguntas repetidas al inicio de una conversación
 # (misma pregunta y mismo idioma): no gastan llamadas. 0 lo desactiva.

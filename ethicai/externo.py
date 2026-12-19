@@ -62,6 +62,22 @@ class ClienteExterno:
             raise ErrorModelo(f"{self.nombre}: {r.status_code} {detalle}")
         return r
 
+    def transcribir(self, datos: bytes, idioma: str) -> str:
+        """Texto de un audio WAV con Whisper (API compatible con OpenAI)."""
+        try:
+            r = requests.post(
+                f"{config.EXTERNO_URL}/audio/transcriptions",
+                headers={"Authorization": f"Bearer {self.clave}"},
+                files={"file": ("voz.wav", datos, "audio/wav")},
+                data={"model": config.EXTERNO_MODELO_AUDIO, "language": idioma,
+                      "response_format": "json", "temperature": "0"},
+                timeout=(10, config.EXTERNO_TIEMPO_MAXIMO))
+        except requests.RequestException as e:
+            raise ErrorModelo(f"{self.nombre}: {type(e).__name__}: {e}") from e
+        if r.status_code != 200:
+            raise ErrorModelo(f"{self.nombre}: {r.status_code} {r.text[:300]}")
+        return (r.json().get("text") or "").strip()
+
     @staticmethod
     def _texto(datos: dict) -> str:
         try:

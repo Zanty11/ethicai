@@ -177,6 +177,13 @@ class Asistente:
         etiquetas = [r.fragmento.etiqueta for r in resultados]
         return verificar(suavizar(texto) if normalizar(idioma) == "es" else texto, etiquetas)
 
+    def transcribir(self, datos: bytes, idioma: str = "es") -> str:
+        """Texto de un mensaje de voz; vacío si no se oye nada."""
+        idioma = normalizar(idioma)
+        texto = self.cliente.transcribir(prompts.sistema_transcripcion(idioma),
+                                         t("voz_pedido", idioma), datos, idioma)
+        return "" if texto.strip(" .") in {"", "(sin voz)"} else texto
+
     def describir_imagen(self, datos: bytes, mime: str, idioma: str = "es") -> str:
         """Descripción objetiva de una foto adjunta, que entra al caso como texto."""
         texto = self.cliente.describir_imagen(prompts.sistema_imagen(idioma),

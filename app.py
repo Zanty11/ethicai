@@ -161,11 +161,6 @@ summary:focus-visible, textarea:focus-visible, input:focus-visible {
     border-bottom: 1px solid var(--eth-border-fuerte);
     padding: .35rem 0 .7rem; margin-bottom: .4rem;
 }
-/* En la portada sí queda fija: Streamlit pega la página al final y, en
-   pantallas bajas, la cabecera quedaría fuera de la vista */
-body:has(.eth-bienvenida) [data-testid="stLayoutWrapper"]:has(> .st-key-barra) {
-    position: sticky; top: 0; background: var(--eth-bg);
-}
 /* La cabecera de Streamlit es transparente y no debe tapar los clics */
 /* Su barra de herramientas (60 px de alto, a todo lo ancho) vuelve a
    recibir clics y, al bajar, tapaba el botón Ajustes de la barra fija */
@@ -386,6 +381,15 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
 .st-key-ejemplos .stButton [data-testid="stIconMaterial"] {color: var(--eth-accent); margin-right: .5rem;}
 .st-key-ejemplos .stButton [data-testid="stMarkdownContainer"] {flex: 1; min-width: 0;}
 
+/* Portada (nueva conversación): sin cabecera, solo la bienvenida; Ajustes
+   queda como un botón suelto arriba a la derecha */
+body:has(.eth-bienvenida) [data-testid="stLayoutWrapper"]:has(> .st-key-barra) {
+    position: fixed; top: .55rem; right: 1rem; z-index: 60;
+    width: auto; margin: 0 !important; padding: 0; border: none;
+}
+body:has(.eth-bienvenida) .st-key-barra {padding-left: 0 !important;}
+body:has(.eth-bienvenida) .st-key-barra [data-testid="stElementContainer"]:has(.eth-marca) {display: none;}
+
 /* Pantallas bajas: la portada (mascota incluida) cabe sin desplazarse */
 @media (max-height: 1020px) {
     .eth-mascota {width: 76px; height: 76px; margin-bottom: 0;}
@@ -482,8 +486,8 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
     .eth-bienvenida h1 {font-size: 1.6rem;}
     .eth-bienvenida p {font-size: .9rem; margin-top: .45rem;}
     .eth-bienvenida::after {display: none;}
-    .eth-mascota {width: 44px; height: 44px;}
-    .eth-bienvenida {padding: .2rem 0 .3rem !important;}
+    .eth-mascota {width: 52px; height: 52px;}
+    .eth-bienvenida {padding: 1.3rem 0 .3rem !important;}
     .eth-seccion {margin: .8rem 0 .35rem;}
     .st-key-sugerencias {gap: .4rem;}
     .st-key-sugerencias .stButton > button {white-space: normal; text-align: center; padding: .3rem .85rem;}

@@ -93,10 +93,55 @@ summary:focus-visible, textarea:focus-visible, input:focus-visible {
     outline: 2px solid var(--eth-foco) !important; outline-offset: 2px !important;
 }
 ::selection {background: var(--eth-accent-suave); color: inherit;}
-/* Fondo de papel también si el servidor no cargó .streamlit/config.toml */
-.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"],
-[data-testid="stBottom"], [data-testid="stBottom"] > div,
-[data-testid="stBottomBlockContainer"] {background-color: var(--eth-bg);}
+/* Fondo de papel también si el servidor no cargó .streamlit/config.toml.
+   Solo .stApp lo pinta: lo de encima es transparente para que se vea el
+   fondo animado */
+.stApp {background-color: var(--eth-bg); isolation: isolate;}
+[data-testid="stAppViewContainer"], [data-testid="stMain"],
+[data-testid="stBottomBlockContainer"], [data-testid="stBottom"] > div {background: transparent;}
+/* El cuadro de escribir tapa lo que sube por detrás, con un borde difuso */
+[data-testid="stBottom"] {
+    background: linear-gradient(to top, var(--eth-bg) 62%, transparent);
+}
+
+/* Fondo animado: luz de vela sobre el papel (dos halos que respiran muy
+   despacio) y chispas que suben. Va detrás de todo y no recibe clics */
+.stApp {
+    --eth-halo-1: rgba(242, 180, 90, .22); --eth-halo-2: rgba(159, 18, 57, .07);
+    --eth-halo-3: rgba(242, 180, 90, .13);
+    --eth-chispas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cdefs%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23D97706' stop-opacity='0.5'/%3E%3Cstop offset='.3' stop-color='%23D97706' stop-opacity='0.30'/%3E%3Cstop offset='1' stop-color='%23D97706' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g1'%3E%3Cstop offset='0' stop-color='%239F1239' stop-opacity='0.35'/%3E%3Cstop offset='.3' stop-color='%239F1239' stop-opacity='0.21'/%3E%3Cstop offset='1' stop-color='%239F1239' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='146' cy='178' r='5.8' fill='url%28%23g1%29'/%3E%3Ccircle cx='146' cy='267' r='3.6' fill='url%28%23g1%29'/%3E%3Ccircle cx='199' cy='248' r='3.3' fill='url%28%23g1%29'/%3E%3Ccircle cx='53' cy='172' r='5.7' fill='url%28%23g0%29'/%3E%3Ccircle cx='189' cy='129' r='4.4' fill='url%28%23g0%29'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cdefs%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23D97706' stop-opacity='0.5'/%3E%3Cstop offset='.3' stop-color='%23D97706' stop-opacity='0.30'/%3E%3Cstop offset='1' stop-color='%23D97706' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g1'%3E%3Cstop offset='0' stop-color='%239F1239' stop-opacity='0.35'/%3E%3Cstop offset='.3' stop-color='%239F1239' stop-opacity='0.21'/%3E%3Cstop offset='1' stop-color='%239F1239' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='228' cy='312' r='6.7' fill='url%28%23g0%29'/%3E%3Ccircle cx='186' cy='468' r='5.9' fill='url%28%23g1%29'/%3E%3Ccircle cx='328' cy='287' r='6.2' fill='url%28%23g0%29'/%3E%3Ccircle cx='460' cy='179' r='5.4' fill='url%28%23g0%29'/%3E%3Ccircle cx='37' cy='387' r='4.3' fill='url%28%23g1%29'/%3E%3C/svg%3E");
+    --eth-chispas-opacidad: .55;
+}
+.stApp::before, .stApp::after {
+    content: ""; position: fixed; z-index: -1; pointer-events: none;
+}
+.stApp::before {
+    inset: -25%;
+    background:
+        radial-gradient(30% 26% at 30% 32%, var(--eth-halo-1), transparent 70%),
+        radial-gradient(28% 26% at 72% 66%, var(--eth-halo-2), transparent 70%),
+        radial-gradient(24% 20% at 62% 24%, var(--eth-halo-3), transparent 70%);
+    animation: eth-vela 36s ease-in-out infinite alternate;
+    will-change: transform;
+}
+.stApp::after {
+    left: 0; right: 0; top: 0; height: calc(100% + 960px);
+    background-image: var(--eth-chispas);
+    background-size: 320px 320px, 480px 480px;
+    opacity: var(--eth-chispas-opacidad);
+    animation: eth-subir 90s linear infinite, eth-titilar 5s ease-in-out infinite alternate;
+    will-change: transform, opacity;
+}
+@keyframes eth-vela {
+    0% {transform: translate3d(0, 0, 0) scale(1);}
+    50% {transform: translate3d(5%, -4%, 0) scale(1.08);}
+    100% {transform: translate3d(-4%, 3%, 0) scale(1.02);}
+}
+@keyframes eth-subir {to {transform: translate3d(0, -960px, 0);}}
+@keyframes eth-titilar {from {opacity: var(--eth-chispas-opacidad);} to {opacity: calc(var(--eth-chispas-opacidad) * .55);}}
+@media (prefers-reduced-motion: reduce) {
+    .stApp::before, .stApp::after {animation: none;}
+}
 [data-testid="stSidebar"], [data-testid="stSidebar"] > div {background-color: var(--eth-panel);}
 .stApp {color: var(--eth-text);}
 #MainMenu, footer {visibility: hidden;}
@@ -111,7 +156,8 @@ summary:focus-visible, textarea:focus-visible, input:focus-visible {
 /* Lo fijo es el envoltorio: el bloque interno solo mide lo que la barra */
 [data-testid="stLayoutWrapper"]:has(> .st-key-barra) {
     position: sticky; top: 0; z-index: 50;
-    background: var(--eth-bg);
+    background: color-mix(in srgb, var(--eth-bg) 93%, transparent);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--eth-border-fuerte);
     padding: .35rem 0 .7rem; margin-bottom: .4rem;
     /* Sombra suave: el texto que pasa por debajo al bajar no se confunde
@@ -498,10 +544,12 @@ if OSCURO:
     --eth-foco: #F2B45A;
     --eth-sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 30px -14px rgba(0, 0, 0, .8);
 }
-.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"],
-[data-testid="stBottom"], [data-testid="stBottom"] > div,
-[data-testid="stBottomBlockContainer"] {
+.stApp {
     background-color: var(--eth-bg) !important;
+    --eth-halo-1: rgba(242, 180, 90, .13); --eth-halo-2: rgba(159, 18, 57, .26);
+    --eth-halo-3: rgba(242, 180, 90, .07);
+    --eth-chispas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cdefs%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23F2B45A' stop-opacity='1'/%3E%3Cstop offset='.3' stop-color='%23F2B45A' stop-opacity='0.60'/%3E%3Cstop offset='1' stop-color='%23F2B45A' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g1'%3E%3Cstop offset='0' stop-color='%23F59E0B' stop-opacity='0.95'/%3E%3Cstop offset='.3' stop-color='%23F59E0B' stop-opacity='0.57'/%3E%3Cstop offset='1' stop-color='%23F59E0B' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g2'%3E%3Cstop offset='0' stop-color='%23F97362' stop-opacity='0.85'/%3E%3Cstop offset='.3' stop-color='%23F97362' stop-opacity='0.51'/%3E%3Cstop offset='1' stop-color='%23F97362' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='88' cy='216' r='7.7' fill='url%28%23g0%29'/%3E%3Ccircle cx='206' cy='210' r='8.5' fill='url%28%23g2%29'/%3E%3Ccircle cx='230' cy='49' r='7.1' fill='url%28%23g0%29'/%3E%3Ccircle cx='233' cy='19' r='5.5' fill='url%28%23g2%29'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cdefs%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23F2B45A' stop-opacity='1'/%3E%3Cstop offset='.3' stop-color='%23F2B45A' stop-opacity='0.60'/%3E%3Cstop offset='1' stop-color='%23F2B45A' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g1'%3E%3Cstop offset='0' stop-color='%23F59E0B' stop-opacity='0.95'/%3E%3Cstop offset='.3' stop-color='%23F59E0B' stop-opacity='0.57'/%3E%3Cstop offset='1' stop-color='%23F59E0B' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g2'%3E%3Cstop offset='0' stop-color='%23F97362' stop-opacity='0.85'/%3E%3Cstop offset='.3' stop-color='%23F97362' stop-opacity='0.51'/%3E%3Cstop offset='1' stop-color='%23F97362' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='59' cy='333' r='9.9' fill='url%28%23g0%29'/%3E%3Ccircle cx='135' cy='128' r='10.4' fill='url%28%23g2%29'/%3E%3Ccircle cx='217' cy='225' r='11.2' fill='url%28%23g1%29'/%3E%3Ccircle cx='368' cy='64' r='7.3' fill='url%28%23g1%29'/%3E%3Ccircle cx='175' cy='130' r='10.8' fill='url%28%23g2%29'/%3E%3C/svg%3E");
+    --eth-chispas-opacidad: .7;
 }
 .stApp, .stApp p, .stApp li, .stApp span, .stApp label, .stApp h1, .stApp h2,
 .stApp h3, .stApp h4, .stApp strong, .stApp em, .stApp summary,

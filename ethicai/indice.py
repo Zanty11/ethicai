@@ -353,17 +353,21 @@ class Indice:
         # otro ocupe un segundo puesto (ADEPA 2026 hallazgo 01 tiene dos
         # trozos y dejaba fuera el art. 14 bis); con más apartados que
         # puestos, entran los de más puntos
-        primeros = sorted({max(g, key=lambda i: puntos[i])
-                           for g in self._palabras.grupos_apartados(consulta)},
+        grupos = self._palabras.grupos_apartados(consulta)
+        primeros = sorted({max(g, key=lambda i: puntos[i]) for g in grupos},
                           key=lambda i: -puntos[i])[:k]
         elegidos, por_documento = [int(i) for i in primeros], {}
+        # El otro trozo de un apartado que ya entró (hallazgo 04 (1) y (2)) no
+        # ocupa un puesto libre mientras haya fragmentos de otros apartados
+        hermanos = {int(i) for g in grupos if set(map(int, g)) & set(elegidos)
+                    for i in g} - set(elegidos)
         for i in elegidos:
             doc = self.fragmentos[i].archivo or self.fragmentos[i].documento
             por_documento[doc] = por_documento.get(doc, 0) + 1
         for i in orden[:_CANDIDATOS]:
             if len(elegidos) == k:
                 break
-            if i in elegidos:
+            if i in elegidos or i in hermanos:
                 continue
             doc = self.fragmentos[i].archivo or self.fragmentos[i].documento
             if not max_por_documento or por_documento.get(doc, 0) < max_por_documento:

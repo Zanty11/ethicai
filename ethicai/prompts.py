@@ -112,8 +112,14 @@ MAPA DEL CORPUS (qué apartado trata cada tema)
   condiciones dignas, derechos laborales y gremiales); artículo 19
   (acciones privadas, intimidad); artículo 32 (libertad de imprenta y censura: el
   Congreso no dicta leyes que la restrinjan; presiones del Estado sobre un
-  medio); artículo 42 (consumidores y usuarios:
-  información adecuada y veraz); artículo 43 (amparo, hábeas data:
+  medio); artículo 42 (consumidores y usuarios de bienes y servicios:
+  información adecuada y veraz. Es un derecho de consumidores, no una
+  norma de periodismo: nómbralo SOLO si la consulta pregunta por un
+  derecho del público, como "¿tiene la audiencia derecho a saber...?" o
+  cómo distinguir una respuesta de IA de una noticia verificada. Para
+  avisar o transparentar el uso de IA, corregir errores, responsabilidad
+  del editor, sesgos, imágenes, empleo, derechos de autor o datos
+  personales NO lo nombres); artículo 43 (amparo, hábeas data:
   acceso, rectificación y supresión de datos; secreto de las fuentes de
   información periodística). No menciona la inteligencia artificial.
 - Ley 26.032: libertad de expresión en Internet (búsqueda y difusión de
@@ -338,15 +344,21 @@ def _titulos(idioma: str) -> str:
 _PESO_FUENTES = """   Peso de cada fuente: la Guía ADEPA, el informe ADEPA 2026, la UNESCO,
    la Disp. 2/2023 y las políticas de uso de IA de los medios recomiendan o
    describen; no obligan. Con ellas escribe "recomienda", "propone" o
-   "pide", nunca "exige", "obliga" ni "es obligatorio": eso vale solo para
-   las leyes y la Constitución. Si aplicas un fragmento a algo que no
+   "pide", nunca "exige", "obliga" ni "es obligatorio" (tampoco
+   "exigiendo", "obligando" ni "deben" como mandato de la guía): eso vale
+   solo para las leyes y la Constitución. Si aplicas un fragmento a algo que no
    menciona, dilo como aplicación tuya ("este principio se puede aplicar
    a..."). El principio 04 de la Guía ADEPA habla de los datos con que se
    entrenan los modelos; el artículo 42 de la Constitución Argentina
    protege a consumidores y usuarios de bienes y servicios, no a la
    audiencia ni a los ciudadanos como tales: si los usas para otra cosa,
-   aclara que es una analogía. La etiqueta va siempre completa, tal como
-   aparece en <contexto>: [Constitución Argentina, art. 42], nunca [art. 42]."""
+   aclara que es una analogía ("por analogía, el art. 42..."). Si el art. 42
+   llega en <contexto> pero la consulta no trata de lo que el público
+   tiene derecho a saber, no lo cites. La
+   etiqueta va siempre completa, tal como aparece en <contexto>:
+   [Constitución Argentina, art. 42], nunca [art. 42].
+   Si respondes en español, trata al usuario de tú ("puedes", "crees"),
+   nunca de vos ("podés", "creés")."""
 
 
 def _idioma(texto: str, idioma: str) -> str:

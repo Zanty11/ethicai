@@ -146,6 +146,43 @@ def completar(respuesta: str, etiquetas_validas: list[str]) -> str:
     return "".join(salida)
 
 
+# "el [Constitución Argentina, art. 42] establece": el modelo concuerda el
+# artículo con "artículo" o "principio", pero lo que se lee es el documento.
+_FEMENINO = re.compile(
+    r"\b(el|El|del|Del|al|Al)(\s+)(?=\[(?:Constituci[oó]n|Gu[ií]a|Ley|Lei|Disp\.|Disposici[oó]n|Res\."
+    r"|Resoluci[oó]n|Carta|FIP|SPJ|UNESCO|FENAJ|LGPD)\b)")
+_ARTICULO_FEMENINO = {"el": "la", "El": "La", "del": "de la", "Del": "De la", "al": "a la", "Al": "A la"}
+
+
+def concordar(respuesta: str) -> str:
+    """'el [Guía ADEPA, principio 02]' -> 'la [Guía ADEPA, principio 02]'."""
+    return _FEMENINO.sub(lambda m: _ARTICULO_FEMENINO[m.group(1)] + m.group(2), respuesta)
+
+
+# Guías, informes, códigos y políticas: recomiendan, no obligan. Pese a la regla
+# del prompt, el modelo sigue escribiendo "la [Guía ADEPA, principio 01]
+# propone..., exigiendo siempre supervisión humana".
+_RECOMIENDA = re.compile(r"Gu[ií]a ADEPA|ADEPA 2026|UNESCO|Disp\. 2/2023|Chequeado|Todo Jujuy"
+                         r"|MinTIC|\bFIP\b|\bSPJ\b|FENAJ")
+_OBLIGA = re.compile(r"Constituci[oó]n|\bLey\b|\bLGPD\b|\bRes\. ", re.I)
+_EXIGIR = {"exige": "pide", "exigen": "piden", "exigiendo": "pidiendo",
+           "Exige": "Pide", "Exigen": "Piden", "Exigiendo": "Pidiendo"}
+_VERBO_EXIGIR = re.compile(r"\b(" + "|".join(_EXIGIR) + r")\b")
+
+
+def suavizar(respuesta: str) -> str:
+    """En español, 'exige' -> 'pide' en las oraciones que solo citan guías o
+    recomendaciones: lo que dice una ley se deja como está."""
+    def oracion(o: str) -> str:
+        if _RECOMIENDA.search(o) and not _OBLIGA.search(o):
+            return _VERBO_EXIGIR.sub(lambda m: _EXIGIR[m.group(1)], o)
+        return o
+    # Fin de oración: punto seguido de mayúscula, o salto de línea ("art. 43"
+    # no corta: después viene un número)
+    partes = re.split(r"((?<=[.!?])\s+(?=[¿¡*\[A-ZÁÉÍÓÚÑ])|\n)", respuesta)
+    return "".join(p if i % 2 else oracion(p) for i, p in enumerate(partes))
+
+
 def verificar(respuesta: str, etiquetas_validas: list[str]) -> tuple[str, list[str]]:
     """Elimina las citas que no corresponden a fragmentos recuperados.
 
@@ -164,7 +201,7 @@ def verificar(respuesta: str, etiquetas_validas: list[str]) -> tuple[str, list[s
         eliminadas.extend(p for p in partes if _normalizar(p) not in validas)
         return f"[{'; '.join(buenas)}]" if buenas else ""
 
-    respuesta = completar(sin_codigo(respuesta), etiquetas_validas)
+    respuesta = concordar(completar(sin_codigo(respuesta), etiquetas_validas))
     corregida = PATRON_CITA.sub(reemplazar, respuesta)
     corregida = re.sub(r"[ \t]+([.,;:])", r"\1", corregida)
     return corregida, eliminadas

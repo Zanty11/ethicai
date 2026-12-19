@@ -1577,6 +1577,7 @@ def test_recomendaciones_no_se_presentan_como_obligaciones():
         assert "aclara que es una analogía" in sistema
         assert "consumidores y usuarios de bienes y servicios" in sistema
         assert "nunca [art. 42]" in sistema
+        assert 'nunca de vos ("podés", "creés")' in sistema
 
 
 def test_citas_cortas_se_completan_con_la_etiqueta_entera():
@@ -1590,7 +1591,7 @@ def test_citas_cortas_se_completan_con_la_etiqueta_entera():
             # el documento que va delante pasa a la etiqueta
             "La Guía ADEPA [principio 02] recomienda.": "La [Guía ADEPA, principio 02] recomienda.",
             "la Constitución Argentina [art. 42] dice": "la [Constitución Argentina, art. 42] dice",
-            "el [art. 42 de la Constitución Argentina] dice": "el [Constitución Argentina, art. 42] dice",
+            "el [art. 42 de la Constitución Argentina] dice": "la [Constitución Argentina, art. 42] dice",
             "[principio 2] pide": "[Guía ADEPA, principio 02] pide",
             # partes de un mismo artículo: la mejor ubicada
             "protege [art. 43] el secreto": "protege [Constitución Argentina, art. 43 (2)] el secreto",
@@ -1608,3 +1609,54 @@ def test_citas_cortas_se_completan_con_la_etiqueta_entera():
             assert citas.verificar(igual, validas) == (igual, [])
     finally:
         citas.registrar_siglas([])
+
+
+def test_articulo_concuerda_con_el_documento_citado():
+    from ethicai import citas
+    assert citas.concordar("Según el [Ley 11.723, art. 28], las") == "Según la [Ley 11.723, art. 28], las"
+    assert citas.concordar("del [Guía ADEPA, principio 02]") == "de la [Guía ADEPA, principio 02]"
+    assert citas.concordar("Al [Constitución Argentina, art. 42]") == "A la [Constitución Argentina, art. 42]"
+    for igual in ("el [ADEPA 2026, hallazgo 01]", "el [Chequeado, uso de IA]", "el modelo [FIP, art. 5]"):
+        assert citas.concordar(igual) == igual
+
+
+def test_el_otro_trozo_de_un_apartado_no_ocupa_un_puesto_libre():
+    # "ADEPA 2026 hallazgo 04" tiene dos trozos: si ya entró uno, el puesto
+    # libre es para otro fragmento pertinente y no para su mitad
+    from ethicai.indice import Indice
+    datos = [("ADEPA 2026", "hallazgo 04 (1)", "supervisión humana de la IA en la redacción"),
+             ("ADEPA 2026", "hallazgo 04 (2)", "supervisión humana de la IA, revisión final"),
+             ("Guía ADEPA", "principio 01", "supervisión humana en todas las etapas"),
+             ("Guía ADEPA", "principio 02", "transparentar el uso de IA en la redacción")]
+    frags = [ingesta.Fragmento(id=f"f{n}", etiqueta=f"{d}, {a}", documento=d, apartado=a, texto=t,
+                               archivo=f"{d}.pdf") for n, (d, a, t) in enumerate(datos)]
+    ind = Indice(frags, [[1, 0], [1, 0], [0.8, 0.2], [0.7, 0.3]])
+    r = ind.buscar([1, 0], 3, max_por_documento=2,
+                   consulta="supervisión humana de la IA; Guía ADEPA principio 01; ADEPA 2026 hallazgo 04")
+    etiquetas = [x.fragmento.etiqueta for x in r]
+    assert len([e for e in etiquetas if e.startswith("ADEPA 2026")]) == 1
+    assert "Guía ADEPA, principio 02" in etiquetas
+
+
+def test_las_guias_piden_y_las_leyes_exigen():
+    from ethicai import citas
+    assert citas.suavizar("La [Guía ADEPA, principio 01] propone apoyo, exigiendo siempre supervisión.") \
+        == "La [Guía ADEPA, principio 01] propone apoyo, pidiendo siempre supervisión."
+    assert citas.suavizar("Hola. La Guía ADEPA exige transparencia.\nOtra.") == "Hola. La Guía ADEPA pide transparencia.\nOtra."
+    # Una ley sí exige, aunque la oración nombre también la guía
+    for igual in ("La [Ley 25.326, art. 5] exige el consentimiento.",
+                  "La [Constitución Argentina, art. 43 (2)] y la Guía ADEPA exigen reserva.",
+                  "El periodismo exige criterio."):
+        assert citas.suavizar(igual) == igual
+
+
+def test_suavizar_solo_en_espanol(monkeypatch):
+    from ethicai import orquestador
+    asistente = orquestador.Asistente.__new__(orquestador.Asistente)
+    monkeypatch.setattr(asistente, "_generar", lambda *a, **k: "A [Guía ADEPA, principio 02] exige avisar.",
+                        raising=False)
+    monkeypatch.setattr(orquestador, "formatear_contexto", lambda *a, **k: "")
+    asistente.indice = None
+    texto_es, _ = asistente.conversar("x", [], [], idioma="es")
+    texto_pt, _ = asistente.conversar("x", [], [], idioma="pt")
+    assert "pide avisar" in texto_es and "exige avisar" in texto_pt

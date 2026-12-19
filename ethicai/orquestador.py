@@ -28,8 +28,8 @@ from typing import Callable
 
 from ethicai import config, prompts
 from ethicai.estilo import esperar_al_escribir, sin_relleno
-from ethicai.citas import verificar
-from ethicai.i18n import t
+from ethicai.citas import suavizar, verificar
+from ethicai.i18n import normalizar, t
 from ethicai.indice import Indice, Resultado
 
 log = logging.getLogger("ethicai.orquestador")
@@ -160,7 +160,7 @@ class Asistente:
             al_escribir,
         )
         etiquetas = [r.fragmento.etiqueta for r in resultados]
-        return verificar(texto, etiquetas)
+        return verificar(suavizar(texto) if normalizar(idioma) == "es" else texto, etiquetas)
 
     # -- Respuesta conversacional -----------------------------------------
     def conversar(self, consulta: str, resultados: list[Resultado], historial: list[dict],
@@ -174,7 +174,7 @@ class Asistente:
             al_escribir,
         )
         etiquetas = [r.fragmento.etiqueta for r in resultados]
-        return verificar(texto, etiquetas)
+        return verificar(suavizar(texto) if normalizar(idioma) == "es" else texto, etiquetas)
 
     # -- Flujo completo ----------------------------------------------------
     def procesar(self, consulta: str, historial: list[dict],

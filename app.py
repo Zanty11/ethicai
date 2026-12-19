@@ -53,9 +53,10 @@ from ethicai.orquestador import Asistente
 st.set_page_config(page_title="EthicAI", page_icon="⚖️", layout="centered")
 log = logging.getLogger("ethicai.app")
 
-# La mascota (una llama con gafas) es el avatar de EthicAI; los SVG están en static/
-MASCOTA = Path(__file__).resolve().parent / "static"
-AVATAR = {"assistant": str(MASCOTA / "mascota-avatar.svg"), "user": ":material/person:"}
+# Las respuestas llevan un globo de diálogo en pixel art con una bombilla que
+# se enciende (la mascota queda para el logo y la portada); SVG en static/
+ESTATICOS = Path(__file__).resolve().parent / "static"
+AVATAR = {"assistant": str(ESTATICOS / "globo-idea.svg"), "user": ":material/person:"}
 # Íconos de las cuatro opciones (Material Symbols, se ven igual en todos los sistemas)
 ICONOS = {"ia_medios": "smart_toy", "periodismo": "newspaper",
           "caso_propio": "edit_note", "codigos": "menu_book"}
@@ -235,19 +236,11 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
 [data-testid="stChatMessage"] {
     background: transparent; border: none; padding: .5rem 0; gap: .85rem;
 }
-/* La mascota acompaña la respuesta: entera, sin marco, sobre un halo cálido */
-/* Solo la última respuesta lleva la mascota; en las anteriores se oculta
-   sin quitar su sitio, para que el texto siga alineado */
-[data-testid="stLayoutWrapper"]:has(> [data-testid="stChatMessage"] [data-testid="stChatMessageAvatarImage"]):has(~ [data-testid="stLayoutWrapper"] > [data-testid="stChatMessage"] [data-testid="stChatMessageAvatarImage"]) [data-testid="stChatMessageAvatarImage"] {
-    visibility: hidden;
-}
+/* Globo de 8 bits junto a cada respuesta: píxeles nítidos, sin marco */
 [data-testid="stChatMessageAvatarImage"] {
-    width: 56px !important; height: 56px !important; flex: none; align-self: flex-start;
-    margin: -8px -.25rem 0 -.6rem;
-    object-fit: contain; border-radius: 50%;
-    background: radial-gradient(circle at 50% 55%, var(--eth-halo-avatar, rgba(242, 180, 90, .30)) 0,
-                transparent 68%);
-    filter: drop-shadow(0 3px 4px rgba(28, 25, 23, .18));
+    width: 40px !important; height: 40px !important; flex: none; align-self: flex-start;
+    margin-top: -2px; object-fit: contain; border-radius: 0;
+    image-rendering: pixelated;
 }
 [data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) {
     flex-direction: row-reverse;
@@ -481,7 +474,7 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
 }
 
 @media (max-width: 640px) {
-    [data-testid="stChatMessageAvatarImage"] {width: 46px !important; height: 46px !important;}
+    [data-testid="stChatMessageAvatarImage"] {width: 34px !important; height: 34px !important;}
     .eth-logo {width: 40px; height: 40px;}
     [data-testid="stMainBlockContainer"] {padding-top: .6rem !important; padding-bottom: 1.5rem !important;}
     .eth-bienvenida {padding: .9rem 0 .5rem;}
@@ -563,7 +556,6 @@ if OSCURO:
     --eth-halo-3: rgba(242, 180, 90, .07);
     --eth-chispas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cdefs%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23F2B45A' stop-opacity='1'/%3E%3Cstop offset='.3' stop-color='%23F2B45A' stop-opacity='0.60'/%3E%3Cstop offset='1' stop-color='%23F2B45A' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g1'%3E%3Cstop offset='0' stop-color='%23F59E0B' stop-opacity='0.95'/%3E%3Cstop offset='.3' stop-color='%23F59E0B' stop-opacity='0.57'/%3E%3Cstop offset='1' stop-color='%23F59E0B' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g2'%3E%3Cstop offset='0' stop-color='%23F97362' stop-opacity='0.85'/%3E%3Cstop offset='.3' stop-color='%23F97362' stop-opacity='0.51'/%3E%3Cstop offset='1' stop-color='%23F97362' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='88' cy='216' r='7.7' fill='url%28%23g0%29'/%3E%3Ccircle cx='206' cy='210' r='8.5' fill='url%28%23g2%29'/%3E%3Ccircle cx='230' cy='49' r='7.1' fill='url%28%23g0%29'/%3E%3Ccircle cx='233' cy='19' r='5.5' fill='url%28%23g2%29'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cdefs%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23F2B45A' stop-opacity='1'/%3E%3Cstop offset='.3' stop-color='%23F2B45A' stop-opacity='0.60'/%3E%3Cstop offset='1' stop-color='%23F2B45A' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g1'%3E%3Cstop offset='0' stop-color='%23F59E0B' stop-opacity='0.95'/%3E%3Cstop offset='.3' stop-color='%23F59E0B' stop-opacity='0.57'/%3E%3Cstop offset='1' stop-color='%23F59E0B' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g2'%3E%3Cstop offset='0' stop-color='%23F97362' stop-opacity='0.85'/%3E%3Cstop offset='.3' stop-color='%23F97362' stop-opacity='0.51'/%3E%3Cstop offset='1' stop-color='%23F97362' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='59' cy='333' r='9.9' fill='url%28%23g0%29'/%3E%3Ccircle cx='135' cy='128' r='10.4' fill='url%28%23g2%29'/%3E%3Ccircle cx='217' cy='225' r='11.2' fill='url%28%23g1%29'/%3E%3Ccircle cx='368' cy='64' r='7.3' fill='url%28%23g1%29'/%3E%3Ccircle cx='175' cy='130' r='10.8' fill='url%28%23g2%29'/%3E%3C/svg%3E");
     --eth-chispas-opacidad: .7;
-    --eth-halo-avatar: rgba(242, 180, 90, .20);
 }
 .stApp, .stApp p, .stApp li, .stApp span, .stApp label, .stApp h1, .stApp h2,
 .stApp h3, .stApp h4, .stApp strong, .stApp em, .stApp summary,
@@ -1729,7 +1721,7 @@ def responder(texto_usuario: str, generar) -> None:
         st.markdown(texto_usuario)
     with st.chat_message("assistant", avatar=AVATAR["assistant"]):
         marcador = st.empty()
-        marcador.markdown(f'<span class="eth-pensando"><img src="app/static/mascota-piensa.svg" alt="">'
+        marcador.markdown(f'<span class="eth-pensando"><img src="app/static/globo-piensa.svg" alt="">'
                           f'{t("pensando", L)}</span>',
                           unsafe_allow_html=True)
         try:

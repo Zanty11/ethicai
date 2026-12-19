@@ -55,7 +55,7 @@ log = logging.getLogger("ethicai.app")
 
 # La mascota (una llama con gafas) es el avatar de EthicAI; los SVG están en static/
 MASCOTA = Path(__file__).resolve().parent / "static"
-AVATAR = {"assistant": str(MASCOTA / "mascota-cara.svg"), "user": ":material/person:"}
+AVATAR = {"assistant": str(MASCOTA / "mascota-avatar.svg"), "user": ":material/person:"}
 # Íconos de las cuatro opciones (Material Symbols, se ven igual en todos los sistemas)
 ICONOS = {"ia_medios": "smart_toy", "periodismo": "newspaper",
           "caso_propio": "edit_note", "codigos": "menu_book"}
@@ -152,17 +152,18 @@ summary:focus-visible, textarea:focus-visible, input:focus-visible {
 [data-testid="stHeader"] {background: transparent !important;}
 .block-container {padding-top: 1.6rem; padding-bottom: 6rem; max-width: 780px;}
 
-/* Barra superior: cabecera de periódico, con un filete fino debajo */
-/* Lo fijo es el envoltorio: el bloque interno solo mide lo que la barra */
+/* Barra superior: cabecera de periódico, con un filete fino debajo. Se
+   queda al inicio de la página: al bajar, la conversación ocupa toda la
+   pantalla */
 [data-testid="stLayoutWrapper"]:has(> .st-key-barra) {
-    position: sticky; top: 0; z-index: 50;
-    background: color-mix(in srgb, var(--eth-bg) 93%, transparent);
-    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    position: relative; z-index: 50;
     border-bottom: 1px solid var(--eth-border-fuerte);
     padding: .35rem 0 .7rem; margin-bottom: .4rem;
-    /* Sombra suave: el texto que pasa por debajo al bajar no se confunde
-       con el subtítulo de la barra */
-    box-shadow: 0 10px 14px -14px rgba(28, 25, 23, .35);
+}
+/* En la portada sí queda fija: Streamlit pega la página al final y, en
+   pantallas bajas, la cabecera quedaría fuera de la vista */
+body:has(.eth-bienvenida) [data-testid="stLayoutWrapper"]:has(> .st-key-barra) {
+    position: sticky; top: 0; background: var(--eth-bg);
 }
 /* La cabecera de Streamlit es transparente y no debe tapar los clics */
 /* Su barra de herramientas (60 px de alto, a todo lo ancho) vuelve a
@@ -177,10 +178,8 @@ body:has([data-testid="stExpandSidebarButton"]) [data-testid="stLayoutWrapper"]:
     margin-top: -2.2rem;
 }
 .eth-marca {display: flex; align-items: center; gap: .65rem; min-width: 0;}
-.eth-logo {
-    flex: none; width: 36px; height: 36px; border-radius: 10px; overflow: hidden;
-    background: var(--eth-hundido); border: 1px solid var(--eth-border);
-}
+/* La mascota entera, sin marco */
+.eth-logo {flex: none; width: 44px; height: 44px; margin: -4px -.15rem -4px -.3rem;}
 .eth-logo img {display: block; width: 100%; height: 100%;}
 .eth-marca b {
     display: block; font-family: var(--eth-serif); font-size: 1.25rem; font-weight: 600;
@@ -202,7 +201,7 @@ body:has([data-testid="stExpandSidebarButton"]) [data-testid="stLayoutWrapper"]:
    para el chat: si la página es más alta que la pantalla, Streamlit la baja
    sola y el saludo queda bajo la barra superior */
 body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: .5rem !important;}
-@media (max-height: 860px) {
+@media (max-height: 1020px) {
     .eth-bienvenida {padding: .8rem 0 .8rem;}
     .eth-bienvenida .eth-badge {display: none;}
     .eth-bienvenida p {margin-top: .5rem;}
@@ -236,11 +235,20 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
 [data-testid="stChatMessage"] {
     background: transparent; border: none; padding: .5rem 0; gap: .85rem;
 }
-[data-testid="stChatMessage"] > div:first-child {
-    width: 34px; height: 34px; border-radius: 10px; overflow: hidden;
-    background: var(--eth-hundido); border: 1px solid var(--eth-border);
+/* La mascota acompaña la respuesta: entera, sin marco, sobre un halo cálido */
+/* Solo la última respuesta lleva la mascota; en las anteriores se oculta
+   sin quitar su sitio, para que el texto siga alineado */
+[data-testid="stLayoutWrapper"]:has(> [data-testid="stChatMessage"] [data-testid="stChatMessageAvatarImage"]):has(~ [data-testid="stLayoutWrapper"] > [data-testid="stChatMessage"] [data-testid="stChatMessageAvatarImage"]) [data-testid="stChatMessageAvatarImage"] {
+    visibility: hidden;
 }
-[data-testid="stChatMessage"] > div:first-child img {width: 100%; height: 100%; object-fit: cover;}
+[data-testid="stChatMessageAvatarImage"] {
+    width: 56px !important; height: 56px !important; flex: none; align-self: flex-start;
+    margin: -8px -.25rem 0 -.6rem;
+    object-fit: contain; border-radius: 50%;
+    background: radial-gradient(circle at 50% 55%, var(--eth-halo-avatar, rgba(242, 180, 90, .30)) 0,
+                transparent 68%);
+    filter: drop-shadow(0 3px 4px rgba(28, 25, 23, .18));
+}
 [data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) {
     flex-direction: row-reverse;
 }
@@ -386,8 +394,8 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
 .st-key-ejemplos .stButton [data-testid="stMarkdownContainer"] {flex: 1; min-width: 0;}
 
 /* Pantallas bajas: la portada (mascota incluida) cabe sin desplazarse */
-@media (max-height: 860px) {
-    .eth-mascota {width: 56px; height: 56px; margin-bottom: 0;}
+@media (max-height: 1020px) {
+    .eth-mascota {width: 76px; height: 76px; margin-bottom: 0;}
     .eth-bienvenida {padding: 0 0 .3rem;}
     .eth-bienvenida h1 {font-size: 2.4rem;}
     .eth-bienvenida p {margin-top: .4rem;}
@@ -473,13 +481,16 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
 }
 
 @media (max-width: 640px) {
+    [data-testid="stChatMessageAvatarImage"] {width: 46px !important; height: 46px !important;}
+    .eth-logo {width: 40px; height: 40px;}
     [data-testid="stMainBlockContainer"] {padding-top: .6rem !important; padding-bottom: 1.5rem !important;}
     .eth-bienvenida {padding: .9rem 0 .5rem;}
     .eth-bienvenida .eth-badge {display: none;}
     .eth-bienvenida h1 {font-size: 1.6rem;}
     .eth-bienvenida p {font-size: .9rem; margin-top: .45rem;}
     .eth-bienvenida::after {display: none;}
-    .eth-mascota {width: 50px; height: 50px;}
+    .eth-mascota {width: 44px; height: 44px;}
+    .eth-bienvenida {padding: .2rem 0 .3rem !important;}
     .eth-seccion {margin: .8rem 0 .35rem;}
     .st-key-sugerencias {gap: .4rem;}
     .st-key-sugerencias .stButton > button {white-space: normal; text-align: center; padding: .3rem .85rem;}
@@ -552,6 +563,7 @@ if OSCURO:
     --eth-halo-3: rgba(242, 180, 90, .07);
     --eth-chispas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cdefs%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23F2B45A' stop-opacity='1'/%3E%3Cstop offset='.3' stop-color='%23F2B45A' stop-opacity='0.60'/%3E%3Cstop offset='1' stop-color='%23F2B45A' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g1'%3E%3Cstop offset='0' stop-color='%23F59E0B' stop-opacity='0.95'/%3E%3Cstop offset='.3' stop-color='%23F59E0B' stop-opacity='0.57'/%3E%3Cstop offset='1' stop-color='%23F59E0B' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g2'%3E%3Cstop offset='0' stop-color='%23F97362' stop-opacity='0.85'/%3E%3Cstop offset='.3' stop-color='%23F97362' stop-opacity='0.51'/%3E%3Cstop offset='1' stop-color='%23F97362' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='88' cy='216' r='7.7' fill='url%28%23g0%29'/%3E%3Ccircle cx='206' cy='210' r='8.5' fill='url%28%23g2%29'/%3E%3Ccircle cx='230' cy='49' r='7.1' fill='url%28%23g0%29'/%3E%3Ccircle cx='233' cy='19' r='5.5' fill='url%28%23g2%29'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cdefs%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23F2B45A' stop-opacity='1'/%3E%3Cstop offset='.3' stop-color='%23F2B45A' stop-opacity='0.60'/%3E%3Cstop offset='1' stop-color='%23F2B45A' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g1'%3E%3Cstop offset='0' stop-color='%23F59E0B' stop-opacity='0.95'/%3E%3Cstop offset='.3' stop-color='%23F59E0B' stop-opacity='0.57'/%3E%3Cstop offset='1' stop-color='%23F59E0B' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g2'%3E%3Cstop offset='0' stop-color='%23F97362' stop-opacity='0.85'/%3E%3Cstop offset='.3' stop-color='%23F97362' stop-opacity='0.51'/%3E%3Cstop offset='1' stop-color='%23F97362' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='59' cy='333' r='9.9' fill='url%28%23g0%29'/%3E%3Ccircle cx='135' cy='128' r='10.4' fill='url%28%23g2%29'/%3E%3Ccircle cx='217' cy='225' r='11.2' fill='url%28%23g1%29'/%3E%3Ccircle cx='368' cy='64' r='7.3' fill='url%28%23g1%29'/%3E%3Ccircle cx='175' cy='130' r='10.8' fill='url%28%23g2%29'/%3E%3C/svg%3E");
     --eth-chispas-opacidad: .7;
+    --eth-halo-avatar: rgba(242, 180, 90, .20);
 }
 .stApp, .stApp p, .stApp li, .stApp span, .stApp label, .stApp h1, .stApp h2,
 .stApp h3, .stApp h4, .stApp strong, .stApp em, .stApp summary,
@@ -572,8 +584,6 @@ if OSCURO:
 hr {border-color: var(--eth-border) !important;}
 
 /* Mensajes y barra superior */
-[data-testid="stLayoutWrapper"]:has(> .st-key-barra) {
-    box-shadow: 0 10px 14px -12px rgba(0, 0, 0, .8) !important;}
 [data-testid="stPopoverBody"] {
     background: var(--eth-surface) !important; border: 1px solid var(--eth-border) !important;
 }
@@ -804,7 +814,7 @@ BIENVENIDA = (st.session_state.menu and not ocupado
 with st.container(key="barra", horizontal=True, vertical_alignment="center",
                   horizontal_alignment="distribute"):
     st.markdown(f"""
-<div class="eth-marca"><div class="eth-logo" aria-hidden="true"><img src="app/static/mascota-cara.svg" alt=""></div>
+<div class="eth-marca"><div class="eth-logo" aria-hidden="true"><img src="app/static/mascota-avatar.svg" alt=""></div>
 <div><b>EthicAI</b><small>{t("subtitulo", L)}</small></div></div>
 """, unsafe_allow_html=True, width="stretch")
     with st.popover(t("ajustes", L), icon=":material/tune:", width="content"):

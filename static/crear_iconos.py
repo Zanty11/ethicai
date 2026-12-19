@@ -16,6 +16,8 @@ CUERPO = [(88, 8), ((90, 26), (84, 36), (82, 44)), ((92, 58), (90, 80), (74, 90)
           ((66, 96), (54, 96), (46, 90)), ((30, 80), (28, 58), (38, 44)),
           ((46, 32), (52, 26), (58, 10)), ((66, 22), (80, 22), (88, 8))]
 BRAZO = [(84, 68), ((92, 64), (95, 56), (93, 49)), ((98, 56), (97, 68), (87, 75))]
+BRAZO_IZQ = [(38, 72), ((30, 68), (27, 60), (29, 53)), ((24, 60), (25, 72), (35, 79))]
+BRAZO_IZQ_LUZ = [(37, 73), ((32, 70), (30, 65), (30, 60)), ((28, 65), (30, 71), (35, 76))]
 BRAZO_LUZ = [(85, 69), ((90, 66), (92, 61), (92, 56)), ((94, 61), (92, 67), (87, 72))]
 INTERIOR = [(60, 32), ((67, 39), (76, 39), (81, 31)), ((83, 43), (79, 50), (76, 54)),
             ((84, 64), (82, 79), (70, 85)), ((64, 88), (56, 88), (50, 85)),
@@ -42,7 +44,7 @@ def icono(lado: int) -> Image.Image:
     n = lado * sobre
     img = Image.new("RGB", (n, n), PAPEL)
     d = ImageDraw.Draw(img)
-    # La figura (x 30-98, y 8-110) ocupa el 66 % central: cabe en la zona
+    # La figura (x 24-98, y 8-110) ocupa el 66 % central: cabe en la zona
     # segura de los íconos "maskable" de Android
     k = n * .66 / 102
     dx, dy = n / 2 - 63 * k, n / 2 - 59 * k
@@ -51,7 +53,7 @@ def icono(lado: int) -> Image.Image:
     for x in (54, 68):  # piernas
         d.line([p(x, 92), p(x, 107)], fill=BURDEOS, width=round(6 * k))
         d.ellipse([*p(x - 3, 104), *p(x + 3, 110)], fill=BURDEOS)
-    for trazo, color in ((CUERPO, BURDEOS), (BRAZO, BURDEOS), (BRAZO_LUZ, AMBAR),
+    for trazo, color in ((BRAZO_IZQ, BURDEOS), (BRAZO_IZQ_LUZ, AMBAR), (CUERPO, BURDEOS), (BRAZO, BURDEOS), (BRAZO_LUZ, AMBAR),
                          (INTERIOR, AMBAR)):
         d.polygon(puntos(trazo, k, dx, dy), fill=color)
     d.ellipse([*p(47, 51), *p(77, 77)], fill=CREMA)

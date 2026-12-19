@@ -165,8 +165,10 @@ summary:focus-visible, textarea:focus-visible, input:focus-visible {
     box-shadow: 0 10px 14px -14px rgba(28, 25, 23, .35);
 }
 /* La cabecera de Streamlit es transparente y no debe tapar los clics */
-[data-testid="stHeader"] {pointer-events: none;}
-[data-testid="stHeader"] button {pointer-events: auto;}
+/* Su barra de herramientas (60 px de alto, a todo lo ancho) vuelve a
+   recibir clics y, al bajar, tapaba el botón Ajustes de la barra fija */
+[data-testid="stHeader"], [data-testid="stHeader"] * {pointer-events: none !important;}
+[data-testid="stHeader"] button {pointer-events: auto !important;}
 /* Con la barra lateral cerrada, Streamlit pone su botón arriba a la
    izquierda: se deja sitio para que no tape el logo */
 body:has([data-testid="stExpandSidebarButton"]) .st-key-barra {padding-left: 2.8rem;}

@@ -53,7 +53,9 @@ from ethicai.orquestador import Asistente
 st.set_page_config(page_title="EthicAI", page_icon="⚖️", layout="centered")
 log = logging.getLogger("ethicai.app")
 
-AVATAR = {"assistant": ":material/balance:", "user": ":material/person:"}
+# La mascota (una llama con gafas) es el avatar de EthicAI; los SVG están en static/
+MASCOTA = Path(__file__).resolve().parent / "static"
+AVATAR = {"assistant": str(MASCOTA / "mascota-cara.svg"), "user": ":material/person:"}
 # Íconos de las cuatro opciones (Material Symbols, se ven igual en todos los sistemas)
 ICONOS = {"ia_medios": "smart_toy", "periodismo": "newspaper",
           "caso_propio": "edit_note", "codigos": "menu_book"}
@@ -66,39 +68,55 @@ ICONOS_PERSPECTIVA = {"deontologia": "gavel", "utilitarismo": "groups", "virtud"
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&display=swap');
 
-html, body, [class*="css"], .stMarkdown, button, input, textarea {
-    font-family: 'Inter', system-ui, sans-serif;
+/* Estilo editorial: papel, tinta y acento burdeos. Todos los colores salen
+   de estas variables; el modo oscuro solo las redefine. */
+:root {
+    --eth-bg: #FBF8F3; --eth-panel: #F4EEE5; --eth-surface: #FFFFFF; --eth-hundido: #F3ECE2;
+    --eth-text: #1C1917; --eth-muted: #57534E;   /* 7:1 sobre el papel (AA) */
+    --eth-border: #E5DCCF; --eth-border-fuerte: #D3C5B1;
+    --eth-accent: #9F1239; --eth-accent-suave: rgba(159, 18, 57, .07);
+    --eth-accent-borde: rgba(159, 18, 57, .30); --eth-sobre-acento: #FFF7F0;
+    --eth-boton: #1C1917; --eth-sobre-boton: #FBF8F3;
+    --eth-foco: #9F1239;
+    --eth-sombra: 0 1px 2px rgba(28, 25, 23, .05), 0 10px 28px -16px rgba(28, 25, 23, .28);
+    --eth-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --eth-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
-/* Texto secundario con contraste AA (4,5:1) en lugar de bajar la opacidad */
-:root {--eth-muted: #475569;}
+html, body, [class*="css"], .stMarkdown, button, input, textarea {font-family: var(--eth-sans);}
 [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {color: var(--eth-muted);}
 [data-testid="stCaptionContainer"] {opacity: 1 !important;}  /* Streamlit le pone .6 */
 /* Foco visible al navegar con teclado (WCAG 2.4.7); el ratón no lo muestra */
-:root {--eth-foco: #3B5BDB;}
 button:focus-visible, a:focus-visible, [role="radio"]:focus-visible, [role="tab"]:focus-visible,
 summary:focus-visible, textarea:focus-visible, input:focus-visible {
     outline: 2px solid var(--eth-foco) !important; outline-offset: 2px !important;
 }
+::selection {background: var(--eth-accent-suave); color: inherit;}
+/* Fondo de papel también si el servidor no cargó .streamlit/config.toml */
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"],
+[data-testid="stBottom"], [data-testid="stBottom"] > div,
+[data-testid="stBottomBlockContainer"] {background-color: var(--eth-bg);}
+[data-testid="stSidebar"], [data-testid="stSidebar"] > div {background-color: var(--eth-panel);}
+.stApp {color: var(--eth-text);}
 #MainMenu, footer {visibility: hidden;}
 /* Sin la barra de herramientas de Streamlit (Deploy, menú): solo queda el
    botón para abrir la barra lateral */
 [data-testid="stToolbarActions"], [data-testid="stMainMenu"], .stAppDeployButton,
 [data-testid="stAppDeployButton"], [data-testid="stDecoration"] {display: none !important;}
 [data-testid="stHeader"] {background: transparent !important;}
-.block-container {padding-top: 1.6rem; padding-bottom: 6rem; max-width: 820px;}
+.block-container {padding-top: 1.6rem; padding-bottom: 6rem; max-width: 780px;}
 
-/* Barra superior compacta */
+/* Barra superior: cabecera de periódico, con un filete fino debajo */
 /* Lo fijo es el envoltorio: el bloque interno solo mide lo que la barra */
 [data-testid="stLayoutWrapper"]:has(> .st-key-barra) {
     position: sticky; top: 0; z-index: 50;
-    background: var(--eth-fondo, #fff);
-    border-bottom: 1px solid rgba(128,128,128,.14);
+    background: var(--eth-bg);
+    border-bottom: 1px solid var(--eth-border-fuerte);
     padding: .35rem 0 .7rem; margin-bottom: .4rem;
     /* Sombra suave: el texto que pasa por debajo al bajar no se confunde
        con el subtítulo de la barra */
-    box-shadow: 0 8px 12px -10px rgba(15, 23, 42, .25);
+    box-shadow: 0 10px 14px -14px rgba(28, 25, 23, .35);
 }
 /* La cabecera de Streamlit es transparente y no debe tapar los clics */
 [data-testid="stHeader"] {pointer-events: none;}
@@ -110,67 +128,71 @@ body:has([data-testid="stExpandSidebarButton"]) .st-key-barra {padding-left: 2.8
 body:has([data-testid="stExpandSidebarButton"]) [data-testid="stLayoutWrapper"]:has(> .st-key-barra) {
     margin-top: -2.2rem;
 }
-.eth-marca {display: flex; align-items: center; gap: .6rem; min-width: 0;}
+.eth-marca {display: flex; align-items: center; gap: .65rem; min-width: 0;}
 .eth-logo {
-    flex: none; width: 34px; height: 34px; border-radius: 10px;
-    display: grid; place-items: center; font-size: 1.05rem;
-    background: linear-gradient(135deg, #1E3A8A, #3B5BDB 60%, #7C3AED);
-    box-shadow: 0 4px 12px rgba(59, 91, 219, .3);
+    flex: none; width: 36px; height: 36px; border-radius: 10px; overflow: hidden;
+    background: var(--eth-hundido); border: 1px solid var(--eth-border);
 }
-.eth-marca b {font-size: 1.05rem; font-weight: 700; letter-spacing: -.01em;}
+.eth-logo img {display: block; width: 100%; height: 100%;}
+.eth-marca b {
+    display: block; font-family: var(--eth-serif); font-size: 1.25rem; font-weight: 600;
+    letter-spacing: -.01em; line-height: 1.1; color: var(--eth-text);
+}
 .eth-marca small {
-    display: block; font-size: .78rem; color: var(--eth-muted); line-height: 1.25;
+    display: block; font-size: .78rem; color: var(--eth-muted); line-height: 1.3; margin-top: .1rem;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .eth-marca > div {min-width: 0;}
 .st-key-barra [data-testid="stPopover"] button {
-    border-radius: 10px; padding: .3rem .7rem; font-size: .85rem;
+    border-radius: 999px; padding: .3rem .85rem; font-size: .85rem;
+    background: transparent; border-color: var(--eth-border-fuerte);
 }
 
-/* Pantalla de bienvenida */
-.eth-bienvenida {text-align: center; padding: 1.6rem 0 1.2rem;}
+/* Pantalla de bienvenida: el titular es lo que se recuerda */
+.eth-bienvenida {text-align: center; padding: 2.2rem 0 1.4rem;}
 /* En la bienvenida no hace falta el margen inferior de 6rem que Streamlit deja
    para el chat: si la página es más alta que la pantalla, Streamlit la baja
    sola y el saludo queda bajo la barra superior */
 body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: .5rem !important;}
 @media (max-height: 860px) {
-    .eth-bienvenida {padding: .5rem 0 .6rem;}
+    .eth-bienvenida {padding: .8rem 0 .8rem;}
     .eth-bienvenida .eth-badge {display: none;}
-    .eth-bienvenida p {margin-top: .35rem;}
+    .eth-bienvenida p {margin-top: .5rem;}
 }
-.eth-bienvenida .eth-logo {
-    width: 64px; height: 64px; border-radius: 20px; font-size: 1.9rem;
-    margin: 0 auto 1rem; box-shadow: 0 12px 30px rgba(59, 91, 219, .35);
-}
+.eth-mascota {display: block; width: 104px; height: 104px; margin: 0 auto .2rem;}
 .eth-badge {
-    display: inline-block; font-size: .7rem; font-weight: 600;
-    letter-spacing: .07em; text-transform: uppercase; color: #3B5BDB;
-    background: rgba(59, 91, 219, .08); border: 1px solid rgba(59, 91, 219, .2);
-    border-radius: 999px; padding: .2rem .7rem; margin-bottom: .8rem;
+    display: inline-block; font-family: var(--eth-serif); font-style: italic;
+    font-size: .95rem; color: var(--eth-accent); margin-bottom: .55rem;
 }
 .eth-bienvenida h1 {
-    font-size: 2rem; font-weight: 700; letter-spacing: -.025em;
-    line-height: 1.2; margin: 0; padding: 0;
+    font-family: var(--eth-serif); font-size: 2.75rem; font-weight: 600;
+    font-variation-settings: "opsz" 96; letter-spacing: -.012em; word-spacing: .04em;
+    line-height: 1.06; margin: 0 auto; padding: 0; max-width: 15em; color: var(--eth-text);
 }
 .eth-bienvenida p {
-    max-width: 520px; margin: .6rem auto 0; font-size: 1rem;
-    line-height: 1.5; opacity: .68;
+    max-width: 30em; margin: .9rem auto 0; font-size: 1.02rem;
+    line-height: 1.55; color: var(--eth-muted);
+}
+/* Filete corto bajo el titular, como en la portada de un diario */
+.eth-bienvenida::after {
+    content: ""; display: block; width: 44px; height: 2px; margin: 1.3rem auto 0;
+    background: var(--eth-accent);
 }
 .eth-seccion {
-    font-size: .78rem; font-weight: 600; letter-spacing: .05em;
-    text-transform: uppercase; color: var(--eth-muted); margin: 1.1rem 0 .4rem;
+    font-family: var(--eth-serif); font-style: italic; font-size: 1rem; font-weight: 500;
+    color: var(--eth-muted); margin: 1.2rem 0 .45rem;
 }
 
-/* Mensajes: burbujas. EthicAI a la izquierda sin caja; el usuario a la
-   derecha en azul */
+/* Mensajes. EthicAI a la izquierda, sin caja; el usuario a la derecha, en
+   una nota sobre papel más oscuro */
 [data-testid="stChatMessage"] {
-    background: transparent; border: none; padding: .45rem 0; gap: .8rem;
+    background: transparent; border: none; padding: .5rem 0; gap: .85rem;
 }
 [data-testid="stChatMessage"] > div:first-child {
-    width: 34px; height: 34px; border-radius: 10px; color: #fff;
-    background: linear-gradient(135deg, #1E3A8A, #3B5BDB 60%, #7C3AED);
+    width: 34px; height: 34px; border-radius: 10px; overflow: hidden;
+    background: var(--eth-hundido); border: 1px solid var(--eth-border);
 }
-[data-testid="stChatMessage"] > div:first-child * {color: #fff !important;}
+[data-testid="stChatMessage"] > div:first-child img {width: 100%; height: 100%; object-fit: cover;}
 [data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) {
     flex-direction: row-reverse;
 }
@@ -178,98 +200,115 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
     display: none;
 }
 [data-testid="stChatMessageContent"][aria-label="Chat message from user"] {
-    flex: 0 1 auto; width: auto; max-width: 80%; margin-left: auto;
-    background: linear-gradient(135deg, #1E3A8A, #3B5BDB);
-    border-radius: 18px 18px 4px 18px; padding: .6rem 1rem;
-    box-shadow: 0 4px 14px rgba(30, 58, 138, .18);
+    flex: 0 1 auto; width: auto; max-width: 80%; margin-left: auto; margin-right: 0 !important;
+    background: var(--eth-hundido); border: 1px solid var(--eth-border);
+    border-radius: 16px 16px 4px 16px; padding: .65rem 1.05rem;
 }
 [data-testid="stChatMessageContent"][aria-label="Chat message from user"] > div {width: auto !important;}
-[data-testid="stChatMessageContent"][aria-label="Chat message from user"] * {color: #fff !important;}
+[data-testid="stChatMessageContent"][aria-label="Chat message from user"] * {color: var(--eth-text) !important;}
 [data-testid="stChatMessageContent"][aria-label="Chat message from user"] p:last-child {margin-bottom: 0;}
 [data-testid="stChatMessageContent"][aria-label="Chat message from user"] [data-testid="stMarkdownContainer"] {
     margin-bottom: 0 !important;
 }
+/* Texto de las respuestas: cómodo de leer */
+[data-testid="stChatMessageContent"]:not([aria-label="Chat message from user"]) [data-testid="stMarkdownContainer"] p,
+[data-testid="stChatMessageContent"]:not([aria-label="Chat message from user"]) [data-testid="stMarkdownContainer"] li {
+    line-height: 1.7;
+}
+[data-testid="stChatMessage"] h1, [data-testid="stChatMessage"] h2,
+[data-testid="stChatMessage"] h3, [data-testid="stChatMessage"] h4 {
+    font-family: var(--eth-serif); font-weight: 600; letter-spacing: -.01em;
+}
+[data-testid="stChatMessage"] h4 {margin-top: .2rem; font-size: 1.15rem;}
+/* Citas dentro del texto: insignias burdeos que abren el texto citado */
+[data-testid="stChatMessage"] .stMarkdownBadge {
+    background: var(--eth-accent-suave) !important; color: var(--eth-accent) !important;
+    border: 1px solid var(--eth-accent-borde); border-radius: 4px;
+    font-weight: 500; font-size: .78em; padding: .05em .42em; vertical-align: .08em;
+}
 /* Mientras se genera una respuesta, Streamlit deja en gris los elementos de
    la ejecución anterior (opciones, sugerencias); mejor no mostrarlos */
 [data-testid="stMain"] [data-stale="true"] {visibility: hidden;}
-[data-testid="stChatMessage"] h4 {margin-top: 0;}
 
 /* Entrada de chat */
 [data-testid="stChatInput"] {
-    border-radius: 16px !important;
-    box-shadow: 0 6px 24px rgba(15, 23, 42, .08);
+    border-radius: 14px !important; box-shadow: var(--eth-sombra);
 }
+[data-testid="stChatInput"], [data-testid="stChatInput"] > div {
+    background: var(--eth-surface) !important; border-color: var(--eth-border-fuerte) !important;
+}
+[data-testid="stChatInput"]:focus-within > div {border-color: var(--eth-accent) !important;}
+[data-testid="stChatInput"] button:not(:disabled) {background: var(--eth-accent) !important;}
+[data-testid="stChatInput"] button:not(:disabled) svg {fill: var(--eth-sobre-acento) !important;
+    color: var(--eth-sobre-acento) !important;}
 
-/* Preguntas sugeridas */
+/* Botones: borde fino, sin saltos */
+.stButton > button {
+    border-radius: 10px; border: 1px solid var(--eth-border-fuerte);
+    background: var(--eth-surface); color: var(--eth-text);
+    transition: border-color .15s ease, color .15s ease, background-color .15s ease, box-shadow .15s ease;
+    font-weight: 500;
+}
+.stButton > button:hover {
+    border-color: var(--eth-accent); color: var(--eth-accent); background: var(--eth-surface);
+}
+.stButton > button [data-testid="stIconMaterial"] {color: var(--eth-accent);}
+/* Botón principal (Nueva conversación): tinta */
+.stButton > button[kind="primary"] {
+    background: var(--eth-boton); color: var(--eth-sobre-boton); border: 1px solid var(--eth-boton);
+}
+.stButton > button[kind="primary"] * {color: var(--eth-sobre-boton) !important;}
+.stButton > button[kind="primary"]:hover {background: var(--eth-accent); border-color: var(--eth-accent);
+    color: var(--eth-sobre-acento);}
+.stButton > button[kind="primary"]:hover * {color: var(--eth-sobre-acento) !important;}
+
+/* Preguntas sugeridas: entre comillas tipográficas, en cursiva */
 .st-key-sugerencias {justify-content: center; gap: .5rem;}
 .st-key-sugerencias .stButton > button {
-    border-radius: 999px; font-size: .85rem; padding: .35rem .9rem; min-height: 0;
+    border-radius: 999px; padding: .4rem 1rem; min-height: 0; background: transparent;
 }
+.st-key-sugerencias .stButton p {font-family: var(--eth-serif); font-style: italic; font-size: .98rem;}
 
 /* Fuentes, acciones y perspectivas */
 [class*="st-key-fuentes_"] [data-testid="stPopover"] button {
-    border-radius: 999px; font-size: .8rem; padding: .2rem .7rem; min-height: 0;
+    border-radius: 999px; font-size: .8rem; padding: .2rem .75rem; min-height: 0;
+    background: var(--eth-surface); border-color: var(--eth-border-fuerte);
 }
+[class*="st-key-fuentes_"] [data-testid="stPopover"] button [data-testid="stIconMaterial"] {color: var(--eth-accent);}
 [class*="st-key-fuentes_"] [data-testid="stPopover"] button[kind="tertiary"] {
-    border: 1px dashed rgba(128,128,128,.35);
+    background: transparent; border: 1px dashed var(--eth-border-fuerte);
 }
-[class*="st-key-fuentes_"] .eth-seccion, [data-testid="stChatMessage"] .eth-seccion {margin-top: .6rem;}
+[class*="st-key-fuentes_"] [data-testid="stPopover"] button[kind="tertiary"] [data-testid="stIconMaterial"] {
+    color: var(--eth-muted);
+}
+[class*="st-key-fuentes_"] .eth-seccion, [data-testid="stChatMessage"] .eth-seccion {margin-top: .7rem;}
 [class*="st-key-acciones_"] {margin-top: .1rem;}
 /* El componente del panel de citas no dibuja nada en su sitio (el panel va aparte) */
 [class*="st-key-panel_"] {display: none !important;}
 [class*="st-key-valoracion_"] button {opacity: .55;}
 [class*="st-key-valoracion_"] button:hover {opacity: 1;}
 [class*="st-key-valoracion_"] button[aria-checked="true"] {opacity: 1;}
-[class*="st-key-valoracion_"] button[aria-checked="true"] * {color: #3B5BDB !important;}
+[class*="st-key-valoracion_"] button[aria-checked="true"] * {color: var(--eth-accent) !important;}
 [data-testid="stPopoverBody"] blockquote {
-    font-size: .88rem; line-height: 1.55; margin: .4rem 0 0;
-    border-left: 3px solid #3B5BDB; padding-left: .8rem; opacity: .9;
+    font-family: var(--eth-serif); font-size: .95rem; line-height: 1.6; margin: .4rem 0 0;
+    border-left: 2px solid var(--eth-accent); padding-left: .85rem;
 }
 [data-testid="stPopoverBody"] blockquote p {color: inherit;}
 .st-key-perspectivas .stButton > button, .st-key-temas .stButton > button {
     border-radius: 999px; font-size: .88rem; padding: .35rem .95rem; min-height: 0;
 }
 
-@media (max-width: 640px) {
-    [data-testid="stMainBlockContainer"] {padding-top: .6rem !important; padding-bottom: 1.5rem !important;}
-    .eth-bienvenida {padding: .6rem 0 .4rem;}
-    .eth-bienvenida .eth-badge {display: none;}
-    .eth-bienvenida h1 {font-size: 1.4rem;}
-    .eth-bienvenida p {font-size: .9rem; margin-top: .4rem;}
-    .st-key-sugerencias .stButton > button {white-space: normal; text-align: center;}
-    .st-key-sugerencias .stButton p {white-space: normal !important;}
-    .eth-marca small {display: none;}
-    .st-key-menu .stButton > button {min-height: 0 !important; padding: .6rem .9rem;}
-    .st-key-menu [data-testid="stColumn"] {min-width: calc(50% - .5rem) !important;}
-    .st-key-menu .stButton p + p {display: none !important;}
-    [data-testid="stChatMessageContent"][aria-label="Chat message from user"] {max-width: 88%;}
-    .st-key-temas .stButton > button {padding: .45rem .9rem; min-height: 0;}
-    /* Cuadro de texto de una sola línea mientras está vacío */
-    [data-testid="stChatInputTextArea"] {font-size: .92rem;}
-    [data-testid="stChatInputTextArea"]::placeholder {white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
-}
-
-/* Botones */
-.stButton > button {
-    border-radius: 12px;
-    border: 1px solid rgba(59, 91, 219, .28);
-    transition: all .15s ease;
-    font-weight: 500;
-}
-.stButton > button:hover {
-    border-color: #3B5BDB;
-    color: #3B5BDB;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 14px rgba(59, 91, 219, .15);
-}
-/* Tarjetas del menú principal */
+/* Tarjetas del menú principal: ficha con filete burdeos a la izquierda al pasar */
 .st-key-menu .stButton > button {
-    min-height: 92px;
-    text-align: left;
-    justify-content: flex-start;
-    padding: .8rem 1rem;
+    min-height: 112px; text-align: left; justify-content: flex-start; align-items: flex-start;
+    padding: 1rem 1.1rem; border-radius: 12px; border-color: var(--eth-border);
+    box-shadow: inset 0 0 0 0 var(--eth-accent);
+    transition: border-color .15s ease, box-shadow .2s ease;
 }
-.st-key-menu .stButton > button {min-height: 112px; align-items: flex-start;}
+.st-key-menu .stButton > button:hover {
+    border-color: var(--eth-border-fuerte); color: var(--eth-text);
+    box-shadow: inset 3px 0 0 0 var(--eth-accent), var(--eth-sombra);
+}
 .st-key-menu .stButton > button > div,
 .st-key-ejemplos .stButton > button > div,
 .st-key-menu .stButton > button span,
@@ -283,39 +322,52 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
 .st-key-menu .stButton p, .st-key-ejemplos .stButton p {
     display: block; text-align: left; white-space: normal; margin: 0;
 }
-.st-key-menu .stButton p:first-child {font-weight: 600; font-size: 1rem; margin-bottom: .25rem;}
-.st-key-menu .stButton p + p {font-size: .85rem; opacity: .7; font-weight: 400;}
-.st-key-menu .stButton span[role="img"] {width: auto !important;
-    color: #3B5BDB; font-size: 1.25rem; vertical-align: -4px; margin-right: .3rem;
+.st-key-menu .stButton p:first-child {
+    font-family: var(--eth-serif); font-weight: 600; font-size: 1.12rem;
+    letter-spacing: -.005em; margin-bottom: .3rem; color: var(--eth-text);
 }
-.st-key-menu .stButton > button {border-radius: 14px; border-color: rgba(128,128,128,.2);}
+.st-key-menu .stButton p + p {font-size: .86rem; color: var(--eth-muted); font-weight: 400; line-height: 1.45;}
+.st-key-menu .stButton span[role="img"] {width: auto !important;
+    color: var(--eth-accent); font-size: 1.25rem; vertical-align: -4px; margin-right: .35rem;
+}
 /* Ejemplos */
-.st-key-ejemplos .stButton > button {text-align: left; justify-content: flex-start; padding: .65rem 1rem;}
+.st-key-ejemplos .stButton > button {text-align: left; justify-content: flex-start; padding: .7rem 1rem;}
 /* El ícono no debe ocupar todo el ancho (la regla de arriba ensancha los span) */
 .st-key-ejemplos .stButton span:has(> [data-testid="stIconMaterial"]) {width: auto !important; flex: none;}
-.st-key-ejemplos .stButton [data-testid="stIconMaterial"] {color: #3B5BDB; margin-right: .5rem;}
+.st-key-ejemplos .stButton [data-testid="stIconMaterial"] {color: var(--eth-accent); margin-right: .5rem;}
 .st-key-ejemplos .stButton [data-testid="stMarkdownContainer"] {flex: 1; min-width: 0;}
 
+/* Pantallas bajas: la portada (mascota incluida) cabe sin desplazarse */
+@media (max-height: 860px) {
+    .eth-mascota {width: 56px; height: 56px; margin-bottom: 0;}
+    .eth-bienvenida {padding: 0 0 .3rem;}
+    .eth-bienvenida h1 {font-size: 2.4rem;}
+    .eth-bienvenida p {margin-top: .4rem;}
+    .eth-bienvenida::after {margin-top: .6rem;}
+    .st-key-menu .stButton > button {min-height: 104px; padding: .75rem 1.05rem;}
+    .st-key-menu .stButton p + p {font-size: .84rem; line-height: 1.4;}
+    body:has(.eth-bienvenida) .eth-seccion {margin: .8rem 0 .35rem;}
+    .st-key-sugerencias {gap: .4rem;}
+}
+
 /* Barra lateral */
+[data-testid="stSidebar"] {border-right: 1px solid var(--eth-border);}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] > p > strong {
+    font-family: var(--eth-serif); font-size: 1.05rem; font-weight: 600;
+}
+[data-testid="stSidebar"] hr {border-color: var(--eth-border) !important;}
 [data-testid="stSidebar"] .eth-doc {
     display: flex; justify-content: space-between; align-items: center; gap: .5rem;
     padding: .5rem .7rem; margin-bottom: .4rem;
-    border-radius: 10px; border: 1px solid rgba(128,128,128,.18);
+    border-radius: 8px; border: 1px solid var(--eth-border); background: var(--eth-surface);
     font-size: .86rem; line-height: 1.3;
 }
 [data-testid="stSidebar"] .eth-doc span.n {
-    font-size: .75rem; font-weight: 600; white-space: nowrap;
-    background: rgba(59, 91, 219, .12); color: #3B5BDB;
+    font-size: .74rem; font-weight: 600; white-space: nowrap;
+    background: var(--eth-accent-suave); color: var(--eth-accent);
     border-radius: 999px; padding: .1rem .5rem;
 }
 .eth-creditos {font-size: .75rem; color: var(--eth-muted); margin-top: 1rem;}
-
-/* Botón principal (Nueva conversación) */
-.stButton > button[kind="primary"] {
-    background: linear-gradient(135deg, #1E3A8A, #3B5BDB);
-    color: #fff; border: none;
-}
-.stButton > button[kind="primary"]:hover {color: #fff; filter: brightness(1.1);}
 
 /* Historial en la barra lateral */
 .st-key-historial [data-testid="stHorizontalBlock"] {gap: .1rem; margin-bottom: -.6rem;
@@ -325,16 +377,20 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
 .st-key-historial [data-testid="stColumn"]:first-child {flex: 1 1 auto !important; width: auto !important;}
 .st-key-historial [data-testid="stColumn"]:last-child {flex: 0 0 2.2rem !important; width: 2.2rem !important;}
 .eth-grupo {
-    font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
-    color: var(--eth-muted, #64748B); margin: .55rem 0 -.35rem .55rem;
+    font-family: var(--eth-serif); font-style: italic; font-size: .85rem; font-weight: 500;
+    color: var(--eth-muted); margin: .6rem 0 -.35rem .55rem;
 }
 .st-key-historial .stButton button {
     justify-content: flex-start; text-align: left; min-height: 0;
     padding: .32rem .55rem; font-size: .86rem; font-weight: 400;
-    border-radius: 8px; transform: none !important; box-shadow: none !important;
+    border-radius: 8px; box-shadow: none !important;
 }
-.st-key-historial .stButton button[kind="tertiary"] {border-color: transparent;}
-.st-key-historial .stButton button[kind="tertiary"]:hover {background: rgba(59, 91, 219, .08);}
+.st-key-historial .stButton button[kind="tertiary"] {border-color: transparent; background: transparent;}
+.st-key-historial .stButton button[kind="tertiary"]:hover {background: rgba(28, 25, 23, .05); color: var(--eth-text);}
+.st-key-historial .stButton button[kind="secondary"] {
+    background: var(--eth-surface); border-color: var(--eth-border-fuerte);
+    box-shadow: inset 2px 0 0 0 var(--eth-accent) !important;
+}
 .st-key-historial [data-testid="stColumn"]:first-child button,
 .st-key-historial [data-testid="stColumn"]:first-child button > div,
 .st-key-historial [data-testid="stColumn"]:first-child button > div > span {
@@ -349,17 +405,47 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
     justify-content: center; opacity: .4; padding: .32rem .2rem;
 }
 .st-key-historial [data-testid="stColumn"]:last-child .stButton > button:hover {
-    opacity: 1; color: #DC2626; background: rgba(220, 38, 38, .08);
+    opacity: 1; color: #B91C1C; background: rgba(185, 28, 28, .08);
 }
 
 /* Indicador mientras el asistente piensa */
-.eth-pensando {opacity: .7; font-style: italic;}
+.eth-pensando {color: var(--eth-muted); font-family: var(--eth-serif); font-style: italic;
+    display: inline-flex; align-items: center; gap: .4rem;}
+.eth-pensando img {width: 28px; height: 28px; margin: -4px 0;}
 .eth-pensando::after {
     content: ""; display: inline-block; width: 1.2em; text-align: left;
     animation: eth-puntos 1.2s steps(4, end) infinite;
 }
 @keyframes eth-puntos {
     0% {content: "";} 25% {content: ".";} 50% {content: "..";} 75% {content: "...";}
+}
+@media (prefers-reduced-motion: reduce) {
+    .eth-pensando::after {animation: none; content: "...";}
+    .stButton > button, .st-key-menu .stButton > button {transition: none;}
+}
+
+@media (max-width: 640px) {
+    [data-testid="stMainBlockContainer"] {padding-top: .6rem !important; padding-bottom: 1.5rem !important;}
+    .eth-bienvenida {padding: .9rem 0 .5rem;}
+    .eth-bienvenida .eth-badge {display: none;}
+    .eth-bienvenida h1 {font-size: 1.6rem;}
+    .eth-bienvenida p {font-size: .9rem; margin-top: .45rem;}
+    .eth-bienvenida::after {display: none;}
+    .eth-mascota {width: 50px; height: 50px;}
+    .eth-seccion {margin: .8rem 0 .35rem;}
+    .st-key-sugerencias {gap: .4rem;}
+    .st-key-sugerencias .stButton > button {white-space: normal; text-align: center; padding: .3rem .85rem;}
+    .st-key-sugerencias .stButton p {white-space: normal !important; font-size: .9rem; line-height: 1.35;}
+    .eth-marca small {display: none;}
+    .st-key-menu .stButton > button {min-height: 0 !important; padding: .75rem .9rem;}
+    .st-key-menu [data-testid="stColumn"] {min-width: calc(50% - .5rem) !important;}
+    .st-key-menu .stButton p:first-child {font-size: 1rem; margin-bottom: 0;}
+    .st-key-menu .stButton p + p {display: none !important;}
+    [data-testid="stChatMessageContent"][aria-label="Chat message from user"] {max-width: 88%;}
+    .st-key-temas .stButton > button {padding: .45rem .9rem; min-height: 0;}
+    /* Cuadro de texto de una sola línea mientras está vacío */
+    [data-testid="stChatInputTextArea"] {font-size: .92rem;}
+    [data-testid="stChatInputTextArea"]::placeholder {white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
 }
 </style>
 """, unsafe_allow_html=True)
@@ -401,10 +487,16 @@ if st.query_params.get("tema") != st.session_state.tema:
 if OSCURO:
     st.markdown("""
 <style>
+/* Tinta azul noche con acento ámbar: mismas variables, otros valores */
 :root {
-    --eth-bg: #0F172A; --eth-panel: #111827; --eth-surface: #1E293B;
-    --eth-text: #E2E8F0; --eth-muted: #94A3B8; --eth-border: rgba(148,163,184,.25);
-    --eth-accent: #A5B4FC; --eth-foco: #A5B4FC;
+    --eth-bg: #0E1525; --eth-panel: #0A101E; --eth-surface: #162036; --eth-hundido: #1C2843;
+    --eth-text: #E9E4DA; --eth-muted: #A7AEBD;
+    --eth-border: rgba(233, 228, 218, .12); --eth-border-fuerte: rgba(233, 228, 218, .22);
+    --eth-accent: #F2B45A; --eth-accent-suave: rgba(242, 180, 90, .10);
+    --eth-accent-borde: rgba(242, 180, 90, .35); --eth-sobre-acento: #0E1525;
+    --eth-boton: #F2B45A; --eth-sobre-boton: #0E1525;
+    --eth-foco: #F2B45A;
+    --eth-sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 30px -14px rgba(0, 0, 0, .8);
 }
 .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"],
 [data-testid="stBottom"], [data-testid="stBottom"] > div,
@@ -416,8 +508,11 @@ if OSCURO:
 [data-testid="stMarkdownContainer"] {
     color: var(--eth-text);
 }
+.stApp a {color: var(--eth-accent);}
 [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p,
-.eth-creditos {color: var(--eth-muted) !important;}
+.eth-creditos, .eth-seccion, .eth-grupo, .eth-marca small, .eth-bienvenida p,
+.st-key-menu .stButton p + p {color: var(--eth-muted) !important;}
+.eth-badge, .st-key-menu .stButton span[role="img"] {color: var(--eth-accent) !important;}
 [data-testid="stSidebar"], [data-testid="stSidebar"] > div {
     background-color: var(--eth-panel) !important;
     border-right: 1px solid var(--eth-border);
@@ -427,16 +522,8 @@ if OSCURO:
 hr {border-color: var(--eth-border) !important;}
 
 /* Mensajes y barra superior */
-[data-testid="stLayoutWrapper"]:has(> .st-key-barra) {background: var(--eth-bg) !important;
-    border-color: var(--eth-border) !important;
-    box-shadow: 0 10px 14px -10px rgba(0, 0, 0, .75) !important;}
-[data-testid="stChatMessageContent"][aria-label="Chat message from user"] {
-    background: linear-gradient(135deg, #3730A3, #4F46E5) !important;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, .35) !important;
-}
-.eth-badge {color: var(--eth-accent) !important; background: rgba(129,140,248,.12) !important;
-            border-color: rgba(129,140,248,.3) !important;}
-.st-key-menu .stButton span[role="img"] {color: var(--eth-accent) !important;}
+[data-testid="stLayoutWrapper"]:has(> .st-key-barra) {
+    box-shadow: 0 10px 14px -12px rgba(0, 0, 0, .8) !important;}
 [data-testid="stPopoverBody"] {
     background: var(--eth-surface) !important; border: 1px solid var(--eth-border) !important;
 }
@@ -447,38 +534,32 @@ hr {border-color: var(--eth-border) !important;}
 }
 [data-testid="stTooltipContent"] * {color: var(--eth-text) !important;}
 [data-testid="stPopoverBody"] label, [data-testid="stPopoverBody"] label * {color: var(--eth-muted) !important;}
-[data-testid="stMarkdownContainer"] span[class*="Badge"], [data-testid="stChatMessage"] .stMarkdownBadge {
-    background: rgba(129,140,248,.18) !important; color: var(--eth-accent) !important;
+[data-testid="stChatMessage"] .stMarkdownBadge, [data-testid="stChatMessage"] .stMarkdownBadge * {
+    color: var(--eth-accent) !important;
 }
-[class*="st-key-fuentes_"] [data-testid="stPopover"] button[kind="tertiary"] {
-    background: transparent !important; border: 1px dashed var(--eth-border) !important;
-}
-[data-testid="stPopoverBody"] blockquote {border-left-color: var(--eth-accent) !important;}
 [class*="st-key-valoracion_"] button, [class*="st-key-valoracion_"] button[aria-checked="true"] {
     background: transparent !important; border-color: transparent !important;
 }
-[class*="st-key-valoracion_"] button[aria-checked="true"] * {color: var(--eth-accent) !important;}
-[data-testid="stChatInput"] {box-shadow: 0 6px 24px rgba(0, 0, 0, .35) !important;}
-[data-testid="stChatMessage"] code {background: rgba(148,163,184,.15); color: var(--eth-accent);}
+[data-testid="stChatMessage"] code {background: rgba(233, 228, 218, .1); color: var(--eth-accent);}
 
 /* Botones y controles */
-.st-key-historial .stButton button[kind="tertiary"] {
+.st-key-historial .stButton button[kind="tertiary"],
+.st-key-historial .stButton button[kind="tertiary"]:focus,
+.st-key-historial .stButton button[kind="tertiary"]:active {
     background: transparent !important; border-color: transparent !important;
 }
-.st-key-historial .stButton button[kind="tertiary"]:hover {background: rgba(148,163,184,.12) !important;}
-/* Conversación abierta: resaltada en índigo, también al tener el foco o al
-   pulsarla (si no, Streamlit la pinta de blanco) */
+.st-key-historial .stButton button[kind="tertiary"]:hover {background: rgba(233, 228, 218, .07) !important;}
+/* Conversación abierta: resaltada, también al tener el foco o al pulsarla
+   (si no, Streamlit la pinta de blanco) */
 .st-key-historial .stButton button[kind="secondary"],
 .st-key-historial .stButton button[kind="secondary"]:focus,
 .st-key-historial .stButton button[kind="secondary"]:focus-visible,
 .st-key-historial .stButton button[kind="secondary"]:active {
-    background: rgba(99, 102, 241, .22) !important;
-    border-color: rgba(129, 140, 248, .45) !important;
+    background: var(--eth-surface) !important;
+    border-color: var(--eth-border-fuerte) !important;
 }
 .st-key-historial .stButton button,
 .st-key-historial .stButton button * {color: var(--eth-text) !important;}
-.st-key-historial .stButton button[kind="tertiary"]:focus,
-.st-key-historial .stButton button[kind="tertiary"]:active {background: rgba(148,163,184,.12) !important;}
 .st-key-historial [data-testid="stColumn"]:last-child .stButton > button:hover,
 .st-key-historial [data-testid="stColumn"]:last-child .stButton > button:hover * {
     color: #F87171 !important; background: rgba(248, 113, 113, .12) !important;
@@ -488,41 +569,44 @@ hr {border-color: var(--eth-border) !important;}
 [data-testid="stButtonGroup"] button {
     background: var(--eth-surface) !important;
     color: var(--eth-text) !important;
-    border-color: var(--eth-border) !important;
+    border-color: var(--eth-border-fuerte) !important;
+}
+.st-key-sugerencias .stButton > button, .st-key-barra [data-testid="stPopover"] button {
+    background: transparent !important;
+}
+[class*="st-key-fuentes_"] [data-testid="stPopover"] button[kind="tertiary"] {
+    background: transparent !important; border: 1px dashed var(--eth-border-fuerte) !important;
 }
 [data-testid="stButtonGroup"] button * {color: var(--eth-muted) !important;}
-.stButton > button:hover, .stDownloadButton > button:hover,
-[data-testid="stButtonGroup"] button:hover {
+.stButton > button:not([kind="primary"]):hover, .stDownloadButton > button:hover,
+[data-testid="stPopover"] button:hover, [data-testid="stButtonGroup"] button:hover {
     border-color: var(--eth-accent) !important;
     color: var(--eth-accent) !important;
 }
+.stButton > button:not([kind="primary"]):hover *, [data-testid="stPopover"] button:hover *,
 [data-testid="stButtonGroup"] button:hover * {color: var(--eth-accent) !important;}
+.st-key-menu .stButton > button:hover {border-color: var(--eth-border-fuerte) !important;}
+.st-key-menu .stButton > button:hover p:first-child {color: var(--eth-text) !important;}
 .stButton > button:disabled, .stDownloadButton > button:disabled {opacity: .45;}
 [data-testid="stButtonGroup"] button[aria-checked="true"] {
-    background: rgba(99, 102, 241, .32) !important;
+    background: var(--eth-accent-suave) !important;
     border-color: var(--eth-accent) !important;
 }
-[data-testid="stButtonGroup"] button[aria-checked="true"] * {color: #fff !important;}
+[data-testid="stButtonGroup"] button[aria-checked="true"] * {color: var(--eth-accent) !important;}
 
 /* Entrada de chat */
-[data-testid="stChatInput"], [data-testid="stChatInput"] > div {
-    background: var(--eth-surface) !important;
-    border-color: var(--eth-border) !important;
-}
-[data-testid="stChatInput"] textarea {color: var(--eth-text) !important; caret-color: var(--eth-text);}
+[data-testid="stChatInput"] textarea {color: var(--eth-text) !important; caret-color: var(--eth-accent);}
 [data-testid="stChatInput"] textarea::placeholder {color: var(--eth-muted) !important;}
-[data-testid="stChatInput"] button {background: rgba(148,163,184,.18) !important;}
-[data-testid="stChatInput"] button svg {fill: var(--eth-text) !important; color: var(--eth-text) !important;}
+[data-testid="stChatInput"] button:disabled {background: rgba(233, 228, 218, .1) !important;}
+[data-testid="stChatInput"] button:disabled svg {fill: var(--eth-muted) !important; color: var(--eth-muted) !important;}
 
 /* Desplegables, avisos y fragmentos */
 [data-testid="stExpander"] details {
-    background: rgba(15, 23, 42, .5) !important;
+    background: var(--eth-surface) !important;
     border-color: var(--eth-border) !important;
 }
 [data-testid="stExpander"] summary:hover * {color: var(--eth-accent) !important;}
-[data-testid="stAlert"] {background: rgba(148,163,184,.12) !important;}
-[data-testid="stSidebar"] .eth-doc {border-color: var(--eth-border);}
-[data-testid="stSidebar"] .eth-doc span.n {background: rgba(129,140,248,.18); color: var(--eth-accent);}
+[data-testid="stAlert"] {background: rgba(233, 228, 218, .08) !important;}
 [data-testid="stSpinner"] * {color: var(--eth-muted) !important;}
 </style>
 """, unsafe_allow_html=True)
@@ -670,7 +754,7 @@ BIENVENIDA = (st.session_state.menu and not ocupado
 with st.container(key="barra", horizontal=True, vertical_alignment="center",
                   horizontal_alignment="distribute"):
     st.markdown(f"""
-<div class="eth-marca"><div class="eth-logo">⚖️</div>
+<div class="eth-marca"><div class="eth-logo" aria-hidden="true"><img src="app/static/mascota-cara.svg" alt=""></div>
 <div><b>EthicAI</b><small>{t("subtitulo", L)}</small></div></div>
 """, unsafe_allow_html=True, width="stretch")
     with st.popover(t("ajustes", L), icon=":material/tune:", width="content"):
@@ -687,6 +771,7 @@ with st.container(key="barra", horizontal=True, vertical_alignment="center",
 if BIENVENIDA:
     st.markdown(f"""
 <div class="eth-bienvenida">
+  <img class="eth-mascota" src="app/static/mascota.svg" alt="">
   <span class="eth-badge">{t("insignia", L)}</span>
   <h1>{t("bienvenida_titulo", L)}</h1>
   <p>{t("bienvenida_texto", L)}</p>
@@ -706,13 +791,14 @@ guardar_pdf = st.components.v2.component(
     css="""
 button {all: unset; box-sizing: border-box; cursor: pointer; width: 100%;
         display: flex; align-items: center; justify-content: center; gap: 8px;
-        padding: 7px 12px; border-radius: 8px; font-size: 15px; line-height: 1.4;
-        font-family: "Source Sans", "Source Sans Pro", system-ui, sans-serif;
-        border: 1px solid rgba(49, 51, 63, .2); background: transparent;}
-button:hover {border-color: #3B5BDB; color: #3B5BDB;}
-button:focus-visible {outline: 2px solid #3B5BDB; outline-offset: 2px;}
-button.oscuro {color: #E2E8F0; border-color: rgba(148,163,184,.35);}
-button.oscuro:hover {color: #A5B4FC; border-color: #A5B4FC;}
+        padding: 7px 12px; border-radius: 10px; font-size: 15px; line-height: 1.4;
+        font-family: var(--eth-sans, "Inter", system-ui, sans-serif); font-weight: 500;
+        color: var(--eth-text, #1C1917); background: var(--eth-surface, #FFFFFF);
+        border: 1px solid var(--eth-border-fuerte, #D3C5B1);
+        transition: border-color .15s ease, color .15s ease;}
+button:hover {border-color: var(--eth-accent, #9F1239); color: var(--eth-accent, #9F1239);}
+button:focus-visible {outline: 2px solid var(--eth-foco, #9F1239); outline-offset: 2px;}
+.ic {color: var(--eth-accent, #9F1239);}
 .ic {font-family: 'Material Symbols Rounded'; font-size: 20px; line-height: 1;}
 """,
     js="""
@@ -901,7 +987,7 @@ export default function(component) {
         };
         agregar("link", {rel: "manifest", href: "app/static/manifest.json"});
         agregar("link", {rel: "apple-touch-icon", href: "app/static/apple-touch-icon.png"});
-        agregar("meta", {name: "theme-color", content: "#1E3A8A"});
+        agregar("meta", {name: "theme-color", content: "#FBF8F3"});
         agregar("meta", {name: "apple-mobile-web-app-title", content: "EthicAI"});
         agregar("meta", {name: "mobile-web-app-capable", content: "yes"});
     }
@@ -1165,42 +1251,44 @@ panel_citas = st.components.v2.component(
     js=r"""
 const CSS = `
 .stMarkdownBadge[data-eth-cita] {cursor: pointer; transition: filter .15s;}
-.stMarkdownBadge[data-eth-cita]:hover {filter: brightness(.93); text-decoration: underline;}
+.stMarkdownBadge[data-eth-cita]:hover {filter: brightness(.95); text-decoration: underline;
+  text-underline-offset: 2px;}
 .stMarkdownBadge[data-eth-cita]:focus-visible,
-.stMarkdownBadge.eth-cita-sel {outline: 2px solid var(--eth-foco, #3B5BDB); outline-offset: 2px;}
+.stMarkdownBadge.eth-cita-sel {outline: 2px solid var(--eth-foco, #9F1239); outline-offset: 2px;}
 .eth-panel {position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 92vw);
   z-index: 1000001; box-sizing: border-box; padding: 20px 22px;
   display: flex; flex-direction: column; gap: 12px;
-  background: var(--eth-panel, #FFFFFF); color: var(--eth-text, #0F172A);
-  border-left: 1px solid var(--eth-border, #E2E8F0);
-  box-shadow: -8px 0 24px rgba(15, 23, 42, .12);
-  font-family: "Source Sans", "Source Sans Pro", system-ui, sans-serif;  /* la del resto de la app */
+  background: var(--eth-surface, #FFFFFF); color: var(--eth-text, #1C1917);
+  border-left: 1px solid var(--eth-border, #E5DCCF);
+  box-shadow: -12px 0 32px -12px rgba(28, 25, 23, .28);
+  font-family: var(--eth-sans, "Inter", system-ui, sans-serif);  /* la del resto de la app */
   transform: translateX(100%); visibility: hidden;
   transition: transform .22s ease, visibility 0s linear .22s;}
 .eth-panel.abierto {transform: none; visibility: visible; transition: transform .22s ease;}
 .eth-panel-cab {display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;}
-.eth-panel-doc, .eth-panel-meta {font-size: .8rem; color: var(--eth-muted, #475569);}
-.eth-panel h2 {font-size: 1.05rem; font-weight: 600; line-height: 1.35;
-  margin: 2px 0 0; padding: 0; color: inherit;}
+.eth-panel-doc, .eth-panel-meta {font-size: .8rem; color: var(--eth-muted, #57534E);}
+.eth-panel-doc {font-family: var(--eth-serif, Georgia, serif); font-style: italic; font-size: .88rem;}
+.eth-panel h2 {font-family: var(--eth-serif, Georgia, serif); font-size: 1.35rem; font-weight: 600;
+  letter-spacing: -.01em; line-height: 1.25; margin: 4px 0 0; padding: 0; color: inherit;}
 .eth-panel-cerrar {all: unset; cursor: pointer; flex: none; display: grid; place-items: center;
   width: 32px; height: 32px; border-radius: 8px; color: inherit;}
 .eth-panel-cerrar:hover {background: rgba(128, 128, 128, .14);}
 .eth-panel-cerrar:focus-visible, .eth-panel-enlace:focus-visible {
-  outline: 2px solid var(--eth-foco, #3B5BDB); outline-offset: 2px;}
-.eth-panel-texto {margin: 0; padding: 12px 14px; min-height: 0; overflow-y: auto;
-  border-left: 3px solid var(--eth-accent, #1E3A8A); border-radius: 0 8px 8px 0;
-  background: var(--eth-surface, #F8FAFC); line-height: 1.6; font-size: .95rem;
-  white-space: pre-wrap;}
+  outline: 2px solid var(--eth-foco, #9F1239); outline-offset: 2px;}
+.eth-panel-texto {margin: 0; padding: 14px 16px; min-height: 0; overflow-y: auto;
+  border-left: 2px solid var(--eth-accent, #9F1239); border-radius: 0 8px 8px 0;
+  background: var(--eth-hundido, #F3ECE2); line-height: 1.65; font-size: 1rem;
+  font-family: var(--eth-serif, Georgia, serif); font-weight: 400; white-space: pre-wrap;}
 .eth-panel-enlace {display: inline-flex; align-items: center; gap: 6px; font-weight: 500;
-  color: var(--eth-accent, #1E3A8A); text-decoration: none;}
+  color: var(--eth-accent, #9F1239); text-decoration: none;}
 .eth-panel-enlace:hover {text-decoration: underline;}
 .eth-panel-enlace[hidden] {display: none;}
 .eth-panel .ic {font-family: 'Material Symbols Rounded'; font-size: 20px; line-height: 1;
   font-weight: normal;}
 @media (max-width: 640px) {
   .eth-panel {top: auto; left: 0; width: auto; max-height: 75vh; border-left: 0;
-    border-top: 1px solid var(--eth-border, #E2E8F0); border-radius: 16px 16px 0 0;
-    box-shadow: 0 -8px 24px rgba(15, 23, 42, .15); transform: translateY(100%);}
+    border-top: 1px solid var(--eth-border, #E5DCCF); border-radius: 16px 16px 0 0;
+    box-shadow: 0 -12px 32px -12px rgba(28, 25, 23, .3); transform: translateY(100%);}
 }
 @media (prefers-reduced-motion: reduce) {.eth-panel, .eth-panel.abierto {transition: none;}}
 `;
@@ -1375,7 +1463,7 @@ def mostrar_acciones(i: int, m: dict) -> None:
                       vertical_alignment="center"):
         copiar(key=f"copiar_{base}", width="content", data={
             "texto": texto_mensaje(m), "etiqueta": t("copiar", L), "copiado": t("copiado", L),
-            "color": "#E2E8F0" if OSCURO else "#334155"})
+            "color": "#E9E4DA" if OSCURO else "#44403C"})
         clave = f"valoracion_{base}"
         st.feedback("thumbs", key=clave, default=m.get("valoracion"),
                     on_change=guardar_valoracion, args=(i, clave))
@@ -1581,7 +1669,8 @@ def responder(texto_usuario: str, generar) -> None:
         st.markdown(texto_usuario)
     with st.chat_message("assistant", avatar=AVATAR["assistant"]):
         marcador = st.empty()
-        marcador.markdown(f'<span class="eth-pensando">{t("pensando", L)}</span>',
+        marcador.markdown(f'<span class="eth-pensando"><img src="app/static/mascota-piensa.svg" alt="">'
+                          f'{t("pensando", L)}</span>',
                           unsafe_allow_html=True)
         try:
             r = generar(lambda txt: marcador.markdown(txt + " ▌"))

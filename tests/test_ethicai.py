@@ -1941,3 +1941,28 @@ def test_otros_errores_no_se_reintentan(monkeypatch):
     with pytest.raises(llm.ErrorModelo):
         ext.generar("s", "m")
     assert modelos == ["grande"] and esperas == []
+
+
+def test_huella_igual_en_windows_y_linux(tmp_path):
+    """La huella ordena los PDF por nombre distinguiendo mayúsculas, como Linux
+    (Streamlit Cloud): si dependiera del orden de Windows, el índice guardado
+    no se reconocería en el servidor y se rehacía en cada arranque."""
+    import hashlib
+    from ethicai.indice import huella_fuentes
+    for nombre, contenido in (("Ley-1581.pdf", b"uno"), ("LGPD.pdf", b"dos")):
+        (tmp_path / nombre).write_bytes(contenido)
+    h = hashlib.sha256()
+    for nombre in sorted(["Ley-1581.pdf", "LGPD.pdf"]):  # "LGPD" antes que "Ley"
+        h.update(nombre.encode())
+        h.update((tmp_path / nombre).read_bytes())
+    assert huella_fuentes(tmp_path) == h.hexdigest()[:16]
+
+
+def test_indice_guardado_coincide_con_las_fuentes():
+    """El índice del repositorio corresponde a los PDF y al catálogo actuales:
+    así se usa tal cual al arrancar, sin releer los documentos."""
+    import json
+    from ethicai.indice import huella_fuentes
+    meta = json.loads((Path(__file__).resolve().parent.parent / "data" / "indice"
+                       / "fragmentos.json").read_text(encoding="utf-8"))
+    assert meta["huella"] == huella_fuentes(FUENTES)

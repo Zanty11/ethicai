@@ -1,5 +1,5 @@
 {
- "huella": "efe1ed0646e0459a",
+ "huella": "9b057624ca6a63e7",
  "version": 8,
  "modelo": "local:sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
  "trozos": [

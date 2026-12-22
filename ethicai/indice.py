@@ -169,9 +169,17 @@ class _Palabras:
 
 
 def huella_fuentes(carpeta: Path) -> str:
-    """Hash del contenido de los PDF y del catálogo, para detectar cambios."""
+    """Hash del contenido de los PDF y del catálogo, para detectar cambios.
+
+    Los PDF se ordenan por nombre como texto, que distingue mayúsculas igual
+    en todos los sistemas. Ordenar las rutas no servía: Windows ignora las
+    mayúsculas y Linux no ("Ley-..." y "LGPD-..." quedaban al revés), así que
+    en Streamlit Cloud la huella nunca coincidía con la guardada y cada
+    arranque releía todos los PDF y recalculaba vectores.
+    """
     h = hashlib.sha256()
-    for ruta in sorted(carpeta.glob("*.pdf")) + sorted(carpeta.glob("catalogo.json")):
+    pdfs = sorted(carpeta.glob("*.pdf"), key=lambda r: r.name)
+    for ruta in pdfs + sorted(carpeta.glob("catalogo.json")):
         h.update(ruta.name.encode())
         h.update(ruta.read_bytes())
     return h.hexdigest()[:16]

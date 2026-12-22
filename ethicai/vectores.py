@@ -16,8 +16,6 @@ artículo y no solo su comienzo. Las consultas son cortas y van enteras.
 
 from __future__ import annotations
 
-from functools import lru_cache
-
 PREFIJO = "local:"
 PALABRAS_POR_TROZO = 60
 
@@ -26,12 +24,25 @@ def es_local(modelo: str) -> bool:
     return modelo.startswith(PREFIJO)
 
 
-@lru_cache(maxsize=2)
 def _modelo(nombre: str):
-    # Se importa aquí: solo hace falta si se usan embeddings locales. La
-    # primera vez descarga el modelo (en Streamlit Cloud, al despertar la app)
-    from fastembed import TextEmbedding
-    return TextEmbedding(nombre)
+    """Modelo cargado una sola vez por proceso.
+
+    No se guarda en este módulo: app.py vuelve a importar ethicai/ cuando su
+    código cambia (cada push en Streamlit Cloud), y una caché aquí se perdía
+    con el módulo viejo, así que cada push cargaba otra copia del modelo
+    (cientos de MB) hasta pasar el límite de memoria del servidor. Un módulo
+    aparte en sys.modules sobrevive a esas recargas.
+    """
+    import sys
+    import types
+    cache = sys.modules.setdefault("_ethicai_modelos", types.ModuleType("_ethicai_modelos"))
+    modelos = cache.__dict__.setdefault("modelos", {})
+    if nombre not in modelos:
+        # Se importa aquí: solo hace falta si se usan embeddings locales. La
+        # primera vez descarga el modelo (en Streamlit Cloud, al despertar la app)
+        from fastembed import TextEmbedding
+        modelos[nombre] = TextEmbedding(nombre)
+    return modelos[nombre]
 
 
 def trozos(texto: str, palabras: int = PALABRAS_POR_TROZO) -> list[str]:

@@ -153,10 +153,12 @@ summary:focus-visible, textarea:focus-visible, input:focus-visible {
 [data-testid="stSidebar"], [data-testid="stSidebar"] > div {background-color: var(--eth-panel);}
 .stApp {color: var(--eth-text);}
 #MainMenu, footer {visibility: hidden;}
-/* Sin la barra de herramientas de Streamlit (Deploy, menú): solo queda el
-   botón para abrir la barra lateral */
+/* Sin la barra de herramientas de Streamlit (Deploy, menú) ni su aviso de
+   «ejecutando» con el botón Stop (el candil ya muestra que piensa): solo
+   queda el botón para abrir la barra lateral */
 [data-testid="stToolbarActions"], [data-testid="stMainMenu"], .stAppDeployButton,
-[data-testid="stAppDeployButton"], [data-testid="stDecoration"] {display: none !important;}
+[data-testid="stAppDeployButton"], [data-testid="stDecoration"],
+[data-testid="stStatusWidget"] {display: none !important;}
 [data-testid="stHeader"] {background: transparent !important;}
 .block-container {padding-top: 1.6rem; padding-bottom: 6rem; max-width: 780px;}
 

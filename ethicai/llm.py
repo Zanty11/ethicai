@@ -18,6 +18,7 @@ import json
 import re
 import logging
 import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 from google import genai
 from google.genai import types
@@ -166,6 +167,54 @@ class ClienteGemini:
             raise ErrorModelo(str(ultimo_error))
         raise CuotaAgotada(str(ultimo_error or "Todos los modelos agotaron su cuota diaria."))
 
+    def _anotar_fallo(self, modelo: str, error: ErrorModelo) -> None:
+        """Deja en pausa un modelo que falló, como hace _con_respaldo."""
+        texto = str(error)
+        if es_demora(texto):
+            self.lentos[modelo] = time.time()
+        elif es_cuota_diaria(texto):
+            self.agotados[modelo] = time.time()
+        elif es_temporal(texto):
+            self.ocupados[modelo] = time.time()
+
+    def _con_relevo(self, abrir):
+        """Como _con_respaldo(MODELO_CHAT, abrir), pero si el primer modelo no
+        responde en RELEVO_SEGUNDOS se lanza el segundo en paralelo y gana el
+        primero que responda. El que pierde sigue solo hasta su propio límite
+        y su resultado se descarta. Si ninguno de los dos responde, sigue el
+        resto de la cadena de respaldo."""
+        candidatos = self._candidatos(config.MODELO_CHAT)
+        if config.RELEVO_SEGUNDOS <= 0 or len(candidatos) < 2:
+            return self._con_respaldo(config.MODELO_CHAT, abrir)
+        principal, relevo = candidatos[:2]
+        intento = lambda modelo: _reintentar(lambda: abrir(modelo), intentos=1)
+        grupo = ThreadPoolExecutor(max_workers=2)
+        try:
+            self.espera = min(config.TIEMPO_PRIMER_INTENTO, config.TIEMPO_MAXIMO)
+            modelos = {grupo.submit(intento, principal): principal}
+            listos, _ = wait(modelos, timeout=config.RELEVO_SEGUNDOS)
+            if not listos:
+                log.warning("%s no empezó en %.0fs; se lanza %s en paralelo",
+                            principal, config.RELEVO_SEGUNDOS, relevo)
+                self.espera = config.TIEMPO_MAXIMO
+                modelos[grupo.submit(intento, relevo)] = relevo
+            pendientes = set(modelos)
+            while pendientes:
+                listos, pendientes = wait(pendientes, return_when=FIRST_COMPLETED)
+                for futuro in listos:
+                    modelo = modelos[futuro]
+                    if futuro.exception() is None:
+                        if modelo == relevo and pendientes:  # el principal sigue sin responder
+                            self.lentos[principal] = time.time()
+                        self.ultimo_modelo = modelo
+                        return futuro.result()
+                    log.warning("%s falló: %s", modelo, str(futuro.exception())[:100])
+                    self._anotar_fallo(modelo, futuro.exception())
+        finally:
+            grupo.shutdown(wait=False, cancel_futures=True)
+        # Los dos fallaron (y quedaron en pausa): el resto de la cadena
+        return self._con_respaldo(config.MODELO_CHAT, abrir)
+
     def _o_externo(self, error: ErrorModelo, operacion):
         """Gemini falló: si hay proveedor externo, responde él; si no, o si
         también falla, se informa el error de Gemini."""
@@ -285,7 +334,7 @@ class ClienteGemini:
 
         inicio = time.perf_counter()
         try:
-            flujo, primero = self._con_respaldo(config.MODELO_CHAT, abrir)
+            flujo, primero = self._con_relevo(abrir)
         except ErrorModelo as e:
             yield from self._o_externo(e, lambda ext: ext.generar_stream(sistema, mensaje, temperatura))
             return

@@ -1787,3 +1787,157 @@ def test_whisper_del_proveedor_externo(monkeypatch):
     assert enviado["url"].endswith("/audio/transcriptions")
     assert enviado["data"]["model"] == config.EXTERNO_MODELO_AUDIO
     assert enviado["data"]["language"] == "es"
+
+
+# ---------------------------------------------------------------------------
+# Relevo en paralelo y recordatorio del respaldo (informe de pruebas, H1 y H3)
+# ---------------------------------------------------------------------------
+
+def _cliente_stream(monkeypatch, demoras: dict, errores: dict | None = None):
+    """Cliente con streaming falso: cada modelo tarda demoras[modelo] segundos
+    en dar el primer trozo, o falla con errores[modelo]."""
+    import threading
+    monkeypatch.setattr(llm.config, "MODELO_CHAT", "principal")
+    monkeypatch.setattr(llm.config, "MODELOS_RESPALDO", ["ligero", "ligero-2"])
+    monkeypatch.setattr(llm.config, "RELEVO_SEGUNDOS", 0.2)
+    c = llm.ClienteGemini(api_key="clave-de-prueba")
+    usados = []
+
+    def generate_content_stream(model, contents, config):
+        usados.append(model)
+        if (errores or {}).get(model):
+            raise RuntimeError(errores[model])
+        threading.Event().wait(demoras.get(model, 0))
+        return iter([SimpleNamespace(text=f"de {model}", usage_metadata=None)])
+
+    c.cliente = SimpleNamespace(models=SimpleNamespace(
+        generate_content_stream=generate_content_stream))
+    return c, usados
+
+
+def test_relevo_en_paralelo_si_el_principal_tarda(monkeypatch):
+    import time
+    c, usados = _cliente_stream(monkeypatch, {"principal": 1.5})
+    inicio = time.perf_counter()
+    assert "".join(c.generar_stream("s", "m")) == "de ligero"
+    assert time.perf_counter() - inicio < 1.0  # no se esperó al principal
+    assert usados == ["principal", "ligero"]
+    assert "principal" in c.lentos and c.ultimo_modelo == "ligero"
+    # La siguiente consulta va directo al relevo, sin esperar al lento
+    assert "".join(c.generar_stream("s", "m")) == "de ligero"
+    assert usados[2:] == ["ligero"]
+
+
+def test_sin_relevo_si_el_principal_responde_a_tiempo(monkeypatch):
+    c, usados = _cliente_stream(monkeypatch, {})
+    assert "".join(c.generar_stream("s", "m")) == "de principal"
+    assert usados == ["principal"] and not c.lentos
+
+
+def test_relevo_si_el_principal_falla_enseguida(monkeypatch):
+    c, usados = _cliente_stream(monkeypatch, {}, {"principal": "429 RESOURCE_EXHAUSTED"})
+    assert "".join(c.generar_stream("s", "m")) == "de ligero"
+    assert usados == ["principal", "ligero"]  # sin volver a probar el principal
+    assert "principal" in c.ocupados
+
+
+def test_relevo_desactivado(monkeypatch):
+    c, usados = _cliente_stream(monkeypatch, {"principal": 0.4})
+    monkeypatch.setattr(llm.config, "RELEVO_SEGUNDOS", 0)
+    assert "".join(c.generar_stream("s", "m")) == "de principal"
+    assert usados == ["principal"]
+
+
+def test_recordatorio_solo_para_analizar_dilemas(monkeypatch):
+    from ethicai import externo, prompts
+    tutor = prompts.sistema_tutor("es")
+    assert "Sin veredictos" in prompts.para_respaldo(tutor)
+    assert "Sin veredictos" in prompts.para_respaldo(prompts.sistema_conversacion("es"))
+    for otro in (prompts.sistema_clasificador("es"), prompts.sistema_traduccion("en")):
+        assert prompts.para_respaldo(otro) == otro
+    cuerpo = externo.ClienteExterno(api_key="prueba")._cuerpo(tutor, "m", None)
+    assert cuerpo["messages"][0]["content"].endswith(prompts.para_respaldo(tutor)[-80:])
+
+
+_LIMITE_GROQ = ('{"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` ... on tokens '
+                'per minute (TPM): Limit 8000, Used 5210, Requested 3430. Please try again in {e}. '
+                'Need more tokens?"}}')
+
+
+def _externo_en_secuencia(monkeypatch, respuestas):
+    from ethicai import config, externo
+    monkeypatch.setattr(config, "externo_api_key", lambda: "clave-externa")
+    monkeypatch.setattr(config, "EXTERNO_MODELO", "grande")
+    monkeypatch.setattr(config, "EXTERNO_MODELO_ALTERNO", "chico")
+    monkeypatch.setattr(config, "EXTERNO_ESPERA_LIMITE", 8)
+    esperas, modelos = [], []
+    monkeypatch.setattr(externo.time, "sleep", esperas.append)
+    pendientes = list(respuestas)
+
+    def post(url, json, stream, headers, timeout):
+        modelos.append(json["model"])
+        return pendientes.pop(0)
+
+    monkeypatch.setattr(externo.requests, "post", post)
+    return externo.ClienteExterno(), esperas, modelos
+
+
+def _ok(texto="hola"):
+    return _RespuestaHttp(datos={"choices": [{"message": {"content": texto}}]})
+
+
+def test_espera_pedida_por_el_limite():
+    from ethicai.externo import ClienteExterno
+    assert ClienteExterno.espera_pedida(_LIMITE_GROQ.replace("{e}", "4.8s")) == 4.8
+    assert ClienteExterno.espera_pedida("Please try again in 1m2.5s") == 62.5
+    assert ClienteExterno.espera_pedida("Please try again in 350ms") == 0.35
+    assert ClienteExterno.espera_pedida("otro error") is None
+
+
+def test_limite_por_minuto_espera_y_reintenta(monkeypatch):
+    ext, esperas, modelos = _externo_en_secuencia(monkeypatch, [
+        _RespuestaHttp(429, texto=_LIMITE_GROQ.replace("{e}", "4.8s")), _ok()])
+    assert ext.generar("s", "m") == "hola"
+    assert modelos == ["grande", "grande"] and esperas == [pytest.approx(5.3)]
+    assert ext.etiqueta.endswith(":grande")
+
+
+def test_limite_largo_pasa_al_modelo_alterno(monkeypatch):
+    ext, esperas, modelos = _externo_en_secuencia(monkeypatch, [
+        _RespuestaHttp(429, texto=_LIMITE_GROQ.replace("{e}", "40s")), _ok()])
+    assert ext.generar("s", "m") == "hola"
+    assert modelos == ["grande", "chico"] and esperas == []  # no espera 40 s
+    assert ext.etiqueta.endswith(":chico")
+    # La siguiente consulta vuelve a probar primero el modelo grande
+    pendiente = _ok("otra")
+    from ethicai import externo
+    monkeypatch.setattr(externo.requests, "post", lambda url, json, **k: modelos.append(json["model"]) or pendiente)
+    ext.generar("s", "m")
+    assert modelos[-1] == "grande"
+
+
+def test_limite_tras_reintentar_pasa_al_alterno(monkeypatch):
+    limite = _RespuestaHttp(429, texto=_LIMITE_GROQ.replace("{e}", "2s"))
+    ext, esperas, modelos = _externo_en_secuencia(monkeypatch, [limite, limite, _ok()])
+    assert ext.generar("s", "m") == "hola"
+    assert modelos == ["grande", "grande", "chico"] and len(esperas) == 1
+
+
+def test_clasificar_no_espera_el_limite(monkeypatch):
+    # La clasificación tiene su propio tiempo: ante un 429 no espera, pasa al
+    # modelo alterno; si también falla, clasifica Gemini (ClienteGemini)
+    limite = _RespuestaHttp(429, texto=_LIMITE_GROQ.replace("{e}", "2s"))
+    ext, esperas, modelos = _externo_en_secuencia(monkeypatch, [limite, _ok('{"en_alcance": true}')])
+    assert ext.generar_json("s", "m", {"type": "object"}, tiempo=10) == {"en_alcance": True}
+    assert modelos == ["grande", "chico"] and esperas == []
+    ext, esperas, modelos = _externo_en_secuencia(monkeypatch, [limite, limite])
+    with pytest.raises(llm.ErrorModelo):
+        ext.generar_json("s", "m", {"type": "object"}, tiempo=10)
+    assert modelos == ["grande", "chico"] and esperas == []
+
+
+def test_otros_errores_no_se_reintentan(monkeypatch):
+    ext, esperas, modelos = _externo_en_secuencia(monkeypatch, [_RespuestaHttp(500, texto="caído")])
+    with pytest.raises(llm.ErrorModelo):
+        ext.generar("s", "m")
+    assert modelos == ["grande"] and esperas == []

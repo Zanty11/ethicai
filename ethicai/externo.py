@@ -10,11 +10,12 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 
 import requests
 
-from ethicai import config
+from ethicai import config, prompts
 from ethicai.llm import ErrorModelo
 
 log = logging.getLogger("ethicai.llm")
@@ -27,17 +28,18 @@ class ClienteExterno:
             raise ErrorModelo("Falta la variable ETHICAI_EXTERNO_API_KEY.")
         self.nombre = config.EXTERNO_NOMBRE
         self.modelo = config.EXTERNO_MODELO
+        self.modelo_usado = self.modelo  # puede ser el alterno (ver _enviar)
         self.url = f"{config.EXTERNO_URL}/chat/completions"
 
     @property
     def etiqueta(self) -> str:
-        return f"{self.nombre}:{self.modelo}"
+        return f"{self.nombre}:{self.modelo_usado}"
 
     # -- Petición -----------------------------------------------------------
     def _cuerpo(self, sistema: str, mensaje: str, temperatura: float | None, **extra) -> dict:
         cuerpo = {
             "model": self.modelo,
-            "messages": [{"role": "system", "content": sistema},
+            "messages": [{"role": "system", "content": prompts.para_respaldo(sistema)},
                          {"role": "user", "content": mensaje}],
             "temperature": config.TEMPERATURA if temperatura is None else temperatura,
             **extra,
@@ -46,8 +48,45 @@ class ClienteExterno:
             cuerpo["reasoning_effort"] = config.EXTERNO_RAZONAMIENTO
         return cuerpo
 
+    @staticmethod
+    def espera_pedida(texto: str) -> float | None:
+        """Segundos que pide esperar un 429 ("Please try again in 4.8s" o "1m2.5s")."""
+        m = re.search(r"try again in (?:(\d+)m)?([\d.]+)(ms|s)", texto)
+        if not m:
+            return None
+        segundos = float(m.group(2)) / (1000 if m.group(3) == "ms" else 1)
+        return int(m.group(1) or 0) * 60 + segundos
+
     def _enviar(self, cuerpo: dict, stream: bool = False,
                 tiempo: float | None = None) -> requests.Response:
+        """Envía la petición. Ante un límite por minuto (429), al generar
+        espera lo que pida si es poco y reintenta una vez; si no alcanza, o al
+        clasificar (con `tiempo`, que no admite esperas), prueba el modelo
+        alterno, que tiene su propio límite."""
+        self.modelo_usado = cuerpo["model"]
+        try:
+            return self._enviar_una(cuerpo, stream, tiempo)
+        except ErrorModelo as e:
+            if " 429 " not in f" {e} ":
+                raise
+            espera = self.espera_pedida(str(e))
+            if tiempo is None and espera is not None and espera <= config.EXTERNO_ESPERA_LIMITE:
+                log.warning("%s pide esperar %.1fs por su límite por minuto", self.etiqueta, espera)
+                time.sleep(espera + 0.5)
+                try:
+                    return self._enviar_una(cuerpo, stream, tiempo)
+                except ErrorModelo as e2:
+                    if " 429 " not in f" {e2} ":
+                        raise
+                    e = e2
+            alterno = config.EXTERNO_MODELO_ALTERNO
+            if not alterno or alterno == cuerpo["model"]:
+                raise e
+            log.warning("%s en su límite por minuto; se usa %s", self.etiqueta, alterno)
+            self.modelo_usado = alterno
+            return self._enviar_una({**cuerpo, "model": alterno}, stream, tiempo)
+
+    def _enviar_una(self, cuerpo: dict, stream: bool, tiempo: float | None) -> requests.Response:
         try:
             r = requests.post(
                 self.url, json=cuerpo, stream=stream,

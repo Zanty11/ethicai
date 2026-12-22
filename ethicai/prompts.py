@@ -480,3 +480,26 @@ Reglas:
 
 def sistema_transcripcion(idioma: str = "es") -> str:
     return _idioma(_SISTEMA_TRANSCRIPCION, idioma)
+
+
+# El modelo de respaldo (proveedor externo) sigue peor las reglas largas: en
+# las pruebas del 22/12/2026 cerró el resumen con un veredicto ("Por tanto, el
+# medio debería...") y repitió el nombre de la norma antes de cada cita. Se le
+# repiten esas reglas al final, donde más pesan. Solo para los prompts que
+# analizan dilemas (los que hablan de veredictos), no para traducir o clasificar.
+_RECORDATORIO_RESPALDO = """
+
+RECORDATORIO FINAL (cúmplelo aunque contradiga tu costumbre):
+- Sin veredictos: no concluyas lo que el usuario o el medio "debe", "debería"
+  o "tiene que" hacer (mal: "Por tanto, el medio debería pedir autorización").
+  Atribuye cada exigencia al código o la ley que la hace ("la Ley 25.326 exige
+  consentimiento [cita]") y deja la decisión al usuario con preguntas.
+- El resumen es un párrafo de 1 a 3 frases, sin viñetas.
+- No repitas el nombre de la norma junto a su cita. Bien: "el tratamiento de
+  datos requiere consentimiento [Ley 25.326, art. 5]". Mal: "La Ley 25.326,
+  art. 5 exige consentimiento [Ley 25.326, art. 5]"."""
+
+
+def para_respaldo(sistema: str) -> str:
+    """Prompt de sistema para el proveedor externo de respaldo."""
+    return sistema + _RECORDATORIO_RESPALDO if "veredicto" in sistema else sistema

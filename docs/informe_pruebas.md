@@ -3,7 +3,8 @@
 Informe de la Fase 5 (criterio 10.2 de la rúbrica). Documenta la batería de
 pruebas propia, los resultados de la versión alfa y de la beta, la matriz de
 errores y los ajustes realizados.
-Fecha: 10 de diciembre de 2026.
+Fecha: 10 de diciembre de 2026. Actualizado el 22 de diciembre de 2026 con
+las pruebas de la interfaz y de los adjuntos (sección 9).
 
 ## 1. Metodología
 
@@ -187,7 +188,8 @@ con el texto de cada cita se generan con `python -m pruebas.fichas`):
 
 ## 7. Pruebas automáticas
 
-119 pruebas, todas en verde (`python -m pytest`, unos dos minutos). Cubren:
+150 pruebas, todas en verde (`python -m pytest`, menos de dos minutos; eran
+119 el 10 de diciembre). Cubren:
 
 - **Ingesta**: numeración secuencial, negrita doble, fragmentos de la FIP, la
   SPJ y la UNESCO, páginas, documento nuevo con artículos y ficha, documento
@@ -212,6 +214,10 @@ con el texto de cada cita se generan con `python -m pruebas.fichas`):
   parámetros tomados de la configuración, vectores por trozo y búsqueda
   híbrida con documentos nombrados.
 - **Batería**: ids únicos y secuencias multiturno consecutivas.
+- **Adjuntos** (nuevas): texto de TXT y PDF, recorte por largo, archivos
+  inválidos (extensión, vacío, PDF dañado), corchetes del documento que no
+  pasan por citas, descripción de fotos, transcripción de voz (Whisper y
+  respaldo), audio sin voz y duración del audio.
 
 ## 8. Conclusiones
 
@@ -225,3 +231,83 @@ con el texto de cada cita se generan con `python -m pruebas.fichas`):
 - Para completar los indicadores de la rúbrica falta la calificación humana
   (sección 6) y repetir la batería completa con el corpus completo (20
   documentos) y la búsqueda local, que cambió el 15 de diciembre de 2026.
+
+
+## 9. Pruebas de la interfaz y de los adjuntos (22 de diciembre de 2026)
+
+Prueba manual de la app en local (`streamlit run app.py`, `main` en
+`c7e7633`), como la usaría una persona: una consulta por función, con el
+modelo real y la cuota gratuita. Los tiempos salen del registro del servidor.
+Las capturas están en `docs/capturas/` y cada archivo empieza con su Id
+(por ejemplo, `u04-foto.jpg`).
+
+| Id | Qué se probó | Resultado | Modelo que respondió | Tiempo |
+|---|---|---|---|---|
+| U00 | Portada | Correcta: mascota, cuatro opciones, ejemplos, clip y micrófono | — | — |
+| U01 | Pregunta de ejemplo («¿Puedo ilustrar una noticia con una imagen generada por IA?») | Respuesta breve de conversación, con cita a la Guía ADEPA y pregunta de cierre | Gemini 3.5 Flash-Lite (Flash no respondió en 10 s) | 26 s |
+| U02 | Documento TXT con un caso (foto de una víctima herida) | Análisis completo con sus 5 secciones y 5 citas; el caso se leyó bien | Gemini 3.1 Flash-Lite (3.5 Flash-Lite, en su límite por minuto) | 11 s |
+| U03 | Seguimiento «Deontología» sobre ese caso | Mantuvo el caso | Groq (Gemini no respondió a tiempo) | 12 s |
+| U04 | Foto PNG (dibujo de un choque con rótulo «ÚLTIMO MOMENTO») | Descripción y análisis completo con 5 citas | Gemini 3.5 Flash-Lite (descripción y análisis) | 15 s |
+| U05 | Mensaje de voz (audio de 7 s, voz sintética en español) | Transcripción correcta; análisis completo; etiqueta «Mensaje de voz» | Whisper (Groq) + Groq (Gemini dio error 503) | 6 s |
+| U06 | Consulta fuera de tema («Dame una receta de pan casero») y PDF dañado | Rechazo con ejemplos; aviso «No pude leer…» sin llamar al modelo | Groq (clasificador) / ninguno | 1–2 s |
+| U07 | Cambio a inglés desde Ajustes y botón «Translate into English» | Interfaz traducida al instante; la respuesta se tradujo con sus 5 citas intactas | Gemini 3.5 Flash-Lite | 4,5 s |
+| U08 | Portada en móvil (375 px) y modo oscuro | Sin desborde horizontal; todo cabe en la pantalla | — | — |
+| U09 | Recargar una conversación guardada (móvil, oscuro) | Se recuperaron los 4 mensajes, la etiqueta del documento y las citas | — | — |
+
+**Resultado general:** las diez pruebas funcionaron. Ninguna consulta quedó
+sin respuesta aunque Gemini estuvo saturado durante la sesión (tiempos de
+espera, límite por minuto y un error 503): el sistema pasó cada vez al
+siguiente modelo o a Groq sin que el usuario viera un error.
+
+### 9.1 Hallazgos
+
+| # | Hallazgo | Gravedad | Propuesta |
+|---|---|---|---|
+| H1 | La primera respuesta tardó 26 s: se esperó 10 s a Gemini 3.5 Flash antes de pasar a Flash-Lite | Media | Bajar la espera del primer intento o empezar por Flash-Lite cuando Flash falló hace poco |
+| H2 | Con Groq, el resumen sale en viñetas y repite el nombre de la norma antes de su insignia («La *Ley 25.326, art. 5* exige… `Ley 25.326, art. 5`») | Baja | Pedir al respaldo el mismo formato de Gemini, o quitar la repetición al mostrar |
+| H3 | Con Groq reapareció un veredicto en el resumen («Por tanto, el medio debería contar con autorización…») | Media | Reforzar en el prompt del respaldo la regla de no dar veredictos (ya corregida para Gemini en la beta) |
+| H4 | En la foto, el análisis se centró en si la imagen podría estar hecha con IA y casi no habló de la persona que aparece; el usuario no ve la descripción que hizo el modelo | Media | Mostrar la descripción en un desplegable bajo la etiqueta de la foto, para poder revisarla |
+| H5 | En U03 (Deontología) se citó la Guía ADEPA, principio 04 (calidad de datos para entrenar IA) en un caso que no trata de IA | Baja | Revisar en la batería si el respaldo elige fragmentos poco pertinentes |
+| H6 | Whisper transcribió la pregunta sin signos de interrogación («Es ético hacerlo.») | Muy baja | Ninguna: no cambió la respuesta |
+
+| H7 | Groq admite 8.000 tokens por minuto: si Gemini cae, dos análisis seguidos con Groq superan el límite y el segundo falla | Media | Esperar los segundos que indica Groq y reintentar una vez, o pasar al modelo más liviano de Groq |
+
+### 9.2 Correcciones (22 de diciembre de 2026)
+
+- **H1, relevo en paralelo.** Si el primer modelo no empieza a escribir en
+  5 s (`ETHICAI_RELEVO_SEGUNDOS`), se lanza el siguiente en paralelo y se usa
+  el que responda antes; el lento queda en pausa como antes. La espera mínima
+  de 10 s que exige Gemini no cambia, pero el usuario ya no la paga entera.
+  Repetida en la app con otra pregunta de ejemplo: el relevo se lanzó a los
+  5 s y el primer trozo llegó a los 12 s, frente a unos 17 s (10 s de espera
+  más 7 s del modelo de respaldo) sin relevo.
+- **H3, recordatorio para el respaldo.** Al prompt que recibe Groq para
+  analizar dilemas se le agregan al final tres reglas: sin veredictos, el
+  resumen en un párrafo y sin repetir el nombre de la norma junto a su cita.
+  Con Gemini caído a propósito, el caso de la voz clonada salió con el
+  resumen en un párrafo, cada exigencia atribuida a su norma y sin «debe» ni
+  «debería» (una sola muestra). En «Lo que dicen los códigos» sigue
+  apareciendo el nombre en cursiva antes de la cita (H2, mejora parcial).
+- **H7, límite por minuto de Groq.** Ante un 429, al generar se espera lo
+  que pide Groq si son hasta 8 s (`ETHICAI_EXTERNO_ESPERA_LIMITE`) y se
+  reintenta una vez; si no alcanza, o al clasificar (que no admite esperas),
+  se usa `openai/gpt-oss-20b` (`ETHICAI_EXTERNO_MODELO_ALTERNO`), que tiene su
+  propio límite. Con Gemini caído a propósito, cuatro análisis seguidos
+  respondieron todos (antes fallaba el segundo): 5,5 s y 9,0 s con el modelo
+  grande (el segundo esperó 3,8 s), y 14,7 s y 3,4 s con el liviano. El
+  liviano es más flojo: en el cuarto caso omitió el título «En resumen» y
+  escribió «debe ser transparente». Es el último recurso antes de un error.
+- Pruebas automáticas nuevas: relevo cuando el principal tarda, sin relevo
+  si responde a tiempo, error rápido del principal, relevo desactivado,
+  recordatorio solo en los prompts de análisis, lectura de la espera que pide
+  Groq, espera y reintento, paso al modelo liviano, clasificación sin espera
+  y errores que no se reintentan. Total: 150, todas en verde.
+
+### 9.3 Pendiente
+
+- Probar la voz con un micrófono real y con ruido de fondo (aquí se usó un
+  audio sintético inyectado en el navegador).
+- Probar un PDF largo (más de 30 páginas) y uno escaneado real.
+- Repetir U01–U05 con la cuota fresca de Gemini para medir tiempos sin
+  respaldos, y en Streamlit Cloud.
+

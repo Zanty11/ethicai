@@ -80,6 +80,11 @@ TIEMPO_MAXIMO = float(_leer("ETHICAI_TIEMPO_MAXIMO", "12"))
 ESPERA_MINIMA_GEMINI = 10.0
 TIEMPO_PRIMER_INTENTO = max(ESPERA_MINIMA_GEMINI,
                             float(_leer("ETHICAI_TIEMPO_PRIMER_INTENTO", "10")))
+# Relevo: si el primer modelo no empieza a escribir en estos segundos, se
+# lanza en paralelo el siguiente y se usa el que responda antes (0 = sin
+# relevo). Así el usuario no espera los 10 s mínimos de Gemini a un modelo
+# saturado antes de probar otro.
+RELEVO_SEGUNDOS = float(_leer("ETHICAI_RELEVO_SEGUNDOS", "5"))
 # Minutos que se deja de usar un modelo que no respondió a tiempo. Con pausas
 # cortas, cada pocas preguntas el usuario volvía a esperar TIEMPO_MAXIMO
 # segundos antes de pasar al modelo de respaldo.
@@ -122,6 +127,12 @@ EXTERNO_TIEMPO_MAXIMO = float(_leer("ETHICAI_EXTERNO_TIEMPO_MAXIMO", "30"))
 CLASIFICAR_CON_EXTERNO = _leer("ETHICAI_CLASIFICADOR", "externo").strip().lower() == "externo"
 # Al clasificar se espera menos: si tarda, se pasa a Gemini
 EXTERNO_TIEMPO_CLASIFICAR = float(_leer("ETHICAI_EXTERNO_TIEMPO_CLASIFICAR", "10"))
+# Límite por minuto del proveedor externo (Groq gratis: 8000 tokens por
+# minuto, unos dos análisis): si pide esperar hasta estos segundos, se espera
+# y se reintenta una vez; si no alcanza, se usa EXTERNO_MODELO_ALTERNO, que
+# tiene su propio límite (vacío = sin alterno).
+EXTERNO_ESPERA_LIMITE = float(_leer("ETHICAI_EXTERNO_ESPERA_LIMITE", "8"))
+EXTERNO_MODELO_ALTERNO = _leer("ETHICAI_EXTERNO_MODELO_ALTERNO", "openai/gpt-oss-20b").strip()
 # Mensajes de voz: los transcribe primero Whisper en el proveedor externo
 # (no gasta cuota de Gemini); si falla o no hay clave, Gemini
 EXTERNO_MODELO_AUDIO = _leer("ETHICAI_EXTERNO_MODELO_AUDIO", "whisper-large-v3-turbo")

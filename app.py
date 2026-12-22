@@ -50,7 +50,9 @@ from ethicai.indice import Indice
 from ethicai.llm import ClienteGemini, CuotaAgotada, ErrorModelo
 from ethicai.orquestador import Asistente
 
-st.set_page_config(page_title="EthicAI", page_icon="⚖️", layout="centered")
+# Ícono de la pestaña: el candil (sin halo, para que se lea a 16 px)
+st.set_page_config(page_title="EthicAI", layout="centered",
+                   page_icon=str(Path(__file__).resolve().parent / "static" / "candil-icono.svg"))
 log = logging.getLogger("ethicai.app")
 
 # La mascota es una llama con lentes dentro de un candil (SVG en static/):

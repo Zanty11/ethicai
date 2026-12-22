@@ -69,8 +69,17 @@ archivos = {
         "@keyframes parpadeo{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}",
         HALO, llama()),
 }
+# Ícono de la pestaña: sin halo, recortado al candil para que se lea a 16 px
+# y de bronce claro, que se ve sobre pestañas claras y oscuras
+icono = svg("EthicAI", "", "", llama()).replace('viewBox="0 0 120 120"', 'viewBox="27 2 66 106"')
+for oscuro, claro in NOCHE.items():
+    icono = icono.replace(oscuro, claro)
+archivos["candil-icono.svg"] = icono
+
 for nombre, texto in archivos.items():
     (DESTINO / nombre).write_text(texto, encoding="utf-8")
+    if "icono" in nombre:  # la pestaña es igual de día y de noche
+        continue
     for a, b in NOCHE.items():
         texto = texto.replace(a, b)
     (DESTINO / nombre.replace(".svg", "-noche.svg")).write_text(texto, encoding="utf-8")

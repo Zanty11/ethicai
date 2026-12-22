@@ -1,70 +1,108 @@
-"""Genera los íconos de la app instalable (static/icono-*.png).
+"""Genera los íconos de la app instalable (static/icono-*.png y
+apple-touch-icon.png).
 
-Dibujan la mascota anterior (la llama con gafas, antes en static/mascota.svg) sobre el papel
-de la app. Uso: python static/crear_iconos.py
+Dibujan el candil de static/candil-noche.svg (la llama con lentes dentro de
+un candil de bronce) sobre el granate del modo oscuro, con su resplandor:
+así destaca en la pantalla de inicio del celular. Uso:
+python static/crear_iconos.py
 """
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 CARPETA = Path(__file__).resolve().parent
-PAPEL, BURDEOS, AMBAR, CREMA, TINTA = "#FBF8F3", "#9F1239", "#F2B45A", "#FCE7B8", "#3B1A12"
+FONDO, BRONCE, BRONCE_CLARO = "#1A0C0A", "#B98552", "#D9A464"
+VIDRIO, VIDRIO_LUZ, LUZ = "#FFDF8A", "#FFF3C4", "#FFC94D"
+LLAMA, LLAMA_LUZ, CARA, TINTA = "#EA6A1F", "#FFC94D", "#FFE7A8", "#3B1A12"
 
-# Trazos de mascota.svg (coordenadas de su viewBox de 120 x 120): un punto
-# inicial y curvas cúbicas (c1, c2, fin); una "L" es una recta
-CUERPO = [(88, 8), ((90, 26), (84, 36), (82, 44)), ((92, 58), (90, 80), (74, 90)),
-          ((66, 96), (54, 96), (46, 90)), ((30, 80), (28, 58), (38, 44)),
-          ((46, 32), (52, 26), (58, 10)), ((66, 22), (80, 22), (88, 8))]
-BRAZO = [(84, 68), ((92, 64), (95, 56), (93, 49)), ((98, 56), (97, 68), (87, 75))]
-BRAZO_IZQ = [(38, 72), ((30, 68), (27, 60), (29, 53)), ((24, 60), (25, 72), (35, 79))]
-BRAZO_IZQ_LUZ = [(37, 73), ((32, 70), (30, 65), (30, 60)), ((28, 65), (30, 71), (35, 76))]
-BRAZO_LUZ = [(85, 69), ((90, 66), (92, 61), (92, 56)), ((94, 61), (92, 67), (87, 72))]
-INTERIOR = [(60, 32), ((67, 39), (76, 39), (81, 31)), ((83, 43), (79, 50), (76, 54)),
-            ((84, 64), (82, 79), (70, 85)), ((64, 88), (56, 88), (50, 85)),
-            ((38, 78), (38, 62), (46, 52)), ((52, 44), (56, 40), (60, 32))]
+# Trazos de candil.svg (coordenadas de su viewBox de 120 x 120): un punto
+# inicial y curvas cúbicas (c1, c2, fin)
+LLAMA_FUERA = [(60, 45), ((65.5, 55), (79, 62.5), (78, 77)), ((77.5, 86), (70, 90.5), (60, 90.5)),
+               ((50, 90.5), (42.5, 86), (42, 77)), ((41.3, 67), (49, 61.5), (52.5, 53.5)),
+               ((55, 59), (58, 57), (60, 45))]
+LLAMA_DENTRO = [(60, 58.5), ((64.8, 65.5), (71.2, 70.5), (70.6, 79)), ((70.2, 85), (65.6, 88), (60, 88)),
+                ((54.4, 88), (49.8, 85), (49.4, 79)), ((48.9, 72), (55.3, 66.5), (60, 58.5))]
+# Sonrisa (la curva cuadrática del SVG, escrita como cúbica)
+SONRISA = [(57.2, 84), ((59.07, 85.6), (60.93, 85.6), (62.8, 84))]
 
 
-def puntos(trazo, escala, dx, dy, pasos=24):
-    """Muestrea las curvas de un trazo y las lleva a píxeles."""
+def puntos(trazo, p, pasos=32):
+    """Muestrea las curvas de un trazo y las lleva a píxeles con p()."""
     x0, y0 = trazo[0]
-    salida = [(x0, y0)]
+    salida = [p(x0, y0)]
     for c1, c2, fin in trazo[1:]:
         for i in range(1, pasos + 1):
             t = i / pasos
             u = 1 - t
             x = u**3 * x0 + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t**3 * fin[0]
             y = u**3 * y0 + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t**3 * fin[1]
-            salida.append((x, y))
+            salida.append(p(x, y))
         x0, y0 = fin
-    return [(dx + x * escala, dy + y * escala) for x, y in salida]
+    return salida
+
+
+def mezcla(a: str, b: str, t: float) -> str:
+    """Color entre a y b (t = 0 da a, t = 1 da b)."""
+    ca = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+    cb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(ca, cb))
 
 
 def icono(lado: int) -> Image.Image:
     sobre = 4  # se dibuja grande y se reduce, para bordes suaves
     n = lado * sobre
-    img = Image.new("RGB", (n, n), PAPEL)
-    d = ImageDraw.Draw(img)
-    # La figura (x 24-98, y 8-110) ocupa el 66 % central: cabe en la zona
+    # El candil (x 29-91, y 3-106) ocupa el 66 % central: cabe en la zona
     # segura de los íconos "maskable" de Android
-    k = n * .66 / 102
-    dx, dy = n / 2 - 63 * k, n / 2 - 59 * k
+    k = n * .66 / 103
+    dx, dy = n / 2 - 60 * k, n / 2 - 55 * k
     p = lambda x, y: (dx + x * k, dy + y * k)  # noqa: E731
+    caja = lambda x0, y0, x1, y1: [*p(x0, y0), *p(x1, y1)]  # noqa: E731
 
-    for x in (54, 68):  # piernas
-        d.line([p(x, 92), p(x, 107)], fill=BURDEOS, width=round(6 * k))
-        d.ellipse([*p(x - 3, 104), *p(x + 3, 110)], fill=BURDEOS)
-    for trazo, color in ((BRAZO_IZQ, BURDEOS), (BRAZO_IZQ_LUZ, AMBAR), (CUERPO, BURDEOS), (BRAZO, BURDEOS), (BRAZO_LUZ, AMBAR),
-                         (INTERIOR, AMBAR)):
-        d.polygon(puntos(trazo, k, dx, dy), fill=color)
-    d.ellipse([*p(47, 51), *p(77, 77)], fill=CREMA)
-    g = max(1, round(2 * k))
-    for cx in (55.5, 69.5):  # gafas y ojos
-        d.ellipse([*p(cx - 6, 56), *p(cx + 6, 68)], outline=TINTA, width=g)
-        d.ellipse([*p(cx - 2.3, 60.7), *p(cx + 2.3, 65.3)], fill=TINTA)
-    d.line([p(61.5, 61.5), p(63.5, 61.5)], fill=TINTA, width=g)
-    d.line([p(49.5, 60.5), p(46, 58.5)], fill=TINTA, width=g)
-    d.arc([*p(59.5, 69.5), *p(65.5, 74.5)], 20, 160, fill=TINTA, width=g)  # sonrisa
-    return img.resize((lado, lado), Image.LANCZOS)
+    img = Image.new("RGBA", (n, n), FONDO)
+
+    # Resplandor del candil sobre el granate
+    halo = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    ImageDraw.Draw(halo).ellipse(caja(14, 22, 106, 118), fill=(242, 169, 59, 120))
+    img.alpha_composite(halo.filter(ImageFilter.GaussianBlur(n * .09)))
+
+    d = ImageDraw.Draw(img)
+    g = lambda w: max(1, round(w * k))  # noqa: E731  grosor de línea
+
+    # Argolla y techo
+    d.line([p(57, 3.5), p(63, 3.5)], fill=BRONCE, width=g(2.4))
+    d.ellipse(caja(54.8, 4.3, 65.2, 14.7), outline=BRONCE, width=g(2.4))
+    d.polygon([p(60, 15), p(85, 30), p(35, 30)], fill=BRONCE_CLARO)
+    d.polygon([p(60, 15), p(85, 30), p(60, 30)], fill=mezcla(BRONCE_CLARO, BRONCE, .45))
+    d.rounded_rectangle(caja(31, 28.5, 89, 36.5), radius=2.5 * k, fill=BRONCE)
+
+    # Vidrio con luz más clara en el centro (recortada a su forma)
+    d.rounded_rectangle(caja(37, 36, 83, 94), radius=8 * k, fill=VIDRIO)
+    luz = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    ImageDraw.Draw(luz).ellipse(caja(42, 50, 78, 96), fill=VIDRIO_LUZ)
+    luz = luz.filter(ImageFilter.GaussianBlur(n * .03))
+    forma = Image.new("L", (n, n), 0)
+    ImageDraw.Draw(forma).rounded_rectangle(caja(37, 36, 83, 94), radius=8 * k, fill=255)
+    luz.putalpha(Image.composite(luz.getchannel("A"), forma, forma))
+    img.alpha_composite(luz)
+    d = ImageDraw.Draw(img)
+
+    # La llama con lentes
+    d.polygon(puntos(LLAMA_FUERA, p), fill=LLAMA)
+    d.polygon(puntos(LLAMA_DENTRO, p), fill=LLAMA_LUZ)
+    d.ellipse(caja(51, 72, 69, 87), fill=CARA)
+    for cx in (54, 66):
+        d.ellipse(caja(cx - 4.6, 72.9, cx + 4.6, 82.1), outline=TINTA, width=g(1.7))
+        d.ellipse(caja(cx - 1.6, 76.4, cx + 1.6, 79.6), fill=TINTA)
+    d.line([p(58.6, 77), p(61.4, 77)], fill=TINTA, width=g(1.7))
+    d.line(puntos(SONRISA, p), fill=TINTA, width=g(1.6), joint="curve")
+
+    # Borde del vidrio, brillo y base
+    d.rounded_rectangle(caja(37, 36, 83, 94), radius=8 * k, outline=BRONCE, width=g(3))
+    d.line([p(42.5, 44), p(42.5, 58)], fill=mezcla(VIDRIO, "#FFFFFF", .55), width=g(2.4))
+    d.rounded_rectangle(caja(29, 92, 91, 102), radius=3 * k, fill=BRONCE)
+    d.rounded_rectangle(caja(36, 101, 84, 106), radius=2 * k, fill=BRONCE_CLARO)
+
+    return img.convert("RGB").resize((lado, lado), Image.LANCZOS)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="EthicAI está pensando">
+<style>.llama,.ojos,.halo,.chispa{transform-box:view-box}.llama{transform-origin:60px 90px;animation:arde 0.9s ease-in-out infinite}
+.ojos{transform-origin:60px 78px;animation:parpadeo 5s infinite}
+.halo{transform-origin:60px 66px;animation:respira 1.2s ease-in-out infinite alternate}
+@keyframes arde{0%,100%{transform:none}30%{transform:scale(1.02,1.05) skewX(-2deg)}65%{transform:scale(.99,1.02) skewX(1.5deg)}}
+@keyframes parpadeo{0%,92%,100%{transform:none}95%{transform:scaleY(.1)}}
+@keyframes respira{from{opacity:.75;transform:scale(.96)}to{opacity:1;transform:scale(1.04)}}.chispa{animation:sube 2.4s ease-out infinite;opacity:0}.c2{animation-delay:.8s}.c3{animation-delay:1.6s}
+@keyframes sube{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(2px,-30px)}}
+@media (prefers-reduced-motion:reduce){.llama,.ojos,.halo,.chispa{animation:none}}</style>
+<defs>
+<radialGradient id="halo"><stop offset="0" stop-color="#FFC94D" stop-opacity=".55"/><stop offset=".45" stop-color="#F2A93B" stop-opacity=".22"/><stop offset="1" stop-color="#F2A93B" stop-opacity="0"/></radialGradient>
+<radialGradient id="vidrio" cx=".5" cy=".7" r=".7"><stop offset="0" stop-color="#FFF3C4"/><stop offset=".6" stop-color="#FFDF8A"/><stop offset="1" stop-color="#F7C25C"/></radialGradient>
+</defs>
+<circle class="halo" cx="60" cy="66" r="58" fill="url(#halo)"/><path d="M57 3.5h6" stroke="#B98552" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="60" cy="9.5" r="5.2" fill="none" stroke="#B98552" stroke-width="2.4"/>
+<path d="M60 15L85 30H35Z" fill="#D9A464"/><path d="M60 15L85 30H60Z" fill="#B98552" opacity=".45"/>
+<rect x="31" y="28.5" width="58" height="8" rx="2.5" fill="#B98552"/>
+<rect x="37" y="36" width="46" height="58" rx="8" fill="url(#vidrio)" opacity=".95" stroke="#B98552" stroke-width="3"/>
+<g class="llama"><path d="M60 45C65.5 55 79 62.5 78 77C77.5 86 70 90.5 60 90.5C50 90.5 42.5 86 42 77C41.3 67 49 61.5 52.5 53.5C55 59 58 57 60 45Z" fill="#EA6A1F"/>
+<path d="M60 58.5C64.8 65.5 71.2 70.5 70.6 79C70.2 85 65.6 88 60 88C54.4 88 49.8 85 49.4 79C48.9 72 55.3 66.5 60 58.5Z" fill="#FFC94D"/>
+<ellipse cx="60" cy="79.5" rx="9" ry="7.5" fill="#FFE7A8"/>
+<g fill="#FFF8E6" fill-opacity=".35" stroke="#3B1A12" stroke-width="1.7"><circle cx="54" cy="77.5" r="4.6"/><circle cx="66" cy="77.5" r="4.6"/></g>
+<path d="M58.6 77h2.8" stroke="#3B1A12" stroke-width="1.7"/>
+<g class="ojos" fill="#3B1A12"><circle cx="54.0" cy="78" r="1.6"/><circle cx="66.0" cy="78" r="1.6"/></g>
+<path d="M57.2 84Q60 86.4 62.8 84" fill="none" stroke="#3B1A12" stroke-width="1.6" stroke-linecap="round"/></g>
+<path d="M42.5 44v14" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>
+<rect x="29" y="92" width="62" height="10" rx="3" fill="#B98552"/>
+<rect x="36" y="101" width="48" height="5" rx="2" fill="#D9A464"/><g fill="#FFC94D"><circle class="chispa c1" cx="52" cy="40" r="1.6"/><circle class="chispa c2" cx="66" cy="42" r="1.3"/><circle class="chispa c3" cx="58" cy="38" r="1.1"/></g>
+</svg>

@@ -53,10 +53,11 @@ from ethicai.orquestador import Asistente
 st.set_page_config(page_title="EthicAI", page_icon="⚖️", layout="centered")
 log = logging.getLogger("ethicai.app")
 
-# Las respuestas llevan un globo de diálogo en pixel art con una bombilla que
-# se enciende (la mascota queda para el logo y la portada); SVG en static/
+# La mascota es una llama con lentes dentro de un candil (SVG en static/):
+# arde en la portada, parpadea y suelta chispas mientras piensa, y acompaña
+# cada respuesta
 ESTATICOS = Path(__file__).resolve().parent / "static"
-AVATAR = {"assistant": str(ESTATICOS / "globo-idea.svg"), "user": ":material/person:"}
+AVATAR = {"assistant": str(ESTATICOS / "candil-avatar.svg"), "user": ":material/person:"}  # el del asistente cambia con el tema
 # Íconos de las cuatro opciones (Material Symbols, se ven igual en todos los sistemas)
 ICONOS = {"ia_medios": "smart_toy", "periodismo": "newspaper",
           "caso_propio": "edit_note", "codigos": "menu_book"}
@@ -107,11 +108,12 @@ summary:focus-visible, textarea:focus-visible, input:focus-visible {
     background: linear-gradient(to top, var(--eth-bg) 62%, transparent);
 }
 
-/* Fondo animado: luz de vela sobre el papel (dos halos que respiran muy
-   despacio) y chispas que suben. Va detrás de todo y no recibe clics */
+/* Fondo animado: la luz del candil sobre el papel (un halo arriba al centro
+   que respira despacio, con los bordes en penumbra) y chispas que suben. Va detrás de todo y no recibe clics */
 .stApp {
-    --eth-halo-1: rgba(242, 180, 90, .22); --eth-halo-2: rgba(159, 18, 57, .07);
-    --eth-halo-3: rgba(242, 180, 90, .13);
+    --eth-halo-1: rgba(242, 180, 90, .26); --eth-halo-2: rgba(234, 106, 31, .07);
+    --eth-halo-3: rgba(242, 180, 90, .10);
+    --eth-penumbra: rgba(120, 72, 36, .10);
     --eth-chispas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cdefs%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23D97706' stop-opacity='0.5'/%3E%3Cstop offset='.3' stop-color='%23D97706' stop-opacity='0.30'/%3E%3Cstop offset='1' stop-color='%23D97706' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g1'%3E%3Cstop offset='0' stop-color='%239F1239' stop-opacity='0.35'/%3E%3Cstop offset='.3' stop-color='%239F1239' stop-opacity='0.21'/%3E%3Cstop offset='1' stop-color='%239F1239' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='146' cy='178' r='5.8' fill='url%28%23g1%29'/%3E%3Ccircle cx='146' cy='267' r='3.6' fill='url%28%23g1%29'/%3E%3Ccircle cx='199' cy='248' r='3.3' fill='url%28%23g1%29'/%3E%3Ccircle cx='53' cy='172' r='5.7' fill='url%28%23g0%29'/%3E%3Ccircle cx='189' cy='129' r='4.4' fill='url%28%23g0%29'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cdefs%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23D97706' stop-opacity='0.5'/%3E%3Cstop offset='.3' stop-color='%23D97706' stop-opacity='0.30'/%3E%3Cstop offset='1' stop-color='%23D97706' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g1'%3E%3Cstop offset='0' stop-color='%239F1239' stop-opacity='0.35'/%3E%3Cstop offset='.3' stop-color='%239F1239' stop-opacity='0.21'/%3E%3Cstop offset='1' stop-color='%239F1239' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='228' cy='312' r='6.7' fill='url%28%23g0%29'/%3E%3Ccircle cx='186' cy='468' r='5.9' fill='url%28%23g1%29'/%3E%3Ccircle cx='328' cy='287' r='6.2' fill='url%28%23g0%29'/%3E%3Ccircle cx='460' cy='179' r='5.4' fill='url%28%23g0%29'/%3E%3Ccircle cx='37' cy='387' r='4.3' fill='url%28%23g1%29'/%3E%3C/svg%3E");
     --eth-chispas-opacidad: .55;
 }
@@ -121,10 +123,11 @@ summary:focus-visible, textarea:focus-visible, input:focus-visible {
 .stApp::before {
     inset: -25%;
     background:
-        radial-gradient(30% 26% at 30% 32%, var(--eth-halo-1), transparent 70%),
-        radial-gradient(28% 26% at 72% 66%, var(--eth-halo-2), transparent 70%),
-        radial-gradient(24% 20% at 62% 24%, var(--eth-halo-3), transparent 70%);
-    animation: eth-vela 36s ease-in-out infinite alternate;
+        radial-gradient(34% 30% at 50% 24%, var(--eth-halo-1), transparent 72%),
+        radial-gradient(22% 18% at 50% 24%, var(--eth-halo-2), transparent 70%),
+        radial-gradient(60% 40% at 50% 100%, var(--eth-halo-3), transparent 70%),
+        radial-gradient(75% 70% at 50% 38%, transparent 55%, var(--eth-penumbra));
+    animation: eth-vela 14s ease-in-out infinite alternate;
     will-change: transform;
 }
 .stApp::after {
@@ -136,9 +139,9 @@ summary:focus-visible, textarea:focus-visible, input:focus-visible {
     will-change: transform, opacity;
 }
 @keyframes eth-vela {
-    0% {transform: translate3d(0, 0, 0) scale(1);}
-    50% {transform: translate3d(5%, -4%, 0) scale(1.08);}
-    100% {transform: translate3d(-4%, 3%, 0) scale(1.02);}
+    0% {transform: translate3d(0, 0, 0) scale(1); opacity: 1;}
+    45% {transform: translate3d(.6%, -.4%, 0) scale(1.025); opacity: .9;}
+    100% {transform: translate3d(-.5%, .3%, 0) scale(.99); opacity: 1;}
 }
 @keyframes eth-subir {to {transform: translate3d(0, -960px, 0);}}
 @keyframes eth-titilar {from {opacity: var(--eth-chispas-opacidad);} to {opacity: calc(var(--eth-chispas-opacidad) * .55);}}
@@ -204,7 +207,7 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
     .eth-bienvenida .eth-badge {display: none;}
     .eth-bienvenida p {margin-top: .5rem;}
 }
-.eth-mascota {display: block; width: 104px; height: 104px; margin: 0 auto .2rem;}
+.eth-mascota {display: block; width: 132px; height: 132px; margin: -.6rem auto 0;}
 .eth-badge {
     display: inline-block; font-family: var(--eth-serif); font-style: italic;
     font-size: .95rem; color: var(--eth-accent); margin-bottom: .55rem;
@@ -405,7 +408,7 @@ body:has(.eth-bienvenida) .st-key-barra [data-testid="stElementContainer"]:has(.
 
 /* Pantallas bajas: la portada (mascota incluida) cabe sin desplazarse */
 @media (max-height: 1020px) {
-    .eth-mascota {width: 76px; height: 76px; margin-bottom: 0;}
+    .eth-mascota {width: 118px; height: 118px; margin-top: -.5rem;}
     .eth-bienvenida {padding: 0 0 .3rem;}
     .eth-bienvenida h1 {font-size: 2.4rem;}
     .eth-bienvenida p {margin-top: .4rem;}
@@ -477,7 +480,6 @@ body:has(.eth-bienvenida) .st-key-barra [data-testid="stElementContainer"]:has(.
 /* Indicador mientras el asistente piensa */
 .eth-pensando {color: var(--eth-muted); font-family: var(--eth-serif); font-style: italic;
     display: inline-flex; align-items: center; gap: .4rem;}
-.eth-pensando img {width: 28px; height: 28px; margin: -4px 0;}
 .eth-pensando::after {
     content: ""; display: inline-block; width: 1.2em; text-align: left;
     animation: eth-puntos 1.2s steps(4, end) infinite;
@@ -499,7 +501,7 @@ body:has(.eth-bienvenida) .st-key-barra [data-testid="stElementContainer"]:has(.
     .eth-bienvenida h1 {font-size: 1.6rem;}
     .eth-bienvenida p {font-size: .9rem; margin-top: .45rem;}
     .eth-bienvenida::after {display: none;}
-    .eth-mascota {width: 52px; height: 52px;}
+    .eth-mascota {width: 72px; height: 72px; margin-top: 0;}
     .eth-bienvenida {padding: 1.3rem 0 .3rem !important;}
     .eth-seccion {margin: .8rem 0 .35rem;}
     .st-key-sugerencias {gap: .4rem;}
@@ -544,6 +546,9 @@ def cambiar_tema() -> None:
 
 L = st.session_state.idioma
 OSCURO = st.session_state.tema == "oscuro"
+# De noche el candil es de bronce claro: el metal oscuro no se ve sobre el granate
+NOCHE = "-noche" if OSCURO else ""
+AVATAR["assistant"] = str(ESTATICOS / f"candil-avatar{NOCHE}.svg")
 # Escribir en la URL solo si cambia: cada escritura dispara un mensaje al
 # navegador, y hacerlo en cada ejecución puede provocar reejecuciones.
 if st.query_params.get("lang") != L:
@@ -556,21 +561,23 @@ if st.query_params.get("tema") != st.session_state.tema:
 if OSCURO:
     st.markdown("""
 <style>
-/* Tinta azul noche con acento ámbar: mismas variables, otros valores */
+/* Noche con farol: granate casi negro y acento dorado; mismas variables,
+   otros valores */
 :root {
-    --eth-bg: #0E1525; --eth-panel: #0A101E; --eth-surface: #162036; --eth-hundido: #1C2843;
-    --eth-text: #E9E4DA; --eth-muted: #A7AEBD;
-    --eth-border: rgba(233, 228, 218, .12); --eth-border-fuerte: rgba(233, 228, 218, .22);
-    --eth-accent: #F2B45A; --eth-accent-suave: rgba(242, 180, 90, .10);
-    --eth-accent-borde: rgba(242, 180, 90, .35); --eth-sobre-acento: #0E1525;
-    --eth-boton: #F2B45A; --eth-sobre-boton: #0E1525;
-    --eth-foco: #F2B45A;
+    --eth-bg: #1A0C0A; --eth-panel: #140807; --eth-surface: #271310; --eth-hundido: #301915;
+    --eth-text: #F4E6D2; --eth-muted: #C4AA92;
+    --eth-border: rgba(244, 230, 210, .11); --eth-border-fuerte: rgba(244, 230, 210, .21);
+    --eth-accent: #F2B544; --eth-accent-suave: rgba(242, 181, 68, .10);
+    --eth-accent-borde: rgba(242, 181, 68, .35); --eth-sobre-acento: #1A0C0A;
+    --eth-boton: #F2B544; --eth-sobre-boton: #1A0C0A;
+    --eth-foco: #F2B544;
     --eth-sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 30px -14px rgba(0, 0, 0, .8);
 }
 .stApp {
     background-color: var(--eth-bg) !important;
-    --eth-halo-1: rgba(242, 180, 90, .13); --eth-halo-2: rgba(159, 18, 57, .26);
-    --eth-halo-3: rgba(242, 180, 90, .07);
+    --eth-halo-1: rgba(242, 169, 59, .20); --eth-halo-2: rgba(255, 201, 77, .10);
+    --eth-halo-3: rgba(234, 106, 31, .10);
+    --eth-penumbra: rgba(0, 0, 0, .45);
     --eth-chispas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cdefs%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23F2B45A' stop-opacity='1'/%3E%3Cstop offset='.3' stop-color='%23F2B45A' stop-opacity='0.60'/%3E%3Cstop offset='1' stop-color='%23F2B45A' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g1'%3E%3Cstop offset='0' stop-color='%23F59E0B' stop-opacity='0.95'/%3E%3Cstop offset='.3' stop-color='%23F59E0B' stop-opacity='0.57'/%3E%3Cstop offset='1' stop-color='%23F59E0B' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g2'%3E%3Cstop offset='0' stop-color='%23F97362' stop-opacity='0.85'/%3E%3Cstop offset='.3' stop-color='%23F97362' stop-opacity='0.51'/%3E%3Cstop offset='1' stop-color='%23F97362' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='88' cy='216' r='7.7' fill='url%28%23g0%29'/%3E%3Ccircle cx='206' cy='210' r='8.5' fill='url%28%23g2%29'/%3E%3Ccircle cx='230' cy='49' r='7.1' fill='url%28%23g0%29'/%3E%3Ccircle cx='233' cy='19' r='5.5' fill='url%28%23g2%29'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cdefs%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23F2B45A' stop-opacity='1'/%3E%3Cstop offset='.3' stop-color='%23F2B45A' stop-opacity='0.60'/%3E%3Cstop offset='1' stop-color='%23F2B45A' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g1'%3E%3Cstop offset='0' stop-color='%23F59E0B' stop-opacity='0.95'/%3E%3Cstop offset='.3' stop-color='%23F59E0B' stop-opacity='0.57'/%3E%3Cstop offset='1' stop-color='%23F59E0B' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g2'%3E%3Cstop offset='0' stop-color='%23F97362' stop-opacity='0.85'/%3E%3Cstop offset='.3' stop-color='%23F97362' stop-opacity='0.51'/%3E%3Cstop offset='1' stop-color='%23F97362' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='59' cy='333' r='9.9' fill='url%28%23g0%29'/%3E%3Ccircle cx='135' cy='128' r='10.4' fill='url%28%23g2%29'/%3E%3Ccircle cx='217' cy='225' r='11.2' fill='url%28%23g1%29'/%3E%3Ccircle cx='368' cy='64' r='7.3' fill='url%28%23g1%29'/%3E%3Ccircle cx='175' cy='130' r='10.8' fill='url%28%23g2%29'/%3E%3C/svg%3E");
     --eth-chispas-opacidad: .7;
 }
@@ -609,7 +616,7 @@ hr {border-color: var(--eth-border) !important;}
 [class*="st-key-valoracion_"] button, [class*="st-key-valoracion_"] button[aria-checked="true"] {
     background: transparent !important; border-color: transparent !important;
 }
-[data-testid="stChatMessage"] code {background: rgba(233, 228, 218, .1); color: var(--eth-accent);}
+[data-testid="stChatMessage"] code {background: rgba(244, 230, 210, .1); color: var(--eth-accent);}
 
 /* Botones y controles */
 .st-key-historial .stButton button[kind="tertiary"],
@@ -617,7 +624,7 @@ hr {border-color: var(--eth-border) !important;}
 .st-key-historial .stButton button[kind="tertiary"]:active {
     background: transparent !important; border-color: transparent !important;
 }
-.st-key-historial .stButton button[kind="tertiary"]:hover {background: rgba(233, 228, 218, .07) !important;}
+.st-key-historial .stButton button[kind="tertiary"]:hover {background: rgba(244, 230, 210, .07) !important;}
 /* Conversación abierta: resaltada, también al tener el foco o al pulsarla
    (si no, Streamlit la pinta de blanco) */
 .st-key-historial .stButton button[kind="secondary"],
@@ -666,7 +673,7 @@ hr {border-color: var(--eth-border) !important;}
 /* Entrada de chat */
 [data-testid="stChatInput"] textarea {color: var(--eth-text) !important; caret-color: var(--eth-accent);}
 [data-testid="stChatInput"] textarea::placeholder {color: var(--eth-muted) !important;}
-[data-testid="stChatInput"] button:disabled {background: rgba(233, 228, 218, .1) !important;}
+[data-testid="stChatInput"] button:disabled {background: rgba(244, 230, 210, .1) !important;}
 [data-testid="stChatInput"] button:disabled svg {fill: var(--eth-muted) !important; color: var(--eth-muted) !important;}
 
 /* Desplegables, avisos y fragmentos */
@@ -675,7 +682,7 @@ hr {border-color: var(--eth-border) !important;}
     border-color: var(--eth-border) !important;
 }
 [data-testid="stExpander"] summary:hover * {color: var(--eth-accent) !important;}
-[data-testid="stAlert"] {background: rgba(233, 228, 218, .08) !important;}
+[data-testid="stAlert"] {background: rgba(244, 230, 210, .08) !important;}
 [data-testid="stSpinner"] * {color: var(--eth-muted) !important;}
 </style>
 """, unsafe_allow_html=True)
@@ -887,7 +894,7 @@ BIENVENIDA = (st.session_state.menu and not ocupado
 with st.container(key="barra", horizontal=True, vertical_alignment="center",
                   horizontal_alignment="distribute"):
     st.markdown(f"""
-<div class="eth-marca"><div class="eth-logo" aria-hidden="true"><img src="app/static/mascota-avatar.svg" alt=""></div>
+<div class="eth-marca"><div class="eth-logo" aria-hidden="true"><img src="app/static/candil-avatar{NOCHE}.svg" alt=""></div>
 <div><b>EthicAI</b><small>{t("subtitulo", L)}</small></div></div>
 """, unsafe_allow_html=True, width="stretch")
     with st.popover(t("ajustes", L), icon=":material/tune:", width="content"):
@@ -904,7 +911,7 @@ with st.container(key="barra", horizontal=True, vertical_alignment="center",
 if BIENVENIDA:
     st.markdown(f"""
 <div class="eth-bienvenida">
-  <img class="eth-mascota" src="app/static/mascota.svg" alt="">
+  <img class="eth-mascota" src="app/static/candil{NOCHE}.svg" alt="">
   <span class="eth-badge">{t("insignia", L)}</span>
   <h1>{t("bienvenida_titulo", L)}</h1>
   <p>{t("bienvenida_texto", L)}</p>
@@ -1596,7 +1603,7 @@ def mostrar_acciones(i: int, m: dict) -> None:
                       vertical_alignment="center"):
         copiar(key=f"copiar_{base}", width="content", data={
             "texto": texto_mensaje(m), "etiqueta": t("copiar", L), "copiado": t("copiado", L),
-            "color": "#E9E4DA" if OSCURO else "#44403C"})
+            "color": "#F4E6D2" if OSCURO else "#44403C"})
         clave = f"valoracion_{base}"
         st.feedback("thumbs", key=clave, default=m.get("valoracion"),
                     on_change=guardar_valoracion, args=(i, clave))
@@ -1812,10 +1819,10 @@ def responder(texto_usuario: str, generar, adjunto: dict | None = None,
         st.markdown(texto_usuario)
         if adjunto or voz:
             mostrar_adjunto(mensaje)
-    with st.chat_message("assistant", avatar=AVATAR["assistant"]):
+    # Mientras piensa, el candil del avatar parpadea y suelta chispas
+    with st.chat_message("assistant", avatar=str(ESTATICOS / f"candil-piensa{NOCHE}.svg")):
         marcador = st.empty()
-        marcador.markdown(f'<span class="eth-pensando"><img src="app/static/globo-piensa.svg" alt="">'
-                          f'{t("pensando", L)}</span>',
+        marcador.markdown(f'<span class="eth-pensando">{t("pensando", L)}</span>',
                           unsafe_allow_html=True)
         try:
             r = generar(lambda txt: marcador.markdown(txt + " ▌"))

@@ -1,6 +1,6 @@
 """Genera los íconos de la app instalable (static/icono-*.png).
 
-Dibujan la mascota (la llama con gafas de static/mascota.svg) sobre el papel
+Dibujan la mascota anterior (la llama con gafas, antes en static/mascota.svg) sobre el papel
 de la app. Uso: python static/crear_iconos.py
 """
 from pathlib import Path

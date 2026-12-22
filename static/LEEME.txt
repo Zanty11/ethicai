@@ -6,3 +6,5 @@ Este archivo existe para que la carpeta esté presente desde el despliegue.
 manifest.json, icono-192.png, icono-512.png y apple-touch-icon.png hacen que
 la app se pueda instalar en el celular ("Añadir a pantalla de inicio").
 Los íconos se generan con: python static/crear_iconos.py
+
+Los SVG del candil (candil*.svg) se generan con: python static/crear_candiles.py

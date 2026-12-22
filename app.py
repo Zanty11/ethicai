@@ -553,6 +553,8 @@ OSCURO = st.session_state.tema == "oscuro"
 # De noche el candil es de bronce claro: el metal oscuro no se ve sobre el granate
 NOCHE = "-noche" if OSCURO else ""
 AVATAR["assistant"] = str(ESTATICOS / f"candil-avatar{NOCHE}.svg")
+# Cuando al caso le falta contexto y se piden más datos, el candil se apaga
+AVATAR_SIN_LUZ = str(ESTATICOS / f"candil-apagado{NOCHE}.svg")
 # Escribir en la URL solo si cambia: cada escritura dispara un mensaje al
 # navegador, y hacerlo en cada ejecución puede provocar reejecuciones.
 if st.query_params.get("lang") != L:
@@ -1674,7 +1676,8 @@ def mostrar_aviso_idioma() -> None:
 for i, m in enumerate(st.session_state.mensajes):
     if m.get("i18n") == ["saludo"]:
         continue  # la pantalla de bienvenida hace de saludo
-    with st.chat_message(m["role"], avatar=AVATAR[m["role"]]):
+    avatar = AVATAR_SIN_LUZ if m.get("tipo") == "aclaracion" else AVATAR[m["role"]]
+    with st.chat_message(m["role"], avatar=avatar):
         texto = texto_mensaje(m)
         st.markdown(resaltar_citas(texto) if m["role"] == "assistant" else texto)
         if m.get("adjunto") or m.get("voz"):

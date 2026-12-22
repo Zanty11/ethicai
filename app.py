@@ -195,7 +195,10 @@ body:has([data-testid="stExpandSidebarButton"]) [data-testid="stLayoutWrapper"]:
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .eth-marca > div {min-width: 0;}
-.st-key-barra [data-testid="stPopover"] button {
+/* Ajustes: en la fila vacía de arriba de la barra lateral, a la izquierda
+   del botón para cerrarla */
+.st-key-ajustes {margin-top: -5rem; position: relative; z-index: 5; width: fit-content;}
+.st-key-ajustes [data-testid="stPopover"] button {
     border-radius: 999px; padding: .3rem .85rem; font-size: .85rem;
     background: transparent; border-color: var(--eth-border-fuerte);
 }
@@ -400,15 +403,6 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
 .st-key-ejemplos .stButton span:has(> [data-testid="stIconMaterial"]) {width: auto !important; flex: none;}
 .st-key-ejemplos .stButton [data-testid="stIconMaterial"] {color: var(--eth-accent); margin-right: .5rem;}
 .st-key-ejemplos .stButton [data-testid="stMarkdownContainer"] {flex: 1; min-width: 0;}
-
-/* Portada (nueva conversación): sin cabecera, solo la bienvenida; Ajustes
-   queda como un botón suelto arriba a la derecha */
-body:has(.eth-bienvenida) [data-testid="stLayoutWrapper"]:has(> .st-key-barra) {
-    position: fixed; top: .55rem; right: 1rem; z-index: 60;
-    width: auto; margin: 0 !important; padding: 0; border: none;
-}
-body:has(.eth-bienvenida) .st-key-barra {padding-left: 0 !important;}
-body:has(.eth-bienvenida) .st-key-barra [data-testid="stElementContainer"]:has(.eth-marca) {display: none;}
 
 /* Pantallas bajas: la portada (mascota incluida) cabe sin desplazarse */
 @media (max-height: 1020px) {
@@ -653,7 +647,7 @@ hr {border-color: var(--eth-border) !important;}
     color: var(--eth-text) !important;
     border-color: var(--eth-border-fuerte) !important;
 }
-.st-key-sugerencias .stButton > button, .st-key-barra [data-testid="stPopover"] button {
+.st-key-sugerencias .stButton > button, .st-key-ajustes [data-testid="stPopover"] button {
     background: transparent !important;
 }
 [class*="st-key-fuentes_"] [data-testid="stPopover"] button[kind="tertiary"] {
@@ -897,22 +891,29 @@ ocupado = bool(consulta or st.session_state.perspectiva)
 BIENVENIDA = (st.session_state.menu and not ocupado
               and not historial.tiene_contenido(st.session_state.mensajes))
 
-with st.container(key="barra", horizontal=True, vertical_alignment="center",
-                  horizontal_alignment="distribute"):
-    st.markdown(f"""
+# Cabecera de la conversación: logo y nombre (en la portada no se muestra)
+if not BIENVENIDA:
+    with st.container(key="barra", horizontal=True, vertical_alignment="center"):
+        st.markdown(f"""
 <div class="eth-marca"><div class="eth-logo" aria-hidden="true"><img src="app/static/candil-avatar{NOCHE}.svg" alt=""></div>
 <div><b>EthicAI</b><small>{t("subtitulo", L)}</small></div></div>
 """, unsafe_allow_html=True, width="stretch")
-    with st.popover(t("ajustes", L), icon=":material/tune:", width="content"):
-        st.segmented_control(
-            t("idioma", L), options=list(IDIOMAS), format_func=IDIOMAS.get,
-            default=L, key="selector_idioma", on_change=cambiar_idioma,
-        )
-        st.segmented_control(
-            t("tema", L), options=["claro", "oscuro"],
-            format_func=lambda k: f":material/{'light_mode' if k == 'claro' else 'dark_mode'}: {t(k, L)}",
-            default=st.session_state.tema, key="selector_tema", on_change=cambiar_tema,
-        )
+
+
+def ajustes() -> None:
+    """Idioma y tema. Va arriba de la barra lateral, que siempre está a la
+    vista: así se llega desde cualquier punto de la conversación."""
+    with st.container(key="ajustes"):
+        with st.popover(t("ajustes", L), icon=":material/tune:", width="content"):
+            st.segmented_control(
+                t("idioma", L), options=list(IDIOMAS), format_func=IDIOMAS.get,
+                default=L, key="selector_idioma", on_change=cambiar_idioma,
+            )
+            st.segmented_control(
+                t("tema", L), options=["claro", "oscuro"],
+                format_func=lambda k: f":material/{'light_mode' if k == 'claro' else 'dark_mode'}: {t(k, L)}",
+                default=st.session_state.tema, key="selector_tema", on_change=cambiar_tema,
+            )
 
 if BIENVENIDA:
     st.markdown(f"""
@@ -1263,6 +1264,7 @@ with st.sidebar:
                 abrir_conversacion(pedida)
             st.rerun()
 
+    ajustes()
     st.button(t("nueva_conversacion", L), type="primary", icon=":material/edit_square:",
               use_container_width=True, on_click=estado_inicial, key="nueva")
 

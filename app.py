@@ -274,26 +274,6 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
 [data-testid="stChatMessageContent"][aria-label="Chat message from user"] [data-testid="stMarkdownContainer"] {
     margin-bottom: 0 !important;
 }
-/* Globo de las respuestas: solo el texto (el primer elemento del mensaje;
-   las fuentes y los botones quedan fuera). Papel blanco con una colita
-   arriba a la izquierda, hacia el candil; se ajusta al texto, así que
-   «Pensando» va en un globo pequeño */
-[data-testid="stChatMessageContent"][aria-label="Chat message from assistant"]
-    > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:first-child {
-    position: relative; width: fit-content !important; max-width: 100%;
-    background: var(--eth-surface); border: 1px solid var(--eth-border);
-    border-radius: 4px 16px 16px 16px; padding: .75rem 1.15rem;
-    box-shadow: 0 1px 2px rgba(28, 25, 23, .04), 0 8px 22px -18px rgba(28, 25, 23, .35);
-}
-[data-testid="stChatMessageContent"][aria-label="Chat message from assistant"]
-    > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:first-child::before {
-    content: ""; position: absolute; left: -7.5px; top: 11px; width: 13px; height: 13px;
-    background: var(--eth-surface); border: 1px solid var(--eth-border);
-    border-right: none; border-top: none; transform: rotate(45deg);
-}
-[data-testid="stChatMessageContent"][aria-label="Chat message from assistant"]
-    > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:first-child
-    [data-testid="stMarkdownContainer"] > :last-child {margin-bottom: 0;}
 /* Texto de las respuestas: cómodo de leer */
 [data-testid="stChatMessageContent"]:not([aria-label="Chat message from user"]) [data-testid="stMarkdownContainer"] p,
 [data-testid="stChatMessageContent"]:not([aria-label="Chat message from user"]) [data-testid="stMarkdownContainer"] li {

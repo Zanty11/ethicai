@@ -294,8 +294,10 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
     font-weight: 500; font-size: .78em; padding: .05em .42em; vertical-align: .08em;
 }
 /* Mientras se genera una respuesta, Streamlit deja en gris los elementos de
-   la ejecución anterior (opciones, sugerencias); mejor no mostrarlos */
-[data-testid="stMain"] [data-stale="true"] {visibility: hidden;}
+   la ejecución anterior (opciones, sugerencias); mejor no mostrarlos.
+   stMainBlockContainer existe en todas las versiones; stMain desapareció en
+   Streamlit 1.69 (la de Streamlit Cloud) */
+[data-testid="stMainBlockContainer"] [data-stale="true"] {visibility: hidden;}
 
 /* Entrada de chat */
 [data-testid="stChatInput"] {

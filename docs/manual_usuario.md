@@ -17,17 +17,22 @@ instalar nada. Funciona en computadora, tableta y celular.
 
 - analizar un caso que le describas (por ejemplo, usar una foto de una víctima
   tomada de redes sociales);
-- decirte qué establecen sobre un tema la **Carta Mundial de Ética para
-  Periodistas (FIP)**, el **Código de Ética de la SPJ** (Estados Unidos) y la
-  **Recomendación de la UNESCO sobre la ética de la IA**;
-- comparar lo que dicen esos documentos;
+- decirte qué establecen sobre un tema los **20 documentos de su base**:
+  códigos de ética periodística, leyes, guías sobre IA y políticas de medios
+  de Argentina, Brasil, Colombia, Estados Unidos y organismos internacionales
+  (lista completa más abajo);
+- comparar cómo tratan un mismo dilema documentos de distintos países,
+  diciendo siempre de dónde es cada uno;
 - mostrarte el texto exacto de cada cita y abrirlo resaltado en el documento
   original;
 - volver a analizar el caso desde otra corriente ética.
 
 **No puede:**
 
-- darte asesoría jurídica ni interpretar leyes de un país (no están en su base);
+- darte asesoría jurídica: cita leyes de Argentina, Brasil y Colombia para
+  que sepas qué dicen, pero no reemplaza a un abogado;
+- aplicar normas de países que no están en su base (por ejemplo, Ecuador o
+  México): te lo aclara y usa lo que tiene solo como referencia comparada;
 - responder temas ajenos a la ética de la comunicación (recetas, deportes,
   tareas de matemáticas…): te lo dirá y te propondrá ejemplos;
 - decidir por ti si algo "es ético o no".
@@ -35,18 +40,74 @@ instalar nada. Funciona en computadora, tableta y celular.
 EthicAI es un sistema automatizado y puede equivocarse: **verifica siempre las
 citas** (sección 4).
 
+### Los documentos de la base
+
+La lista también aparece en la barra lateral, en **Base de conocimiento**. La
+etiqueta es lo que verás en las citas.
+
+**Internacionales y de Estados Unidos**
+
+| Etiqueta | Documento | Tipo |
+|---|---|---|
+| FIP | Carta Mundial de Ética para Periodistas (2019) | Código deontológico internacional |
+| UNESCO | Recomendación sobre la ética de la inteligencia artificial (2021) | Recomendación de un organismo internacional |
+| SPJ | Código de Ética de la Society of Professional Journalists (2026) | Código deontológico de Estados Unidos (en inglés) |
+
+**Argentina**
+
+| Etiqueta | Documento | Tipo |
+|---|---|---|
+| Constitución Argentina | Constitución de la Nación Argentina (1994) | Constitución |
+| Ley 26.032 | Ley de Libertad de Expresión en Internet (2005) | Ley |
+| Ley 26.522 | Ley de Servicios de Comunicación Audiovisual (2009) | Ley |
+| Ley 11.723 | Ley de Propiedad Intelectual (1933) | Ley |
+| Ley 27.078 | Ley Argentina Digital (2014) | Ley |
+| Ley 25.326 | Ley de Protección de los Datos Personales (2000) | Ley |
+| Ley 12.908 | Estatuto del Periodista Profesional (1946) | Ley (estatuto profesional) |
+| Disp. 2/2023 | Recomendaciones para una Inteligencia Artificial Fiable (2023) | Disposición (directrices éticas) |
+| Res. 161/2023 | Programa de Transparencia y Protección de Datos Personales en el Uso de la IA (AAIP, 2023) | Resolución |
+| Guía ADEPA | Guía para el uso de la IA en los medios argentinos (2025) | Guía de recomendaciones |
+| ADEPA 2026 | Inteligencia artificial y medios argentinos 2026 | Informe |
+| Chequeado | Política de uso de IA en Chequeado (2025) | Política editorial de un medio |
+| Todo Jujuy | Uso e instrumentación de la inteligencia artificial en Todo Jujuy | Declaración editorial de un medio |
+
+**Brasil**
+
+| Etiqueta | Documento | Tipo |
+|---|---|---|
+| FENAJ | Código de Ética de los Periodistas Brasileños (2007) | Código deontológico (en portugués) |
+| LGPD | Ley General de Protección de Datos Personales (2018) | Ley |
+
+**Colombia**
+
+| Etiqueta | Documento | Tipo |
+|---|---|---|
+| Ley 1581 | Ley Estatutaria de Protección de Datos Personales (2012) | Ley |
+| MinTIC | Guía Ética para el Uso de Sistemas de IA en Entidades Públicas (2025) | Guía de ética de la IA |
+
+**Cómo usa documentos de países distintos.** Un código de ética orienta a los
+periodistas; una ley obliga, pero solo en su país. Por eso, cuando EthicAI
+compara fuentes, dice de dónde es y qué tipo de documento es cada una (por
+ejemplo, "la SPJ, un código de Estados Unidos, frente a la ley de datos
+personales de Colombia"), y distingue lo que una ley exige de lo que una guía
+o un código solo recomienda. Si tu caso ocurre en un país concreto, dilo: te
+aclarará qué normas son de ese país y cuáles sirven solo como referencia.
+Los documentos en inglés o portugués se explican en el idioma de la
+conversación.
+
 ## 2. La pantalla
 
 ```
 ┌──────────────────────┬──────────────────────────────────────────┐
-│ + Nueva conversación │  EthicAI                     ⚙ Ajustes   │
+│ ⚙ Ajustes            │                                          │
+│ + Nueva conversación │                                          │
 │                      │                                          │
 │ Historial            │   ¿Qué dilema quieres analizar hoy?      │
 │  Hoy                 │   [Dilemas de IA en medios] [Dilemas     │
 │   ¿Puedo ilustrar…  ✕│    periodísticos] [Analizar un caso      │
 │                      │    propio] [Consultar códigos éticos]    │
 │ Base de conocimiento │                                          │
-│  FIP · SPJ · UNESCO  │   Prueba con una pregunta: …             │
+│  FIP, SPJ, UNESCO…   │   Prueba con una pregunta: …             │
 │                      │                                          │
 │ ⤓ Descargar          │                                          │
 │ 🗑 Borrar historial   │  ┌────────────────────────────────────┐  │
@@ -57,8 +118,8 @@ citas** (sección 4).
 - **Barra lateral** (en el celular se abre con el botón de arriba a la
   izquierda): nueva conversación, historial, documentos de la base, descargar,
   borrar historial y "Acerca de y privacidad".
-- **Ajustes** (arriba): idioma (español, inglés, portugués) y tema (claro u
-  oscuro).
+- **Ajustes** (arriba de la barra lateral): idioma (español, inglés,
+  portugués) y tema (claro u oscuro).
 - **Cuadro de texto** (abajo): escribe con tus propias palabras y pulsa Enter o
   la flecha.
 
@@ -72,7 +133,7 @@ Tienes tres formas de empezar:
      automáticos;
    - *Dilemas periodísticos*: fuentes, privacidad, conflictos de interés;
    - *Analizar un caso propio*: te indica qué datos conviene dar;
-   - *Consultar códigos éticos*: qué dicen la FIP, la SPJ y la UNESCO.
+   - *Consultar códigos éticos*: qué dicen los códigos y normas de la base.
 3. **Pulsar una pregunta de ejemplo.**
 
 **Para un buen análisis, cuenta:** qué ocurrió, quién toma la decisión,
@@ -99,8 +160,8 @@ una respuesta más breve, también con citas.
 
 ### Verificar una cita
 
-Las citas aparecen como etiquetas, por ejemplo `SPJ, Minimizar el daño, pauta 6`
-o `UNESCO, párr. 115`.
+Las citas aparecen como etiquetas, por ejemplo `SPJ, Minimizar el daño, pauta 6`,
+`UNESCO, párr. 115` o `Constitución Argentina, art. 14`.
 
 1. **Pulsa la etiqueta**: se abre un panel a la derecha (abajo en el celular)
    con el documento, el texto citado completo y su tipo y país.
@@ -161,7 +222,8 @@ fecha de actualización de la base.
 | "No pude contactar al modelo en este momento" | El servicio gratuito está saturado: espera un minuto y vuelve a enviar |
 | "Por hoy se alcanzó el límite de consultas gratuitas" | Inténtalo más tarde; tu conversación queda guardada |
 | "Esa consulta está fuera de lo que puedo analizar" | Reformula tu pregunta como un dilema de comunicación, periodismo o IA |
-| El PDF abre la página pero no resalta el texto | Ocurre en 2 de las 214 citas de la FIP, la SPJ y la UNESCO (preámbulos): el texto está en esa página |
+| El PDF abre la página pero no resalta el texto | Ocurre en pocas citas (por ejemplo, preámbulos): el texto está en esa página |
+| "La base no incluye normativa de ese país" | Tu caso es de un país sin leyes en la base: lo citado sirve como referencia, no como norma aplicable allí |
 | No aparecen mis conversaciones | Se guardan por navegador: no se ven desde otro dispositivo, ni si borraste los datos del navegador |
 | La respuesta tarda | Normalmente responde en menos de 10 s; si un modelo está ocupado, cambia a otro automáticamente |
 
@@ -171,5 +233,11 @@ fecha de actualización de la base.
   redes sociales."
 - "¿Qué dice la SPJ sobre identificar la tecnología usada en una noticia?"
 - "Compara cómo tratan la FIP y la UNESCO la privacidad."
+- "Un diario argentino quiere usar IA para redactar notas. ¿Qué recomienda la
+  Guía ADEPA?"
+- "¿Cómo protegen los datos personales la ley de Argentina, la de Brasil y la
+  de Colombia?"
+- "¿Qué derechos le reconoce a un periodista el Estatuto del Periodista
+  Profesional (Ley 12.908)?"
 - "Una radio usa una voz clonada con IA para leer las noticias de la madrugada."
   Y después: "¿Tendría que avisarlo al aire?"

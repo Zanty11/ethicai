@@ -108,7 +108,7 @@ conversación.
 │                      │    propio] [Consultar códigos éticos]    │
 │ Base de conocimiento │                                          │
 │  FIP, SPJ, UNESCO…   │   Prueba con una pregunta: …             │
-│                      │                                          │
+│ ⎙ Guardar en PDF     │                                          │
 │ ⤓ Descargar          │                                          │
 │ 🗑 Borrar historial   │  ┌────────────────────────────────────┐  │
 │ ⓘ Acerca de          │  │ Escríbeme lo que quieras…        ↑ │  │
@@ -116,8 +116,8 @@ conversación.
 ```
 
 - **Barra lateral** (en el celular se abre con el botón de arriba a la
-  izquierda): nueva conversación, historial, documentos de la base, descargar,
-  borrar historial y "Acerca de y privacidad".
+  izquierda): nueva conversación, historial, documentos de la base, guardar en PDF,
+  descargar, borrar historial y "Acerca de y privacidad".
 - **Ajustes** (arriba de la barra lateral): idioma (español, inglés,
   portugués) y tema (claro u oscuro).
 - **Cuadro de texto** (abajo): escribe con tus propias palabras y pulsa Enter o
@@ -195,6 +195,17 @@ principios generales, **sin citar**.
   (Hoy, Ayer, Últimos 7 días, Anteriores). Púlsala para retomarla; la ✕ la
   elimina.
 - **Nueva conversación** empieza de cero sin perder las anteriores.
+- **Guardar en PDF** prepara la conversación abierta para imprimirla o
+  guardarla como PDF, lista para entregar o compartir. Aparece en la barra
+  lateral cuando la conversación ya tiene al menos una respuesta.
+  1. Pulsa **Guardar en PDF**: se abre la ventana de impresión del navegador.
+  2. En **Destino** (o **Impresora**) elige **Guardar como PDF** y pulsa
+     **Guardar**. También puedes imprimirla en papel.
+
+  El documento incluye la fecha, cada pregunta y cada respuesta y, debajo de
+  cada respuesta, un anexo **Textos citados** con el texto completo de cada
+  cita, su documento y su página. Así se pueden comprobar las citas sin
+  abrir la app.
 - **Descargar conversación** guarda la conversación abierta en un archivo de
   texto (Markdown) con las citas.
 - **Borrar historial** elimina todas las conversaciones de este navegador; pide

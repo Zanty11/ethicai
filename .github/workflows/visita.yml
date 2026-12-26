@@ -1,0 +1,23 @@
+# Abre la app publicada cada 4 horas para que Streamlit Cloud no la duerma
+# (se duerme tras unas 12 horas sin visitas). Solo abre la página: no hace
+# preguntas, así que no gasta cuota de Groq ni de Gemini.
+name: Visita automática
+
+on:
+  schedule:
+    - cron: "17 */4 * * *"
+  workflow_dispatch: # botón "Run workflow" para visitarla a mano
+
+permissions:
+  contents: read
+
+jobs:
+  visitar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node .github/visita.mjs https://ethic-ai.streamlit.app

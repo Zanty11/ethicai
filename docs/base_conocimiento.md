@@ -184,7 +184,9 @@ el PDF en la página correcta y resalta el texto.
   documento o un país, o pide comparar. En los temas de datos personales, cada
   país nombrado aporta su ley. **Al agregar un documento hay que sumarlo al
   mapa y a los temas que trate**; una prueba automática comprueba que cada
-  norma nombrada existe en el índice.
+  norma nombrada existe en el índice. El clasificador elige sobre todo por el
+  **nombre** del tema: al cambiar uno hay que repetir todas las preguntas de
+  ese tema, no solo la que fallaba (E31 del informe de pruebas).
 - **Búsqueda híbrida.** El modelo local es más pequeño que el de Gemini y
   confunde más; por eso su orden se combina (fusión de rangos, RRF) con una
   búsqueda por palabras (BM25) y con un empujón a los documentos que la

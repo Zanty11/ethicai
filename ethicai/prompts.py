@@ -207,6 +207,8 @@ MAPA DEL CORPUS (qué apartado trata cada tema)
 # la más directa primero). El clasificador solo elige la clave: cuando nombraba
 # él las normas, casi siempre eran argentinas o las mismas de siempre, y no
 # encontraba la pauta de la SPJ sobre regalos ni la de víctimas menores.
+# Elige sobre todo por el nombre de la clave: al cambiar uno hay que repetir
+# todas las preguntas de ese tema, no solo la que fallaba (informe, E31).
 TEMAS = {
     "censura": ("censura, presión de un gobierno, filtrar comentarios, algoritmos que deciden qué opiniones se publican",
                 ["Constitución Argentina artículo 14", "Constitución Argentina artículo 32", "UNESCO párrafo 113"]),
@@ -232,16 +234,22 @@ TEMAS = {
                              "Guía ADEPA principio 02", "FIP artículo 3"]),
     "sesgos": ("sesgos y estereotipos de la IA, datos poco representativos",
                ["Guía ADEPA principio 04", "SPJ Buscar la verdad pauta 11", "UNESCO párrafo 28", "FIP artículo 9"]),
-    "publico": ("si el público tiene derecho a saber algo sobre la IA; explicarle qué es una respuesta de IA y qué una "
-                "noticia verificada",
+    "publico": ("si el público tiene derecho a saber algo sobre la IA",
                 ["Constitución Argentina artículo 42", "Guía ADEPA principio 05", "UNESCO párrafo 114",
                  "Guía ADEPA principio 02"]),
+    "explicar_ia": ("explicar a otras personas qué es una respuesta de IA y por qué no es una noticia verificada, "
+                    "educar a la audiencia",
+                    ["Guía ADEPA principio 05", "Constitución Argentina artículo 42", "UNESCO párrafo 114",
+                     "Guía ADEPA principio 02"]),
     "chatbots": ("saber si se habla con una persona o con una IA",
                  ["UNESCO párrafo 127", "UNESCO párrafo 38", "Guía ADEPA principio 02"]),
-    "rastreadores_y_contenidos": ("rastreadores de IA, IA entrenada con notas de medios, licencias y demandas, resúmenes sin "
-                       "enlace, reescribir notas de otros",
-                       ["Guía ADEPA principio 07", "ADEPA 2026 hallazgo 05", "Ley 11.723 artículo 28",
-                        "FIP artículo 10"]),
+    "derechos_autor_ia": ("licencias, acuerdos o demandas entre medios y empresas de IA, IA entrenada con notas de "
+                          "medios, resúmenes sin enlace, reescribir notas de otros con IA",
+                          ["Guía ADEPA principio 07", "ADEPA 2026 hallazgo 05", "Ley 11.723 artículo 28",
+                           "FIP artículo 10"]),
+    "rastreadores_ia": ("bloquear o permitir los rastreadores de IA en un medio, visitas perdidas por los buscadores "
+                        "con IA",
+                        ["ADEPA 2026 hallazgo 05", "Guía ADEPA principio 07", "Ley 11.723 artículo 28"]),
     "foto_ajena": ("usar fotos o videos de otra persona o de redes sociales",
                    ["Ley 11.723 artículo 31", "Guía ADEPA principio 07", "FIP artículo 8",
                     "SPJ Minimizar el daño pauta 5", "FENAJ artículo 6"]),

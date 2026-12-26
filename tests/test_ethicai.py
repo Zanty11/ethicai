@@ -1599,6 +1599,17 @@ def test_los_temas_traen_sus_normas_aunque_no_se_nombren():
         assert f"- {clave}: " in _prompts.sistema_clasificador("es")
 
 
+def test_temas_separados_que_el_clasificador_confundia():
+    # Elige sobre todo por el nombre. Con los dos en "rastreadores_y_contenidos"
+    # no reconocía licencias, consentimiento ni reescribir notas; con los dos en
+    # "derechos_autor", no reconocía el bloqueo de rastreadores (informe, E31)
+    from ethicai.orquestador import apartados_de_temas
+    for tema in ("derechos_autor_ia", "rastreadores_ia"):
+        # Con dos temas, del segundo solo entran sus dos primeras normas
+        assert set(apartados_de_temas([tema])[:2]) == {"Guía ADEPA principio 07", "ADEPA 2026 hallazgo 05"}
+    assert apartados_de_temas(["explicar_ia"])[:2] == ["Guía ADEPA principio 05", "Constitución Argentina artículo 42"]
+
+
 def test_los_paises_nombrados_traen_su_ley_de_datos():
     from ethicai.orquestador import con_apartados
     tres = con_apartados("datos personales en Argentina, Brasil y Colombia", [], ["intimidad"])

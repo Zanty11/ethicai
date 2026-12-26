@@ -1,7 +1,8 @@
 # Abre la app publicada cada hora para que Streamlit Cloud no la duerma (se
 # duerme tras unas 12 horas sin visitas). GitHub retrasa o se salta parte de las
-# tareas programadas: con una cada 4 horas salió 1 de las 3 primeras. Solo abre
-# la página: no hace preguntas, así que no gasta cuota de Groq ni de Gemini.
+# tareas programadas: con una cada 4 horas salieron 2 de las 3 primeras, y con
+# horas de retraso. Solo abre la página: no hace preguntas, así que no gasta
+# cuota de Groq ni de Gemini.
 name: Visita automática
 
 on:

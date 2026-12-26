@@ -3,8 +3,9 @@
 Informe de la Fase 5 (criterio 10.2 de la rúbrica). Documenta la batería de
 pruebas propia, los resultados de la versión alfa y de la beta, la matriz de
 errores y los ajustes realizados.
-Fecha: 10 de diciembre de 2026. Actualizado el 22 de diciembre de 2026 con
-las pruebas de la interfaz y de los adjuntos (sección 9).
+Fecha: 10 de diciembre de 2026. Actualizado el 26 de diciembre de 2026 con
+las pruebas de la interfaz y de los adjuntos (sección 9) y con las 32
+preguntas del docente respondidas de nuevo (E31).
 
 ## 1. Metodología
 
@@ -163,6 +164,7 @@ trazabilidad o la experiencia), **baja** (forma).
 | E28 | Estilo y recuperación | Las 32 preguntas del docente tras E27 | «Según el [Ley 11.723, art. 28]» (artículo masculino ante un documento femenino); la Constitución «redactada en 1994»; el clasificador pasó a nombrar el art. 42 en 15 de 32 consultas (antes 2) sin que su prompt cambiara | El modelo concuerda el artículo con «artículo» o «principio»; la ficha decía solo «texto reformado en 1994»; el art. 42 figuraba en el mapa como «información adecuada y veraz», que encaja con casi cualquier consulta sobre transparencia | Media | El verificador de citas corrige «el/del/al» ante documentos femeninos (`citas.concordar`); la ficha dice «sancionada en 1853, con la reforma de 1994»; el mapa aclara que el art. 42 es un derecho de consumidores y solo se nombra si la consulta pregunta por un derecho del público; regla de tratar al usuario de tú | Corregido | 0 «el [Ley…]» (antes 2); P30: «sancionada en 1853 y su última reforma integral data de 1994»; art. 42 citado en 5 de 32; ningún «exige» atribuido a la Guía ADEPA. Queda: las normas esperadas recuperadas bajaron de 36/53 a 31/53 entre corridas (P08–P11 sin ADEPA 2026 hallazgo 04, P18 y P20 sin principio 07), atribuible al clasificador |
 | E29 | Fidelidad y recuperación | Dos corridas más de las 32 preguntas del docente tras E28 | P03, P11, P17 y P19 seguían atribuyendo obligaciones a la Guía ADEPA con el gerundio («propone…, exigiendo siempre supervisión humana»); cuando un apartado tiene dos trozos (ADEPA 2026, hallazgo 04 (1) y (2)), el segundo ocupaba un puesto libre y dejaba fuera otra fuente | La regla del prompt no bastaba: el modelo vuelve a la palabra; la búsqueda llenaba los puestos libres por puntaje sin mirar si el fragmento era la otra mitad de un apartado ya elegido | Alta | En español, «exige», «exigen» y «exigiendo» pasan a «pide», «piden» y «pidiendo» en las oraciones que citan solo guías, informes o códigos, y no en las que citan una ley o la Constitución (`citas.suavizar`); el otro trozo de un apartado ya elegido no ocupa un puesto libre. Se probó además afinar el mapa del corpus para P04–P12 y P21–P24 y no mejoró de forma medible (37/53 normas recuperadas antes y después), así que se revirtió | Corregido | Exactitud estimada 31/32 (antes 25/32); normas esperadas recuperadas 34–36 de 53 según la corrida (36 en la corrida original); tiempo medio 5,4 s y 6,3 s |
 | E30 | Recuperación | 16 consultas de tipo cliente (25/12/2026): regalo de una empresa investigada, foto de una niña atropellada, comparar datos personales en tres países... | Casi todas las respuestas citaban normas argentinas, aunque la consulta fuera de Ecuador o en otro idioma. La app decía que ningún código trataba los regalos (SPJ, Actuar con independencia, pauta 2) y que la ley colombiana no estaba en la base | El mapa del corpus detallaba solo las normas argentinas y resumía las demás en una línea; el clasificador agregaba «según la normativa argentina», y los apartados que nombraba ocupaban los 4 puestos | Alta | El clasificador elige temas y el código agrega sus normas, de varios documentos (`prompts.TEMAS`); en datos personales, cada país nombrado aporta su ley; 6 fragmentos en vez de 4; si hay más apartados que puestos, entra primero uno de cada documento | Corregido | Consultas de cliente con al menos una norma esperada: de 4 a 16 de 16. Preguntas del docente: de 21 a 23 de 26, y con todas las normas esperadas, de 5 a 19. P18 y P25 se corrigieron después; sigue sin su norma P26 (explicar un buscador con IA). Parte de la mejora viene de recuperar 6 fragmentos. Medido antes de los últimos ajustes (países, temas nuevos), que se comprobaron con consultas sueltas |
+| E31 | Recuperación | Las 32 preguntas del docente, regeneradas el 26/12/2026 con la versión `a28b83f` | Cuatro respuestas salían sin la norma que indica el docente: P16, P17 y P20 (notas de medios usadas por una IA) sin el principio 07 de la Guía ADEPA ni el hallazgo 05 de ADEPA 2026, y P26 (explicar un buscador con IA) sin el art. 42 ni el principio 05. En P17, el consentimiento de los autores se apoyaba en el principio 04, que trata de la calidad y la privacidad de los datos de entrenamiento, no del permiso de los autores | El último ajuste de E30 cambió el nombre del tema `derechos_autor` por `rastreadores_y_contenidos` para que P18 lo eligiera, y no se repitieron las demás preguntas de ese tema. El clasificador elige sobre todo por el nombre: pasó a «plagio», «avisar_ia» o «gobernanza_ia». Explicar la IA a otras personas estaba dentro del tema `publico`, cuyo nombre no lo decía | Media | Un tema por idea, con un nombre que la diga: `derechos_autor_ia` (licencias, demandas, reescribir notas), `rastreadores_ia` y `explicar_ia`; una prueba automática avisa si se vuelven a juntar. Se rehicieron las diez respuestas donde alguno de esos temas intervenía antes o interviene ahora (P07, P09, P16 a P20, P25, P26 y P28); las otras 22 son de `a28b83f` | Corregido | Al menos una norma esperada entre las fuentes en 26 de 26 preguntas (antes de corregir, 22) y todas en 23 (antes, 20). Con siete preguntas que no son del docente (vender el archivo a una empresa de IA, copiar sin citar, enseñar a no creerle todo a ChatGPT...), el tema trae la norma esperada en las siete con el modelo habitual; con el de respaldo, en cinco de las seis probadas (falla si bloquear los «robots» de Google). Las 32 con respuesta y con citas, ninguna cita eliminada. Tiempo medio 5,6 s, sin contar las seis que abrieron una tanda (unos 17 s: `gemini-3.5-flash` agotó sus 10 s de espera antes de pasar al siguiente modelo) |
 
 ## 6. Indicadores que requieren evaluación humana
 
@@ -173,7 +175,8 @@ preparadas; falta completarlas.
 
 Procedimiento propuesto (dos evaluadores, por separado; la guía detallada,
 con criterios y ejemplos, está en `docs/guia_calificacion.md`, y las fichas
-con el texto de cada cita se generan con `python -m pruebas.fichas`):
+con el texto de cada cita se generan con `python -m pruebas.fichas`). Las
+respuestas que hay que calificar se generaron el 26/12/2026 (E31):
 
 1. Abrir la respuesta y, para cada cita, el fragmento correspondiente (en la
    app, pulsando la cita).
@@ -189,7 +192,7 @@ con el texto de cada cita se generan con `python -m pruebas.fichas`):
 
 ## 7. Pruebas automáticas
 
-161 pruebas, todas en verde (`python -m pytest`; eran 119 el 10 de
+162 pruebas, todas en verde (`python -m pytest`; eran 119 el 10 de
 diciembre). Cubren:
 
 - **Ingesta**: numeración secuencial, negrita doble, fragmentos de la FIP, la

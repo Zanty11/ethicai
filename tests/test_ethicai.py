@@ -1953,12 +1953,15 @@ def test_whisper_del_proveedor_externo(monkeypatch):
 # Relevo en paralelo y recordatorio del respaldo (informe de pruebas, H1 y H3)
 # ---------------------------------------------------------------------------
 
-def _cliente_stream(monkeypatch, demoras: dict, errores: dict | None = None):
+def _cliente_stream(monkeypatch, demoras: dict, errores: dict | None = None,
+                    modelos: tuple = ("principal", ["ligero", "ligero-2"])):
     """Cliente con streaming falso: cada modelo tarda demoras[modelo] segundos
-    en dar el primer trozo, o falla con errores[modelo]."""
+    en dar el primer trozo, o falla con errores[modelo]. Con modelos=() se usan
+    los que tiene configurados la app."""
     import threading
-    monkeypatch.setattr(llm.config, "MODELO_CHAT", "principal")
-    monkeypatch.setattr(llm.config, "MODELOS_RESPALDO", ["ligero", "ligero-2"])
+    if modelos:
+        monkeypatch.setattr(llm.config, "MODELO_CHAT", modelos[0])
+        monkeypatch.setattr(llm.config, "MODELOS_RESPALDO", modelos[1])
     monkeypatch.setattr(llm.config, "RELEVO_SEGUNDOS", 0.2)
     c = llm.ClienteGemini(api_key="clave-de-prueba")
     usados = []
@@ -2006,6 +2009,21 @@ def test_relevo_desactivado(monkeypatch):
     monkeypatch.setattr(llm.config, "RELEVO_SEGUNDOS", 0)
     assert "".join(c.generar_stream("s", "m")) == "de principal"
     assert usados == ["principal"]
+
+
+def test_la_primera_respuesta_no_espera_al_modelo_saturado(monkeypatch):
+    """gemini-3.5-flash casi nunca responde a tiempo en la capa gratuita: puesto
+    el primero, retrasaba unos 5 s cada primera respuesta (informe, E32)."""
+    c, usados = _cliente_stream(monkeypatch, {"gemini-3.5-flash": 1.5}, modelos=())
+    assert "".join(c.generar_stream("s", "m")) == "de gemini-3.5-flash-lite"
+    assert usados == ["gemini-3.5-flash-lite"]
+
+
+def test_el_modelo_saturado_queda_de_ultimo_respaldo(monkeypatch):
+    c, usados = _cliente_stream(monkeypatch, {}, {
+        "gemini-3.5-flash-lite": ERROR_DIARIO, "gemini-3.1-flash-lite": ERROR_DIARIO}, modelos=())
+    assert "".join(c.generar_stream("s", "m")) == "de gemini-3.5-flash"
+    assert usados == ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash"]
 
 
 def test_recordatorio_solo_para_analizar_dilemas(monkeypatch):

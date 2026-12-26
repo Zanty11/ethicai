@@ -35,7 +35,7 @@ se instala como app ("Añadir a pantalla de inicio").
 | Orquestación | Python (flujo por estados, clasificador JSON) | `ethicai/orquestador.py` |
 | Conocimiento | Fragmentación por artículo + embeddings locales multilingües (`fastembed`) + búsqueda híbrida (vectores + BM25) sobre un índice NumPy | `ethicai/ingesta.py`, `ethicai/vectores.py`, `ethicai/indice.py` |
 | Clasificación | Groq (`gpt-oss-120b`), con Gemini de respaldo | `ethicai/externo.py`, `ethicai/llm.py` |
-| Generación | Gemini 3.5 Flash (Google AI Studio), con modelos y proveedor de respaldo | `ethicai/llm.py`, `ethicai/prompts.py` |
+| Generación | Gemini 3.5 Flash-Lite (Google AI Studio), con modelos y proveedor de respaldo | `ethicai/llm.py`, `ethicai/prompts.py` |
 | Control de citas | Verificación de citas contra los fragmentos recuperados | `ethicai/citas.py` |
 
 ## Documentación
@@ -73,9 +73,9 @@ es obligatoria; la clave nunca va en el código.
 | Variable | Por defecto | Qué controla |
 |---|---|---|
 | `GEMINI_API_KEY` | — | Clave de Google AI Studio (obligatoria) |
-| `ETHICAI_MODELO_CHAT` | `gemini-3.5-flash` | Modelo que redacta las respuestas |
+| `ETHICAI_MODELO_CHAT` | `gemini-3.5-flash-lite` | Modelo que redacta las respuestas |
 | `ETHICAI_MODELO_CLASIFICADOR` | `gemini-3.5-flash-lite` | Modelo que clasifica cada mensaje |
-| `ETHICAI_MODELOS_RESPALDO` | `gemini-3.5-flash-lite,gemini-3.1-flash-lite` | Modelos de respaldo si uno se agota, se satura o tarda |
+| `ETHICAI_MODELOS_RESPALDO` | `gemini-3.1-flash-lite,gemini-3.5-flash` | Modelos de respaldo si uno se agota, se satura o tarda |
 | `ETHICAI_MODELO_EMBEDDINGS` | `local:sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` | Modelo de embeddings del índice: local (corre dentro de la app, sin cuota) o `gemini-embedding-001`. Cambiarlo recalcula todo el índice |
 | `ETHICAI_TOP_K` | `6` | Fragmentos recuperados por consulta |
 | `ETHICAI_UMBRAL` | `0.35` (`0.60` con Gemini) | Similitud mínima para considerar que hay respaldo |

@@ -83,10 +83,11 @@ flowchart LR
 
 ### 3.2 Flujo de un mensaje
 
-1. **Clasificación.** Un modelo ligero (`gemini-3.5-flash-lite`) devuelve un
-   JSON con un esquema fijo: tipo (`charla`, `seguimiento`, `caso`, `consulta`,
-   `fuera_alcance`), si hay contexto suficiente, preguntas de aclaración y una
-   consulta de búsqueda reformulada.
+1. **Clasificación.** Groq (`gpt-oss-120b`) o, si falla, Gemini
+   (`gemini-3.5-flash-lite`) devuelve un JSON con un esquema fijo: tipo
+   (`charla`, `seguimiento`, `caso`, `consulta`, `fuera_alcance`), si hay
+   contexto suficiente, preguntas de aclaración y una consulta de búsqueda
+   reformulada.
 2. **Fuera de alcance** → mensaje fijo que explica el alcance y da ejemplos
    (no llama al modelo de redacción).
 3. **Charla** (saludos, preguntas sobre EthicAI) → respuesta breve sin búsqueda.
@@ -106,8 +107,8 @@ flowchart LR
 
 | Decisión | Alternativas consideradas | Por qué se eligió | Costo / restricción |
 |---|---|---|---|
-| **Modelo de lenguaje: Gemini 3.5 Flash** (Google AI Studio) | GPT de OpenAI, Claude, modelos locales (Ollama) | Capa gratuita con cuota diaria suficiente para el aula, buen español, salida JSON con esquema y streaming. Un modelo de lenguaje local no cabe en el alojamiento gratuito. La API de OpenAI no tiene capa gratuita | 0 USD; límites por minuto y por día |
-| **Clasificador con un modelo ligero** (`flash-lite`) | Usar el mismo modelo para todo | Clasificar es sencillo; cada modelo tiene su propia cuota, así que no se gasta la del modelo principal y responde más rápido | 0 USD |
+| **Modelo de lenguaje: Gemini 3.5 Flash-Lite** (Google AI Studio) | Gemini 3.5 Flash, GPT de OpenAI, Claude, modelos locales (Ollama) | Capa gratuita con cuota diaria suficiente para el aula, buen español, salida JSON con esquema y streaming. Hasta el 26/12/2026 el primero era Flash, pero en la capa gratuita casi nunca responde a tiempo: queda como último respaldo (informe, E32). Un modelo de lenguaje local no cabe en el alojamiento gratuito. La API de OpenAI no tiene capa gratuita | 0 USD; límites por minuto y por día |
+| **Clasificador con un modelo ligero** (`flash-lite`, cuando no clasifica Groq) | Un modelo mayor | Clasificar es sencillo y un modelo ligero responde más rápido | 0 USD |
 | **Cadena de respaldo** (3 modelos Gemini + Groq `gpt-oss-120b`) | Un solo modelo | En las pruebas alfa un modelo saturado llevó respuestas a 19,8 s. Pasar al siguiente en cuanto uno tarda más de 10 s mantiene el servicio y el tiempo. Groq solo redacta si Gemini no puede, para no mezclar estilos ni citas | 0 USD (capa gratuita de Groq); opcional |
 | **Groq clasifica, Gemini redacta** (desde el 15/12/2026) | Las dos llamadas en Gemini; una sola llamada que clasifique y redacte | La clasificación es una tarea corta en JSON que Groq hace bien; así cada mensaje gasta una llamada de la cuota gratuita de Gemini en vez de dos. Unir las dos llamadas obligaría a rehacer el flujo de aclaraciones y fuera de alcance | Si Groq falla o tarda más de 10 s, clasifica Gemini. El mensaje llega a los dos proveedores (lo dice el aviso de privacidad) |
 | **Memoria de respuestas repetidas** | Sin memoria | Sin historial, la respuesta depende solo de la pregunta y el idioma: repetirla no aporta. En una demostración las preguntas de ejemplo se repiten | Hasta 200 respuestas en la memoria del servidor; se pierden al reiniciar |

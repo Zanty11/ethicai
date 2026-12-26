@@ -165,6 +165,7 @@ trazabilidad o la experiencia), **baja** (forma).
 | E29 | Fidelidad y recuperación | Dos corridas más de las 32 preguntas del docente tras E28 | P03, P11, P17 y P19 seguían atribuyendo obligaciones a la Guía ADEPA con el gerundio («propone…, exigiendo siempre supervisión humana»); cuando un apartado tiene dos trozos (ADEPA 2026, hallazgo 04 (1) y (2)), el segundo ocupaba un puesto libre y dejaba fuera otra fuente | La regla del prompt no bastaba: el modelo vuelve a la palabra; la búsqueda llenaba los puestos libres por puntaje sin mirar si el fragmento era la otra mitad de un apartado ya elegido | Alta | En español, «exige», «exigen» y «exigiendo» pasan a «pide», «piden» y «pidiendo» en las oraciones que citan solo guías, informes o códigos, y no en las que citan una ley o la Constitución (`citas.suavizar`); el otro trozo de un apartado ya elegido no ocupa un puesto libre. Se probó además afinar el mapa del corpus para P04–P12 y P21–P24 y no mejoró de forma medible (37/53 normas recuperadas antes y después), así que se revirtió | Corregido | Exactitud estimada 31/32 (antes 25/32); normas esperadas recuperadas 34–36 de 53 según la corrida (36 en la corrida original); tiempo medio 5,4 s y 6,3 s |
 | E30 | Recuperación | 16 consultas de tipo cliente (25/12/2026): regalo de una empresa investigada, foto de una niña atropellada, comparar datos personales en tres países... | Casi todas las respuestas citaban normas argentinas, aunque la consulta fuera de Ecuador o en otro idioma. La app decía que ningún código trataba los regalos (SPJ, Actuar con independencia, pauta 2) y que la ley colombiana no estaba en la base | El mapa del corpus detallaba solo las normas argentinas y resumía las demás en una línea; el clasificador agregaba «según la normativa argentina», y los apartados que nombraba ocupaban los 4 puestos | Alta | El clasificador elige temas y el código agrega sus normas, de varios documentos (`prompts.TEMAS`); en datos personales, cada país nombrado aporta su ley; 6 fragmentos en vez de 4; si hay más apartados que puestos, entra primero uno de cada documento | Corregido | Consultas de cliente con al menos una norma esperada: de 4 a 16 de 16. Preguntas del docente: de 21 a 23 de 26, y con todas las normas esperadas, de 5 a 19. P18 y P25 se corrigieron después; sigue sin su norma P26 (explicar un buscador con IA). Parte de la mejora viene de recuperar 6 fragmentos. Medido antes de los últimos ajustes (países, temas nuevos), que se comprobaron con consultas sueltas |
 | E31 | Recuperación | Las 32 preguntas del docente, regeneradas el 26/12/2026 con la versión `a28b83f` | Cuatro respuestas salían sin la norma que indica el docente: P16, P17 y P20 (notas de medios usadas por una IA) sin el principio 07 de la Guía ADEPA ni el hallazgo 05 de ADEPA 2026, y P26 (explicar un buscador con IA) sin el art. 42 ni el principio 05. En P17, el consentimiento de los autores se apoyaba en el principio 04, que trata de la calidad y la privacidad de los datos de entrenamiento, no del permiso de los autores | El último ajuste de E30 cambió el nombre del tema `derechos_autor` por `rastreadores_y_contenidos` para que P18 lo eligiera, y no se repitieron las demás preguntas de ese tema. El clasificador elige sobre todo por el nombre: pasó a «plagio», «avisar_ia» o «gobernanza_ia». Explicar la IA a otras personas estaba dentro del tema `publico`, cuyo nombre no lo decía | Media | Un tema por idea, con un nombre que la diga: `derechos_autor_ia` (licencias, demandas, reescribir notas), `rastreadores_ia` y `explicar_ia`; una prueba automática avisa si se vuelven a juntar. Se rehicieron las diez respuestas donde alguno de esos temas intervenía antes o interviene ahora (P07, P09, P16 a P20, P25, P26 y P28); las otras 22 son de `a28b83f` | Corregido | Al menos una norma esperada entre las fuentes en 26 de 26 preguntas (antes de corregir, 22) y todas en 23 (antes, 20). Con siete preguntas que no son del docente (vender el archivo a una empresa de IA, copiar sin citar, enseñar a no creerle todo a ChatGPT...), el tema trae la norma esperada en las siete con el modelo habitual; con el de respaldo, en cinco de las seis probadas (falla si bloquear los «robots» de Google). Las 32 con respuesta y con citas, ninguna cita eliminada. Tiempo medio 5,6 s, sin contar las seis que abrieron una tanda (unos 17 s: `gemini-3.5-flash` agotó sus 10 s de espera antes de pasar al siguiente modelo) |
+| E32 | Tiempo de respuesta | Las 32 respuestas de E31 y tres consultas repetidas con cada orden de modelos | Seis respuestas pasaron de 15 s (de 16,5 a 18,4 s): las que abrían una tanda. En la app, la primera respuesta tras unos 15 minutos sin uso tardaba unos 5 s más que las siguientes | El primer modelo de la cadena era `gemini-3.5-flash`, saturado en la capa gratuita: en esas seis se agotaron los 10 s de espera antes de pasar al siguiente, y no escribió ninguna de las 47 respuestas generadas ese día. Una consulta de una línea tardó 7,8 s en empezar (2,2 s con Flash-Lite) y otra devolvió un error 503 por alta demanda. Tras cada fallo descansa 15 minutos y se vuelve a probar, así que el retraso se repetía | Media | Redacta primero `gemini-3.5-flash-lite`, que ya escribía casi todas las respuestas; le siguen `gemini-3.1-flash-lite` y, de último, `gemini-3.5-flash`. Dos pruebas automáticas comprueban que la primera respuesta no espera al modelo saturado y que este sigue de respaldo | Corregido | Tres consultas con cada orden, alternadas: el primer texto aparece a los 4,0 s de media (antes, 9,1 s). P01, medida como en la batería, pasó de 18,1 a 7,9 s. Falta repetir los tiempos de las 32 |
 
 ## 6. Indicadores que requieren evaluación humana
 
@@ -192,7 +193,7 @@ respuestas que hay que calificar se generaron el 26/12/2026 (E31):
 
 ## 7. Pruebas automáticas
 
-162 pruebas, todas en verde (`python -m pytest`; eran 119 el 10 de
+164 pruebas, todas en verde (`python -m pytest`; eran 119 el 10 de
 diciembre). Cubren:
 
 - **Ingesta**: numeración secuencial, negrita doble, fragmentos de la FIP, la
@@ -207,8 +208,9 @@ diciembre). Cubren:
 - **Flujo**: fuera de alcance, aclaración una sola vez, análisis con citas,
   sin respaldo sin citas, seguimientos que mantienen el caso, perspectivas,
   entrada maliciosa delimitada, streaming.
-- **Disponibilidad**: cuota diaria, límite por minuto, modelo lento, corte de
-  red, todos los modelos agotados, proveedor externo (normal, streaming y JSON),
+- **Disponibilidad**: cuota diaria, límite por minuto, modelo lento, orden de
+  los modelos configurados, corte de red, todos los modelos agotados,
+  proveedor externo (normal, streaming y JSON),
   falla del externo, clasificación con el externo y respaldo de Gemini,
   preguntas repetidas sin llamadas al modelo.
 - **Interfaz y datos**: flujo básico de la app, errores sin detalles técnicos,
@@ -284,7 +286,8 @@ siguiente modelo o a Groq sin que el usuario viera un error.
   de 10 s que exige Gemini no cambia, pero el usuario ya no la paga entera.
   Repetida en la app con otra pregunta de ejemplo: el relevo se lanzó a los
   5 s y el primer trozo llegó a los 12 s, frente a unos 17 s (10 s de espera
-  más 7 s del modelo de respaldo) sin relevo.
+  más 7 s del modelo de respaldo) sin relevo. El 26 de diciembre se quitó
+  también esa espera de 5 s: el modelo saturado ya no va primero (E32).
 - **H3, recordatorio para el respaldo.** Al prompt que recibe Groq para
   analizar dilemas se le agregan al final tres reglas: sin veredictos, el
   resumen en un párrafo y sin repetir el nombre de la norma junto a su cita.

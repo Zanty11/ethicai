@@ -30,21 +30,23 @@ def api_key() -> str:
 
 # Modelos de Google AI Studio (capa gratuita). Si Google retira un modelo,
 # basta con cambiar el nombre aquí o en los secrets.
-MODELO_CHAT = _leer("ETHICAI_MODELO_CHAT", "gemini-3.5-flash")
+# Redacta Flash-Lite: gemini-3.5-flash casi nunca responde a tiempo en la capa
+# gratuita y, puesto el primero, retrasaba unos 5 s la respuesta que abría cada
+# tanda (informe, E32). Queda como último respaldo.
+MODELO_CHAT = _leer("ETHICAI_MODELO_CHAT", "gemini-3.5-flash-lite")
 # Embeddings de la búsqueda: un modelo local ("local:..."), que corre dentro de
 # la app sin cuota (ver ethicai/vectores.py), o uno de Gemini
 # ("gemini-embedding-001"). Cambiarlo obliga a recalcular todo el índice.
 MODELO_EMBEDDINGS = _leer("ETHICAI_MODELO_EMBEDDINGS",
                           "local:sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
 
-# La clasificación de cada mensaje es una tarea sencilla: se hace con un
-# modelo ligero para no gastar la cuota diaria del modelo principal (en la
-# capa gratuita cada modelo tiene su propio límite de solicitudes por día).
+# La clasificación de cada mensaje es una tarea sencilla: basta un modelo
+# ligero. Gemini solo clasifica si Groq no responde (ver CLASIFICAR_CON_EXTERNO).
 MODELO_CLASIFICADOR = _leer("ETHICAI_MODELO_CLASIFICADOR", "gemini-3.5-flash-lite")
 
-# Si un modelo agota su cuota diaria, se prueba con estos, en orden.
+# Si un modelo agota su cuota o no responde a tiempo, se prueba con estos, en orden.
 MODELOS_RESPALDO = [m.strip() for m in _leer(
-    "ETHICAI_MODELOS_RESPALDO", "gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",") if m.strip()]
+    "ETHICAI_MODELOS_RESPALDO", "gemini-3.1-flash-lite,gemini-3.5-flash").split(",") if m.strip()]
 
 # Recuperación
 TOP_K = int(_leer("ETHICAI_TOP_K", "6"))

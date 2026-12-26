@@ -168,9 +168,10 @@ Reboot app**; no borra las conversaciones, que viven en el navegador.
 ### Visita automática
 
 Streamlit Cloud duerme la app tras unas 12 horas sin visitas. Para evitarlo,
-GitHub Actions la abre cada 4 horas con un navegador real
-(`.github/workflows/visita.yml`) y, si la encuentra dormida, la despierta. No
-hace preguntas, así que no gasta cuota de los modelos. GitHub apaga las tareas
+GitHub Actions la abre cada hora con un navegador real
+(`.github/workflows/visita.yml`) y, si la encuentra dormida, la despierta. Es
+tan seguido porque GitHub se salta algunas de estas tareas. No hace preguntas,
+así que no gasta cuota de los modelos. GitHub apaga las tareas
 programadas tras 60 días sin cambios en el repositorio: se reactivan en la
 pestaña **Actions**, donde también se puede lanzar una visita a mano.
 

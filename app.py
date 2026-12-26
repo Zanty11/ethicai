@@ -354,7 +354,7 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
 [class*="st-key-acciones_"] {margin-top: .1rem;}
 /* El componente del panel de citas no dibuja nada en su sitio (el panel va aparte) */
 [class*="st-key-panel_"] {display: none !important;}
-[class*="st-key-valoracion_"] button {opacity: .55;}
+[class*="st-key-valoracion_"] button {opacity: .85;}
 [class*="st-key-valoracion_"] button:hover {opacity: 1;}
 [class*="st-key-valoracion_"] button[aria-checked="true"] {opacity: 1;}
 [class*="st-key-valoracion_"] button[aria-checked="true"] * {color: var(--eth-accent) !important;}
@@ -1575,7 +1575,7 @@ copiar = st.components.v2.component(
     html='<button type="button"><span class="ic">content_copy</span></button>',
     css="""
 button {all: unset; cursor: pointer; display: grid; place-items: center;
-        width: 30px; height: 30px; border-radius: 8px; opacity: .55;}
+        width: 30px; height: 30px; border-radius: 8px; opacity: .8;}
 button:hover {opacity: 1; background: rgba(128,128,128,.14);}
 .ic {font-family: 'Material Symbols Rounded'; font-size: 18px; line-height: 1;}
 """,

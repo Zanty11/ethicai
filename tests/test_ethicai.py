@@ -2104,3 +2104,22 @@ def test_indice_guardado_coincide_con_las_fuentes():
     meta = json.loads((Path(__file__).resolve().parent.parent / "data" / "indice"
                        / "fragmentos.json").read_text(encoding="utf-8"))
     assert meta["huella"] == huella_fuentes(FUENTES)
+
+
+def test_sus_de_la_prueba_con_usuarios():
+    from pruebas.sus import leer, nivel, puntaje
+    assert puntaje([5, 1] * 5) == 100
+    assert puntaje([1, 5] * 5) == 0
+    assert puntaje([3] * 10) == 50
+    assert puntaje([4, 2, 5, 1, 4, 2, 4, 2, 4, 2]) == 80
+    with pytest.raises(ValueError):
+        puntaje([5] * 9)
+    with pytest.raises(ValueError):
+        puntaje([6] + [1] * 9)
+    assert [nivel(x) for x in (80, 79.5, 68, 67, 51, 50)] == [
+        "Excelente", "Satisfactorio", "Satisfactorio", "En desarrollo",
+        "En desarrollo", "Insuficiente"]
+    fila = {f"p{i}": "3" for i in range(1, 11)}
+    puntajes, avisos = leer([{"participante": "U1", **fila}, {"participante": "U2", **fila, "p4": ""},
+                             {"participante": "U1", **fila}])
+    assert puntajes == {"U1": 50} and len(avisos) == 2

@@ -312,3 +312,28 @@ siguiente modelo o a Groq sin que el usuario viera un error.
 - Repetir U01–U05 con la cuota fresca de Gemini para medir tiempos sin
   respaldos, y en Streamlit Cloud.
 
+### 9.4 Contraste y teclado (26 de diciembre de 2026)
+
+Se repitió la medición con los colores del rediseño (candil y halo de luz) en
+la portada, la barra lateral, Ajustes, una conversación y el panel de citas.
+Se compara cada texto visible con su fondo, en el punto más desfavorable del
+halo. Mínimos de WCAG AA: 4,5 para texto y 3 para texto grande e iconos.
+
+| Vista | Tema claro | Tema oscuro |
+|---|---|---|
+| Computadora (1366 px) | cumple, peor caso 4,84 | cumple, peor caso 4,57 |
+| Celular (375 px) | cumple, peor caso 4,84 | cumple, peor caso 4,57 |
+
+El peor caso de los iconos está ajustado a la escala del texto.
+
+- **Corregido:** los pulgares de valoración tenían 2,01 en el tema claro; el
+  icono de copiar, con la misma transparencia, también se oscureció.
+- **Teclado:** en una conversación, Tab llega a las citas con un recuadro
+  visible, Enter abre el panel, el foco pasa a su botón de cerrar y Esc lo
+  cierra y devuelve el foco a la cita.
+- **Celular:** sin desbordes horizontales en ninguna de las cinco pantallas.
+- **Sin medir:** las chispas animadas del fondo, los estados al pasar el
+  ratón y los lectores de pantalla.
+
+La prueba con usuarios (SUS) está preparada en `docs/prueba_usuarios.md`,
+pero todavía no se ha aplicado.

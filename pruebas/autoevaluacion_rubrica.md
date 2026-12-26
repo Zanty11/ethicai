@@ -57,8 +57,8 @@ Puntaje de cada criterio = puntos máximos × nivel ÷ 4.
 |---|---|---|---|---|
 | 4.1 Aprendizaje y orientación | 3 | 3 | 2,25 | La bienvenida tiene alcance, cuatro categorías y tres preguntas de ejemplo: el producto cumple el nivel Excelente. Baja un nivel porque no hay prueba con usuarios que demuestre que todos completan las tareas |
 | 4.2 Claridad visual | 3 | 3 | 2,25 | Interfaz limpia y citas como etiquetas. «el [Constitución Argentina…]» ya se corrige solo (E28). Quedan erratas ocasionales en las respuestas («respecetes» en P07) y el título de la pestaña del PDF de la Constitución, que muestra «access_to_information_model_law…» porque viene de los metadatos del archivo |
-| 4.3 Accesibilidad | 2 | 4 | 2,00 | En móvil (375 px) no hay desbordes. El contraste AA y el uso con teclado están documentados en el manual |
-| 4.4 Satisfacción (SUS) | 2 | 0 | 0,00 | **No hay cuestionario SUS aplicado** |
+| 4.3 Accesibilidad | 2 | 4 | 2,00 | En móvil (375 px) no hay desbordes. Contraste AA y teclado comprobados el 26/12/2026 tras el rediseño (`docs/informe_pruebas.md`, 9.4) |
+| 4.4 Satisfacción (SUS) | 2 | 0 | 0,00 | **No hay cuestionario SUS aplicado**; el guion y el cálculo están listos en `docs/prueba_usuarios.md` |
 | 5.1 Multiturno | 3 | 4 | 3,00 | «¿Y si la familia da su permiso?» y «¿Es correcto usarla?» se resolvieron sobre el caso anterior sin pedir que se repita |
 | 5.2 Tono e identidad | 2 | 4 | 2,00 | Registro académico-divulgativo e identidad clara. Trata siempre de tú: ningún «vos» en las dos corridas nuevas (antes «preferís» en P26). P20 ya no habla como un medio |
 | 5.3 Interacción guiada | 3 | 4 | 3,00 | Botones de tres perspectivas éticas, categorías para cambiar de tema, citas desplegables y una pregunta de seguimiento en cada respuesta |

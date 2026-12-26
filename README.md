@@ -47,6 +47,7 @@ se instala como app ("Añadir a pantalla de inicio").
 | [docs/manual_usuario.md](docs/manual_usuario.md) | Manual de usuario |
 | [docs/informe_pruebas.md](docs/informe_pruebas.md) | Batería, resultados alfa / beta y matriz de errores |
 | [docs/guia_calificacion.md](docs/guia_calificacion.md) | Cómo calificar las respuestas (exactitud, citas, alucinación) |
+| [docs/prueba_usuarios.md](docs/prueba_usuarios.md) | Guion de la prueba con usuarios y cuestionario SUS |
 | [docs/plan_evolucion.md](docs/plan_evolucion.md) | Escalabilidad y plan de evolución regional |
 
 ## Puesta en marcha (local)
@@ -163,6 +164,15 @@ Si después de un `git push` la app muestra un error (por ejemplo `KeyError`),
 suele ser porque Streamlit Cloud recargó `app.py` pero conservó en memoria la
 versión anterior de un módulo de `ethicai/`. Se arregla con **Manage app → ⋮ →
 Reboot app**; no borra las conversaciones, que viven en el navegador.
+
+### Visita automática
+
+Streamlit Cloud duerme la app tras unas 12 horas sin visitas. Para evitarlo,
+GitHub Actions la abre cada 4 horas con un navegador real
+(`.github/workflows/visita.yml`) y, si la encuentra dormida, la despierta. No
+hace preguntas, así que no gasta cuota de los modelos. GitHub apaga las tareas
+programadas tras 60 días sin cambios en el repositorio: se reactivan en la
+pestaña **Actions**, donde también se puede lanzar una visita a mano.
 
 ## Pruebas
 

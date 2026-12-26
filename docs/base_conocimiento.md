@@ -173,6 +173,18 @@ el PDF en la página correcta y resalta el texto.
   del docente (casos aplicados, sin nombres de normas), el apartado que él
   indica quedó entre los 4 fragmentos recuperados en **22 de 26** preguntas
   con fuente esperada; sin el mapa, en 1 de 26.
+- **Temas** (desde el 25/12/2026). El mapa detallaba las normas argentinas y
+  resumía las demás en una línea, así que el clasificador nombraba casi
+  siempre normas argentinas: ante un viaje pagado a un periodista, la app
+  decía que ningún código lo trataba, aunque la SPJ pide rechazarlo (Actuar con
+  independencia, pauta 2). Ahora el clasificador elige uno o dos temas de una
+  lista (`TEMAS` en `prompts.py`: regalos, víctimas y menores, fuentes,
+  derechos de autor...) y el código agrega las normas de cada tema, de varios
+  documentos. Nombra apartados por su cuenta solo si la consulta menciona un
+  documento o un país, o pide comparar. En los temas de datos personales, cada
+  país nombrado aporta su ley. **Al agregar un documento hay que sumarlo al
+  mapa y a los temas que trate**; una prueba automática comprueba que cada
+  norma nombrada existe en el índice.
 - **Búsqueda híbrida.** El modelo local es más pequeño que el de Gemini y
   confunde más; por eso su orden se combina (fusión de rangos, RRF) con una
   búsqueda por palabras (BM25) y con un empujón a los documentos que la
@@ -183,13 +195,14 @@ el PDF en la página correcta y resalta el texto.
   ("un colega publicó fotos de un menor accidentado...") recupera leyes en
   lugar de los códigos; en la app la consulta llega reformulada por el
   clasificador, lo que ayuda.
-- Índice: matriz NumPy normalizada; se devuelven 4 fragmentos. Umbral de
+- Índice: matriz NumPy normalizada; se devuelven 6 fragmentos (4 hasta el
+  25/12/2026). Umbral de
   respaldo: 0,35 con el modelo local (0,60 con Gemini). En la batería, las
   consultas del dominio obtuvieron 0,38 a 0,86 y las de fuera de dominio 0,18
   a 0,46 (estas las descarta antes el clasificador).
-- Diversidad: un documento aporta como máximo 2 de los 4 fragmentos mientras
+- Diversidad: un documento aporta como máximo 2 de los 6 fragmentos mientras
   haya fragmentos de otros documentos a menos de 0,08 del mejor. Con 39 pautas
-  breves, la SPJ tendía a ocupar los 4 puestos aunque la FIP o la UNESCO
+  breves, la SPJ tendía a ocupar todos los puestos aunque la FIP o la UNESCO
   trataran lo mismo; si ningún otro documento está cerca, se completa con los
   más similares.
 - Persistencia: `data/indice/fragmentos.json` (texto y metadatos) y

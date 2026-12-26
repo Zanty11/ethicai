@@ -76,7 +76,7 @@ es obligatoria; la clave nunca va en el código.
 | `ETHICAI_MODELO_CLASIFICADOR` | `gemini-3.5-flash-lite` | Modelo que clasifica cada mensaje |
 | `ETHICAI_MODELOS_RESPALDO` | `gemini-3.5-flash-lite,gemini-3.1-flash-lite` | Modelos de respaldo si uno se agota, se satura o tarda |
 | `ETHICAI_MODELO_EMBEDDINGS` | `local:sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` | Modelo de embeddings del índice: local (corre dentro de la app, sin cuota) o `gemini-embedding-001`. Cambiarlo recalcula todo el índice |
-| `ETHICAI_TOP_K` | `4` | Fragmentos recuperados por consulta |
+| `ETHICAI_TOP_K` | `6` | Fragmentos recuperados por consulta |
 | `ETHICAI_UMBRAL` | `0.35` (`0.60` con Gemini) | Similitud mínima para considerar que hay respaldo |
 | `ETHICAI_MAX_POR_DOCUMENTO` | `2` | Fragmentos máximos de un mismo documento cuando otro documento tiene fragmentos cercanos (`0` = sin límite) |
 | `ETHICAI_MARGEN_DIVERSIDAD` | `0.08` | Distancia máxima a la similitud del mejor fragmento para dar lugar a otro documento |

@@ -21,9 +21,11 @@ Las respuestas se pueden recibir por partes (streaming) pasando una función
 from __future__ import annotations
 
 import logging
+import re
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass, field, replace
+from itertools import zip_longest
 from typing import Callable
 
 from ethicai import config, prompts
@@ -71,12 +73,48 @@ def formatear_contexto(resultados: list[Resultado], indice: Indice | None = None
     return "\n\n".join(bloques)
 
 
-def con_apartados(consulta_busqueda: str, apartados) -> str:
+# Menos que config.TOP_K: así queda al menos un puesto para lo que encuentre la
+# búsqueda por su cuenta, aunque el clasificador nombre todos los que puede
+MAX_APARTADOS = 5
+
+
+def _apartado_exacto(apartado: str) -> str:
+    """Lo que escribe el clasificador, con la forma de las etiquetas: ni "LGPD
+    (Brasil) artículo 14" ni "Ley 1581 de Colombia artículo 7" ni "FIP 7"
+    coincidirían con "LGPD, art. 14", "Ley 1581, art. 7" y "FIP, art. 7"."""
+    texto = re.sub(r"^(FIP|FENAJ|UNESCO|LGPD|Ley [\d.]+)\b.*?\s(art|párr)", r"\1 \2", apartado.strip())
+    return re.sub(r"^(FIP|FENAJ|LGPD|Ley [\d.]+) (\d+)$", r"\1 artículo \2", texto)
+
+
+def apartados_de_temas(temas) -> list[str]:
+    """Normas de los temas elegidos (prompts.TEMAS), alternando entre ellos
+    para que el segundo tema también tenga lugar."""
+    listas = [prompts.TEMAS[t][1] for t in dict.fromkeys(t for t in temas or [] if isinstance(t, str))
+              if t in prompts.TEMAS][:2]
+    mezcla = [a for fila in zip_longest(*listas) for a in fila if a]
+    return list(dict.fromkeys(mezcla))
+
+
+def leyes_de_paises(consulta: str, temas) -> list[str]:
+    """Leyes de datos de los países que nombra la consulta, alternando entre
+    ellos: "Argentina, Brasil y Colombia" trae primero una de cada uno."""
+    if not prompts.TEMAS_DE_DATOS & {t for t in temas or [] if isinstance(t, str)}:
+        return []
+    texto = consulta.lower().replace("brazil", "brasil")
+    listas = [leyes for pais, leyes in prompts.LEYES_DE_DATOS.items() if pais in texto]
+    return [a for fila in zip_longest(*listas) for a in fila if a]
+
+
+def con_apartados(consulta_busqueda: str, apartados, temas=None) -> str:
     """Agrega a la búsqueda los apartados que nombró el clasificador ("Guía
-    ADEPA principio 04"): la búsqueda híbrida los pone delante y el redactor
-    los recibe en <normas_del_tema>."""
-    nuevos = [a.strip() for a in apartados or [] if isinstance(a, str) and a.strip()
-              and a.strip().lower() not in consulta_busqueda.lower()][:4]
+    ADEPA principio 04") y los de los temas que eligió: la búsqueda híbrida
+    los pone delante y el redactor los recibe en <normas_del_tema>."""
+    nombrados = [_apartado_exacto(a) for a in apartados or [] if isinstance(a, str)]
+    # La ley de cada país nombrado va primero: el clasificador podía llenar los
+    # puestos con Argentina y Brasil y dejar fuera a Colombia
+    paises = leyes_de_paises(consulta_busqueda, temas)[:3]
+    nuevos = [a for a in dict.fromkeys(paises + nombrados + apartados_de_temas(temas))
+              if a and a.lower() not in consulta_busqueda.lower()][:MAX_APARTADOS]
     return "; ".join([consulta_busqueda, *nuevos]) if nuevos else consulta_busqueda
 
 
@@ -134,7 +172,7 @@ class Asistente:
             "contexto_suficiente": bool(r.get("contexto_suficiente", True)),
             "preguntas_aclaracion": list(r.get("preguntas_aclaracion") or [])[:3],
             "consulta_busqueda": con_apartados((r.get("consulta_busqueda") or consulta).strip(),
-                                               r.get("apartados")),
+                                               r.get("apartados"), r.get("temas")),
         }
 
     # -- Recuperación -----------------------------------------------------

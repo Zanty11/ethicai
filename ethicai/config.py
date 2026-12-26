@@ -47,7 +47,7 @@ MODELOS_RESPALDO = [m.strip() for m in _leer(
     "ETHICAI_MODELOS_RESPALDO", "gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",") if m.strip()]
 
 # Recuperación
-TOP_K = int(_leer("ETHICAI_TOP_K", "4"))
+TOP_K = int(_leer("ETHICAI_TOP_K", "6"))
 # Similitud de coseno mínima del mejor fragmento para considerar que hay
 # respaldo documental. Se calibra con las consultas de prueba y depende del
 # modelo: el local da valores más bajos. Con él, las consultas de la batería
@@ -56,7 +56,7 @@ TOP_K = int(_leer("ETHICAI_TOP_K", "4"))
 UMBRAL_SIMILITUD = float(_leer("ETHICAI_UMBRAL", "0.35" if MODELO_EMBEDDINGS.startswith("local:") else "0.60"))
 # Diversidad: un documento aporta como máximo MAX_POR_DOCUMENTO fragmentos
 # si otros documentos tienen fragmentos a menos de MARGEN_DIVERSIDAD del
-# mejor. Sin esto, las pautas casi iguales de la SPJ ocupaban los cuatro
+# mejor. Sin esto, las pautas casi iguales de la SPJ ocupaban todos los
 # puestos y dejaban fuera artículos de la FIP que tratan lo mismo.
 # 0 desactiva el límite.
 MAX_POR_DOCUMENTO = int(_leer("ETHICAI_MAX_POR_DOCUMENTO", "2"))

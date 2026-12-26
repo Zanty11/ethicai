@@ -174,11 +174,12 @@ def test_pide_aclaracion_una_sola_vez(indice):
 
 
 def test_analisis_con_citas_verificadas(indice):
+    from ethicai import config
     cliente = ClienteSimulado()
     r = Asistente(cliente, indice, umbral=0.0).procesar(
         "Never publish fabricated content: imagen generada por IA en una noticia", [])
     assert r.tipo == "analisis"
-    assert len(r.fragmentos) == 4
+    assert len(r.fragmentos) == config.TOP_K
     assert "FIP, art. 99" in r.citas_eliminadas      # cita inventada eliminada
     assert "[FIP, art. 99]" not in r.texto
     assert r.fragmentos[0].fragmento.etiqueta in r.texto
@@ -1512,6 +1513,111 @@ def test_mapa_lleva_las_imagenes_sinteticas_al_principio_04():
     mapa = sistema[sistema.rfind("MAPA DEL CORPUS"):]
     principio_04 = mapa.split("principio 04")[1].split("principio 05")[0]
     assert "sintéticos" in principio_04 and "estereotip" in principio_04
+
+
+def _mapa():
+    sistema = _prompts.sistema_clasificador("es")
+    return sistema[sistema.rfind("MAPA DEL CORPUS"):]
+
+
+def test_mapa_detalla_los_codigos_de_todos_los_paises():
+    """Con los demás países en una sola línea, el clasificador nombraba solo
+    normas argentinas: un regalo a un periodista no encontraba la pauta de la
+    SPJ que lo trata. Y cada apartado del mapa debe existir en el índice."""
+    import json
+    import re
+    from ethicai import config
+    from ethicai.indice import _forma_apartado
+    mapa = " ".join(_mapa().split())
+    datos = json.loads((config.CARPETA_INDICE / "fragmentos.json").read_text(encoding="utf-8"))
+    existentes = {_forma_apartado(re.sub(r"\s*\(\d+\)$", "", f["etiqueta"])) for f in datos["fragmentos"]}
+    unidad = r"(?:artículo|párrafo) \d+"
+    nombrados = []
+    for doc in ("FIP", "FENAJ", "UNESCO", "Ley 1581", "LGPD"):
+        trozo = re.search(rf"- {doc} \(.*?(?= - [A-Z]|$)", mapa).group()
+        nombrados += [f"{doc} {a}" for a in re.findall(unidad, trozo.split("MinTIC")[0])]
+    spj = re.search(r"- SPJ \(.*?(?= - FENAJ)", mapa).group()
+    secciones = ("Buscar la verdad", "Minimizar el daño", "Actuar con independencia",
+                 "Rendir cuentas con transparencia")
+    for seccion, texto in re.findall(rf"({'|'.join(secciones)}) (.*?)(?=SPJ|$)", spj):
+        nombrados += [f"SPJ {seccion} {a}" for a in re.findall(r"pauta \d+", texto)]
+    assert len(nombrados) > 50
+    nombrados += [a for _, normas in _prompts.TEMAS.values() for a in normas]
+    nombrados += [a for leyes in _prompts.LEYES_DE_DATOS.values() for a in leyes]
+    assert not [a for a in nombrados if _forma_apartado(a) not in existentes]
+
+
+def test_clasificador_no_agrega_paises_que_no_se_nombraron():
+    sistema = " ".join(_prompts.sistema_clasificador("es").split())
+    assert "No agregues países, leyes" in sistema
+    assert "al menos un apartado de cada país o documento" in sistema
+
+
+def test_comparar_paises_trae_una_norma_de_cada_uno():
+    from ethicai import config
+    from ethicai.indice import Indice
+    from ethicai.orquestador import con_apartados
+    datos = [("LGPD", "art. 14 (1)"), ("LGPD", "art. 14 (2)"), ("LGPD", "art. 7"), ("Ley 25.326", "art. 5"),
+             ("Ley 25.326", "art. 16"), ("Ley 1581", "art. 7"), ("UNESCO", "párr. 32"),
+             ("SPJ", "Rendir cuentas con transparencia, pauta 3")]
+    frags = [ingesta.Fragmento(id=f"f{n}", etiqueta=f"{d}, {a}", documento=d, apartado=a, texto="datos personales",
+                               archivo=f"{d}.pdf") for n, (d, a) in enumerate(datos)]
+    ind = Indice(frags, [[1, 0]] * 5 + [[0, 1]] * 3)
+    consulta = con_apartados("datos de niños", ["LGPD (Brasil) artículo 14", "Ley 1581 de Colombia artículo 7",
+                                                "Ley 25.326 artículo 5",
+                                                "UNESCO Recomendación sobre la ética de la IA párrafo 32",
+                                                "SPJ Rendir cuentas con transparencia pautas 1 y 3"])
+    r = ind.buscar([1, 0], config.TOP_K, max_por_documento=2, consulta=consulta)
+    assert {x.fragmento.documento for x in r if x.senalado} == {"LGPD", "Ley 1581", "Ley 25.326", "UNESCO", "SPJ"}
+
+
+def test_los_temas_traen_sus_normas_aunque_no_se_nombren():
+    from ethicai.orquestador import MAX_APARTADOS, apartados_de_temas, con_apartados
+    texto = con_apartados("viaje pagado por una minera", [], ["regalos_intereses"])
+    assert "SPJ Actuar con independencia pauta 2" in texto and "Constitución" not in texto
+    # Con dos temas se alternan, y una clave inventada no rompe nada
+    dos = apartados_de_temas(["empleo", "protocolos", "inventado"])
+    assert dos[:2] == ["Constitución Argentina artículo 14 bis", "Guía ADEPA principio 06"]
+    assert len(dos) == len(set(dos))
+    # Lo que se nombra va antes que lo del tema, sin pasar del máximo
+    partes = con_apartados("x", ["FIP 7", "Ley 1581 artículo 7"], ["fuentes", "intimidad"]).split("; ")
+    assert partes[1:3] == ["FIP artículo 7", "Ley 1581 artículo 7"] and len(partes) == MAX_APARTADOS + 1
+    # Cada tema tiene normas de más de un documento: ninguno depende de un país
+    for clave, (_, normas) in _prompts.TEMAS.items():
+        assert len({" ".join(n.split()[:2]) for n in normas}) > 1, clave
+        assert f"- {clave}: " in _prompts.sistema_clasificador("es")
+
+
+def test_los_paises_nombrados_traen_su_ley_de_datos():
+    from ethicai.orquestador import con_apartados
+    tres = con_apartados("datos personales en Argentina, Brasil y Colombia", [], ["intimidad"])
+    assert "Ley 25.326 artículo 5; LGPD artículo 7; Ley 1581 artículo 9" in tres
+    assert "LGPD artículo 7" in con_apartados("health data in Brazil", [], ["intimidad"])
+    # Aunque el clasificador llene los puestos con los otros dos
+    llenos = con_apartados("datos personales en Argentina, Brasil y Colombia",
+                           ["Ley 25.326 artículo 5", "Ley 25.326 artículo 16", "LGPD artículo 7",
+                            "LGPD artículo 11", "LGPD artículo 4"], ["intimidad"])
+    assert "Ley 1581 artículo 9" in llenos
+    # Sin país, o con otro tema, no se agregan
+    assert "LGPD" not in con_apartados("datos personales", [], ["intimidad"])
+    assert "LGPD" not in con_apartados("un regalo en Brasil", [], ["regalos_intereses"])
+
+
+def test_con_mas_apartados_que_puestos_entra_uno_de_cada_documento():
+    from ethicai.indice import Indice
+    datos = [("LGPD", 7), ("LGPD", 11), ("LGPD", 18), ("Ley 25.326", 5), ("Ley 25.326", 16), ("Ley 1581", 9)]
+    frags = [ingesta.Fragmento(id=f"f{n}", etiqueta=f"{d}, art. {a}", documento=d, apartado=f"art. {a}",
+                               texto="datos", archivo=f"{d}.pdf") for n, (d, a) in enumerate(datos)]
+    ind = Indice(frags, [[1, 0]] * 5 + [[0, 1]])
+    r = ind.buscar([1, 0], 3, max_por_documento=2,
+                   consulta="datos; " + "; ".join(f"{d} artículo {a}" for d, a in datos))
+    assert {x.fragmento.documento for x in r} == {"LGPD", "Ley 25.326", "Ley 1581"}
+
+
+def test_queda_un_puesto_para_lo_que_encuentra_la_busqueda():
+    from ethicai import config
+    from ethicai.orquestador import MAX_APARTADOS
+    assert MAX_APARTADOS < config.TOP_K
 
 
 def test_apartados_enumerados_se_reconocen_todos():

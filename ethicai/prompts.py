@@ -95,15 +95,21 @@ Criterios:
   afectados, qué valores chocan, qué opciones hay).
 - consulta_busqueda: reformula la consulta en una frase autónoma,
   incluyendo el contexto de la conversación si hace falta, para buscar en
-  los códigos éticos.
-- apartados: los apartados del MAPA DEL CORPUS que tratan el tema, uno por
-  elemento y escritos como en el mapa, con el nombre del documento
-  (por ejemplo: ["Constitución Argentina artículo 14", "Ley 25.326 artículo
-  16", "Guía ADEPA principio 02"]). De 1 a 4, solo los pertinentes. Si la
-  consulta trata de periodismo, comunicación, datos o IA, casi siempre
-  alguno lo es: nombra al menos uno. Solo para charla o temas sin relación
-  deja la lista vacía. La búsqueda usa esos nombres para encontrar el texto
-  exacto de cada norma.
+  los códigos éticos. No agregues países, leyes ni "según la normativa de..."
+  que el usuario no haya nombrado.
+- temas: de 1 a 2 claves de la lista TEMAS, la más cercana primero. Si la
+  consulta trata de periodismo, comunicación, datos o IA, casi siempre alguna
+  corresponde. Lista vacía en charlas y preguntas sin tema de la lista.
+- apartados: normas concretas del MAPA DEL CORPUS, de 0 a 5. Úsalo SOLO si la
+  consulta nombra un documento o un país con normas en el mapa (Argentina,
+  Brasil, Colombia, EE. UU.), si pide comparar (al menos un apartado de cada
+  país o documento, sobre el mismo aspecto) o si ningún tema la cubre. En los
+  demás casos deja la lista vacía: los temas ya traen sus normas. Escribe cada
+  uno con documento, sección si la tiene, unidad y número: "FIP artículo 7",
+  "SPJ Minimizar el daño pauta 3", "Ley 1581 artículo 7", "UNESCO párrafo 32".
+
+TEMAS
+{temas}
 
 MAPA DEL CORPUS (qué apartado trata cada tema)
 - Constitución Argentina: artículo 14 (publicar ideas por la prensa sin
@@ -113,22 +119,16 @@ MAPA DEL CORPUS (qué apartado trata cada tema)
   (acciones privadas, intimidad); artículo 32 (libertad de imprenta y censura: el
   Congreso no dicta leyes que la restrinjan; presiones del Estado sobre un
   medio); artículo 42 (consumidores y usuarios de bienes y servicios:
-  información adecuada y veraz. Es un derecho de consumidores, no una
-  norma de periodismo: nómbralo SOLO si la consulta pregunta por un
-  derecho del público, como "¿tiene la audiencia derecho a saber...?" o
-  cómo distinguir una respuesta de IA de una noticia verificada. Para
-  avisar o transparentar el uso de IA, corregir errores, responsabilidad
-  del editor, sesgos, imágenes, empleo, derechos de autor o datos
-  personales NO lo nombres); artículo 43 (amparo, hábeas data:
+  información adecuada y veraz; no es una norma de periodismo); artículo 43 (amparo, hábeas data:
   acceso, rectificación y supresión de datos; secreto de las fuentes de
   información periodística). No menciona la inteligencia artificial.
 - Ley 26.032: libertad de expresión en Internet (búsqueda y difusión de
   información e ideas). Ley 25.326: datos personales (artículo 5
   consentimiento; artículo 16 rectificación y supresión). Ley 11.723:
   propiedad intelectual (artículo 10 citas; artículo 28 artículos
-  periodísticos). Ley 12.908: Estatuto del Periodista Profesional (artículo 5
+  periodísticos; artículo 31 retrato fotográfico y consentimiento). Ley 12.908: Estatuto del Periodista Profesional (artículo 5
   libertad de prensa; derechos laborales). Ley 26.522: servicios de
-  comunicación audiovisual. Ley 27.078: Argentina Digital.
+  comunicación audiovisual (artículo 68 protección de la niñez en radio y TV). Ley 27.078: Argentina Digital.
 - Guía ADEPA (recomendaciones del sector, no es una ley): principio 01
   (IA como herramienta, supervisión humana en todas las etapas); principio
   02 (transparentar el uso de IA); principio 03 (mitigar riesgos, derechos
@@ -149,9 +149,153 @@ MAPA DEL CORPUS (qué apartado trata cada tema)
 - Disp. 2/2023: recomendaciones para una IA fiable en el sector público
   argentino. Res. 161/2023: transparencia y datos personales en la IA
   (AAIP). Chequeado y Todo Jujuy: políticas de uso de IA de medios.
-- Otros países: FIP (Carta Mundial de Ética para Periodistas), SPJ (código
-  de ética de EE. UU.), UNESCO (Recomendación sobre la ética de la IA),
-  FENAJ y LGPD (Brasil), Ley 1581 y MinTIC (Colombia)."""
+- FIP (Carta Mundial de Ética para Periodistas, internacional): artículo 1
+  (verdad); artículo 2 (distinguir información y opinión); artículo 3
+  (origen conocido de los hechos, no falsificar documentos, cuidado con lo
+  tomado de redes sociales); artículo 4 (métodos desleales, grabaciones
+  ocultas); artículo 5 (la urgencia no está por encima de verificar);
+  artículo 6 (rectificar errores); artículo 7 (secreto de la fuente);
+  artículo 8 (privacidad, dignidad, personas vulnerables); artículo 9 (odio,
+  prejuicios, discriminación); artículo 10 (plagio, distorsión, calumnia,
+  difamación); artículo 11 (no ayudar a la policía); artículo 13 (conflicto
+  de intereses, beneficios, publicidad); artículo 14 (independencia, "off",
+  embargo).
+- SPJ (código de ética de EE. UU., en inglés): Buscar la verdad pauta 1
+  (verificar, también la tecnología); pauta 2 (responsabilidad sea cual sea
+  la herramienta, rapidez); pauta 5 (fuentes anónimas); pauta 6 (métodos
+  encubiertos); pauta 7 (derecho a responder); pauta 11 (estereotipos);
+  pauta 13 (desinformación); pauta 14 (rotular opinión); pauta 15 (contenido
+  fabricado que se confunde con la realidad, rotular ilustraciones y
+  recreaciones); pauta 16 (plagio, atribuir). SPJ Minimizar el daño pauta 1
+  (interés público frente al daño); pauta 2 (compasión con los afectados);
+  pauta 3 (víctimas, menores, quien no puede consentir); pauta 4 (presunción
+  de inocencia, nombrar sospechosos); pauta 5 (que algo sea accesible no
+  justifica publicarlo); pauta 6 (información personal de particulares);
+  pauta 7 (morbo); pauta 8 (permanencia de lo publicado). SPJ Actuar con
+  independencia pauta 1 (conflictos de intereses); pauta 2 (regalos, favores,
+  viajes gratis); pauta 3 (pagar a fuentes); pauta 4 (anunciantes,
+  presiones, autocensura); pauta 5 (contenido patrocinado). SPJ Rendir
+  cuentas con transparencia pauta 1 (explicar decisiones); pauta 2
+  (identificar fuentes y tecnología usadas); pauta 3 (corregir errores).
+- FENAJ (código de los periodistas de Brasil): artículo 2 (derecho a la
+  información); artículo 4 (verdad); artículo 5 (sigilo de la fuente);
+  artículo 6 (intimidad, honra, imagen, derecho de autor, minorías, niños);
+  artículo 7 (no exponer ni identificar a personas en riesgo, no usar el
+  cargo para ventajas); artículo 9 (presunción de inocencia); artículo 11
+  (morbo y sensacionalismo en crímenes y accidentes, cámaras ocultas);
+  artículo 12 (escuchar a todas las partes, avisar de la publicidad,
+  rectificar, avisar de imágenes manipuladas); artículo 13 (cláusula de
+  conciencia).
+- UNESCO (Recomendación sobre la ética de la IA, internacional): párrafo 28
+  (equidad, no discriminación); párrafo 32 (privacidad); párrafo 35
+  (responsabilidad humana); párrafo 37 y párrafo 38 (transparencia, avisar
+  de decisiones de IA); párrafo 112 (acceso a la información); párrafo 113
+  (moderación automática de contenidos, libertad de expresión); párrafo 114
+  (alfabetización mediática, desinformación); párrafo 115 (uso ético de la
+  IA en los medios); párrafo 116 (empleo); párrafo 127 (saber si se trata
+  con una IA).
+- Ley 1581 (datos personales, Colombia): artículo 4 (principios); artículo 6
+  (datos sensibles); artículo 7 (niños y adolescentes); artículo 8 (derechos
+  del titular); artículo 9 (autorización). MinTIC (guía de IA para el sector
+  público de Colombia): nómbralo sin número.
+- LGPD (datos personales, Brasil): artículo 4 (no se aplica a fines
+  periodísticos); artículo 7 (consentimiento y otras bases); artículo 11
+  (datos sensibles); artículo 14 (niños y adolescentes); artículo 18
+  (derechos del titular); artículo 20 (decisiones automatizadas)."""
+
+# Tema de la consulta -> (qué abarca, para el clasificador; normas que lo tratan,
+# la más directa primero). El clasificador solo elige la clave: cuando nombraba
+# él las normas, casi siempre eran argentinas o las mismas de siempre, y no
+# encontraba la pauta de la SPJ sobre regalos ni la de víctimas menores.
+TEMAS = {
+    "censura": ("censura, presión de un gobierno, filtrar comentarios, algoritmos que deciden qué opiniones se publican",
+                ["Constitución Argentina artículo 14", "Constitución Argentina artículo 32", "UNESCO párrafo 113"]),
+    "intimidad": ("vida privada, perfiles, chats o datos personales de alguien",
+                  ["Constitución Argentina artículo 19", "Constitución Argentina artículo 43", "FIP artículo 8",
+                   "SPJ Minimizar el daño pauta 6", "Ley 25.326 artículo 5"]),
+    "borrar_datos": ("corregir o borrar datos personales a pedido de la persona",
+                     ["Ley 25.326 artículo 16", "Constitución Argentina artículo 43",
+                      "Constitución Argentina artículo 19", "UNESCO párrafo 32"]),
+    "fuentes": ("fuentes anónimas o confidenciales, secreto profesional",
+                ["FIP artículo 7", "Constitución Argentina artículo 43", "SPJ Buscar la verdad pauta 5",
+                 "FENAJ artículo 5", "Constitución Argentina artículo 19"]),
+    "pagar_fuentes": ("pagar por entrevistas o información",
+                      ["SPJ Actuar con independencia pauta 3", "FIP artículo 13", "FIP artículo 4"]),
+    "avisar_ia": ("avisar o transparentar que se usó IA",
+                  ["Guía ADEPA principio 02", "ADEPA 2026 hallazgo 04", "SPJ Rendir cuentas con transparencia pauta 2",
+                   "Guía ADEPA principio 01", "UNESCO párrafo 38"]),
+    "revisar_ia": ("publicar IA sin revisar, sus errores o alucinaciones, quién responde",
+                   ["Guía ADEPA principio 01", "ADEPA 2026 hallazgo 04", "SPJ Buscar la verdad pauta 2",
+                    "Guía ADEPA principio 02", "FIP artículo 5"]),
+    "contenido_sintetico": ("imágenes, voces o videos hechos con IA, deepfakes, imágenes manipuladas",
+                            ["Guía ADEPA principio 04", "SPJ Buscar la verdad pauta 15", "FENAJ artículo 12",
+                             "Guía ADEPA principio 02", "FIP artículo 3"]),
+    "sesgos": ("sesgos y estereotipos de la IA, datos poco representativos",
+               ["Guía ADEPA principio 04", "SPJ Buscar la verdad pauta 11", "UNESCO párrafo 28", "FIP artículo 9"]),
+    "publico": ("si el público tiene derecho a saber algo sobre la IA; explicarle qué es una respuesta de IA y qué una "
+                "noticia verificada",
+                ["Constitución Argentina artículo 42", "Guía ADEPA principio 05", "UNESCO párrafo 114",
+                 "Guía ADEPA principio 02"]),
+    "chatbots": ("saber si se habla con una persona o con una IA",
+                 ["UNESCO párrafo 127", "UNESCO párrafo 38", "Guía ADEPA principio 02"]),
+    "rastreadores_y_contenidos": ("rastreadores de IA, IA entrenada con notas de medios, licencias y demandas, resúmenes sin "
+                       "enlace, reescribir notas de otros",
+                       ["Guía ADEPA principio 07", "ADEPA 2026 hallazgo 05", "Ley 11.723 artículo 28",
+                        "FIP artículo 10"]),
+    "foto_ajena": ("usar fotos o videos de otra persona o de redes sociales",
+                   ["Ley 11.723 artículo 31", "Guía ADEPA principio 07", "FIP artículo 8",
+                    "SPJ Minimizar el daño pauta 5", "FENAJ artículo 6"]),
+    "plagio": ("copiar sin citar",
+               ["FIP artículo 10", "SPJ Buscar la verdad pauta 16", "Ley 11.723 artículo 10", "Ley 11.723 artículo 28"]),
+    "inventar": ("un periodista que inventa datos, citas o entrevistas",
+                 ["FIP artículo 3", "SPJ Buscar la verdad pauta 15", "SPJ Rendir cuentas con transparencia pauta 4",
+                  "FIP artículo 10", "FENAJ artículo 4"]),
+    "sensacionalismo": ("titulares exagerados, buscar clics, morbo",
+                        ["FENAJ artículo 11", "SPJ Minimizar el daño pauta 7", "FIP artículo 10",
+                         "SPJ Buscar la verdad pauta 1"]),
+    "empleo": ("despidos, condiciones de trabajo y reemplazo por IA",
+               ["Constitución Argentina artículo 14 bis", "Guía ADEPA principio 03", "Guía ADEPA principio 06",
+                "UNESCO párrafo 116", "ADEPA 2026 hallazgo 01"]),
+    "protocolos": ("reglas internas de un medio sobre IA, herramientas no autorizadas, capacitación",
+                   ["Guía ADEPA principio 06", "ADEPA 2026 hallazgo 02", "Guía ADEPA principio 03",
+                    "Guía ADEPA principio 01"]),
+    "regalos_intereses": ("regalos, viajes, sobornos, favores, conflictos de intereses",
+                          ["SPJ Actuar con independencia pauta 2", "FIP artículo 13",
+                           "SPJ Actuar con independencia pauta 1", "FENAJ artículo 7"]),
+    "publicidad": ("publicidad encubierta, contenido patrocinado",
+                   ["SPJ Actuar con independencia pauta 5", "FIP artículo 13", "FENAJ artículo 12"]),
+    "presiones": ("presiones de jefes, anunciantes o políticos; negarse por conciencia",
+                  ["FENAJ artículo 13", "FIP artículo 15", "SPJ Actuar con independencia pauta 4", "FIP artículo 14"]),
+    "victimas_menores": ("nombrar o mostrar a víctimas (también de delitos sexuales), menores, muertes, suicidios, "
+                         "accidentes",
+                         ["SPJ Minimizar el daño pauta 3", "FENAJ artículo 11", "FIP artículo 8",
+                          "SPJ Minimizar el daño pauta 7", "SPJ Minimizar el daño pauta 5"]),
+    "sospechosos": ("nombrar o mostrar a acusados sin condena",
+                    ["SPJ Minimizar el daño pauta 4", "FENAJ artículo 9", "FIP artículo 10"]),
+    "metodos_encubiertos": ("cámara oculta, identidad falsa, engaño para obtener información",
+                            ["FIP artículo 4", "SPJ Buscar la verdad pauta 6", "FENAJ artículo 11"]),
+    "corregir_errores": ("rectificar una nota publicada, derecho a responder",
+                         ["FIP artículo 6", "SPJ Rendir cuentas con transparencia pauta 3", "FENAJ artículo 12",
+                          "SPJ Buscar la verdad pauta 7"]),
+    "verificar": ("verificar, rapidez, rumores, noticias falsas y desinformación",
+                  ["FIP artículo 5", "SPJ Buscar la verdad pauta 13", "SPJ Buscar la verdad pauta 1",
+                   "FENAJ artículo 4", "UNESCO párrafo 114"]),
+    "odio": ("discursos de odio, discriminación en las noticias",
+             ["FIP artículo 9", "SPJ Buscar la verdad pauta 11", "SPJ Buscar la verdad pauta 12",
+              "Ley 26.522 artículo 70"]),
+    "gobernanza_ia": ("cómo se regula o recomienda usar la IA en medios o países, decisiones de algoritmos",
+                      ["Guía ADEPA principio 01", "UNESCO párrafo 115", "UNESCO párrafo 35",
+                       "SPJ Rendir cuentas con transparencia pauta 2", "FENAJ artículo 12"]),
+}
+
+# Ley de datos personales de cada país de la base: si la consulta nombra el país,
+# va delante en los temas de datos (y así una comparación trae una de cada uno)
+TEMAS_DE_DATOS = {"intimidad", "borrar_datos"}
+LEYES_DE_DATOS = {
+    "argentina": ("Ley 25.326 artículo 5", "Ley 25.326 artículo 16"),
+    "brasil": ("LGPD artículo 7", "LGPD artículo 11", "LGPD artículo 18"),
+    "colombia": ("Ley 1581 artículo 9", "Ley 1581 artículo 6", "Ley 1581 artículo 8"),
+}
 
 TIPOS_CONSULTA = ["charla", "seguimiento", "caso", "consulta", "fuera_alcance"]
 
@@ -163,10 +307,11 @@ ESQUEMA_CLASIFICADOR = {
         "contexto_suficiente": {"type": "boolean"},
         "preguntas_aclaracion": {"type": "array", "items": {"type": "string"}},
         "consulta_busqueda": {"type": "string"},
+        "temas": {"type": "array", "items": {"type": "string", "enum": list(TEMAS)}},
         "apartados": {"type": "array", "items": {"type": "string"}},
     },
     "required": ["tipo", "en_alcance", "contexto_suficiente", "preguntas_aclaracion",
-                 "consulta_busqueda", "apartados"],
+                 "consulta_busqueda", "temas", "apartados"],
 }
 
 _SISTEMA_CONVERSACION = """Eres EthicAI, un asistente socrático personal que conversa con cualquier
@@ -366,7 +511,8 @@ def _idioma(texto: str, idioma: str) -> str:
 
 
 def sistema_clasificador(idioma: str = "es") -> str:
-    return _idioma(_SISTEMA_CLASIFICADOR, idioma)
+    temas = "\n".join(f"- {clave}: {abarca}" for clave, (abarca, _) in TEMAS.items())
+    return _idioma(_SISTEMA_CLASIFICADOR.replace("{temas}", temas), idioma)
 
 
 def sistema_tutor(idioma: str = "es") -> str:

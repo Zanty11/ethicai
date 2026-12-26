@@ -79,17 +79,18 @@ def _forma_apartado(texto: str) -> str:
     Argentina, art. 14" quedan iguales: "constitucion argentina art 14"."""
     texto = re.sub(r"\b(articulos?|arts?)\b", "art", _normalizar_texto(texto))
     texto = re.sub(r"\b(principio|hallazgo|pauta)s\b", r"\1", texto)
+    texto = re.sub(r"\bparrafos?\b", "parr", texto)
     # "art 14 bis" es otro apartado: no debe coincidir con "art 14"
     return re.sub(r"\b(\d+) bis\b", r"\1bis", texto)
 
 
-_UNIDADES = {"art", "principio", "hallazgo", "pauta"}
+_UNIDADES = {"art", "principio", "hallazgo", "pauta", "parr"}
 
 
 def _expandir_enumeraciones(texto: str) -> str:
     """"ley 25 326 art 5 y art 16" o "guia adepa principio 01 y 02" nombran
     dos apartados: agrega "ley 25 326 art 16" y "guia adepa principio 02",
-    con el nombre del documento delante (de una a cuatro palabras, una de
+    con el nombre del documento delante (de una a cinco palabras, una de
     ellas será el nombre exacto)."""
     t = texto.split()
     extra = []
@@ -101,7 +102,7 @@ def _expandir_enumeraciones(texto: str) -> str:
             if t[j] in ("y", "e") or t[j] == p:
                 j += 1
             elif t[j].isdigit():
-                extra += [" ".join(t[i - k:i] + [p, t[j]]) for k in range(1, 5) if i - k >= 0]
+                extra += [" ".join(t[i - k:i] + [p, t[j]]) for k in range(1, 6) if i - k >= 0]
                 j += 1
             else:
                 break
@@ -367,10 +368,17 @@ class Indice:
         # Cada apartado nombrado entra con su mejor fragmento antes de que
         # otro ocupe un segundo puesto (ADEPA 2026 hallazgo 01 tiene dos
         # trozos y dejaba fuera el art. 14 bis); con más apartados que
-        # puestos, entran los de más puntos
+        # puestos, entra primero el de más puntos de cada documento: al
+        # comparar tres países, ninguno se queda sin su ley
         grupos = self._palabras.grupos_apartados(consulta)
         primeros = sorted({max(g, key=lambda i: puntos[i]) for g in grupos},
-                          key=lambda i: -puntos[i])[:k]
+                          key=lambda i: -puntos[i])
+        if len(primeros) > k:
+            vistos, vuelta = {}, {}
+            for i in primeros:
+                doc = self.fragmentos[i].archivo or self.fragmentos[i].documento
+                vuelta[i] = vistos[doc] = vistos.get(doc, 0) + 1
+            primeros = sorted(primeros, key=lambda i: vuelta[i])[:k]  # orden estable
         elegidos, por_documento = [int(i) for i in primeros], {}
         # El otro trozo de un apartado que ya entró (hallazgo 04 (1) y (2)) no
         # ocupa un puesto libre mientras haya fragmentos de otros apartados

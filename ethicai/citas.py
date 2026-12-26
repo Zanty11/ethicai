@@ -23,11 +23,13 @@ def _normalizar(texto: str) -> str:
     return re.sub(r"\s+", " ", texto.lower()).strip(" .")
 
 
-# "UNESCO, párr. 38, 40" o "FIP, art. 4 y 5": el modelo a veces junta en
-# una sola cita varios párrafos del mismo documento.
+# "UNESCO, párr. 38, 40", "FIP, art. 4 y 5" o "LGPD, art. 4 (2), art. 7 (2)":
+# el modelo a veces junta en una sola cita varios apartados del mismo documento.
+_UNIDAD = (r"\b(?:p[aá]rr|para|parág|art|pauta|principio|hallazgo|guideline|diretriz|parte|part"
+           r"|n[uú]m)s?\.?\s*")
+_NUMERO = r"\d+(?:\s+bis\b)?(?:\s*\(\d+\))?"
 _VARIOS_NUMEROS = re.compile(
-    r"^(.*\b(?:p[aá]rr|para|parág|art|pauta|guideline|diretriz|parte|part|n[uú]m)\.?\s*)"
-    r"(\d+(?:\s*(?:,|\by\b|\band\b|\be\b)\s*\d+)+)\s*$", re.I)
+    rf"^(.*?{_UNIDAD})({_NUMERO}(?:\s*(?:,|\by\b|\band\b|\be\b)\s*(?:{_UNIDAD})?{_NUMERO})+)\s*$", re.I)
 
 
 # Siglas de los documentos del corpus: una cita empieza por una de ellas
@@ -63,7 +65,8 @@ def separar(cita: str) -> list[str]:
     for parte in _otra_cita.split(cita.strip()):
         m = _VARIOS_NUMEROS.match(parte.strip())
         if m:
-            simples += [m.group(1) + n for n in re.findall(r"\d+", m.group(2))]
+            unidad = re.sub(r"(?i)\b(art|pauta|principio|hallazgo|p[aá]rr)s(?=\.?\s*$)", r"\1", m.group(1))
+            simples += [unidad + n for n in re.findall(_NUMERO, m.group(2), re.I)]
         else:
             simples.append(parte.strip())
     return simples
@@ -189,6 +192,10 @@ def verificar(respuesta: str, etiquetas_validas: list[str]) -> tuple[str, list[s
     Devuelve la respuesta corregida y la lista de citas eliminadas.
     """
     validas = {_normalizar(e) for e in etiquetas_validas}
+    # "LGPD, art. 7" cuando se recuperó "LGPD, art. 7 (2)": vale su mejor parte
+    por_base: dict[str, str] = {}
+    for e in etiquetas_validas:
+        por_base.setdefault(_normalizar(_base(e)), e)
     eliminadas: list[str] = []
 
     def reemplazar(m: re.Match) -> str:
@@ -196,7 +203,15 @@ def verificar(respuesta: str, etiquetas_validas: list[str]) -> tuple[str, list[s
         if not parece_cita(contenido):
             return m.group(0)  # no es una cita (p. ej. texto entre corchetes)
         # Admite varias citas separadas por ";" dentro del mismo corchete
-        partes = [s for p in contenido.split(";") for s in separar(p)]
+        # ("LGPD, art. 4; art. 7": el documento se escribe solo en la primera)
+        partes, documento = [], ""
+        for p in (p.strip() for p in contenido.split(";")):
+            if documento and not parece_cita(p) and _APARTADO.match(p):
+                p = f"{documento}, {p}"
+            documento = p.split(", ", 1)[0]
+            partes += separar(p)
+        partes = [p if _normalizar(p) in validas else por_base.get(_normalizar(p), p) for p in partes]
+        partes = list(dict.fromkeys(partes))
         buenas = [p for p in partes if _normalizar(p) in validas]
         eliminadas.extend(p for p in partes if _normalizar(p) not in validas)
         return f"[{'; '.join(buenas)}]" if buenas else ""

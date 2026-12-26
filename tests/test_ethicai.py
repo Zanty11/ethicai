@@ -1717,6 +1717,38 @@ def test_citas_cortas_se_completan_con_la_etiqueta_entera():
         citas.registrar_siglas([])
 
 
+def test_varios_articulos_en_una_cita_se_conservan():
+    """Al comparar países, "[LGPD, art. 4 (2), art. 7 (2)]" se borraba entera y
+    Brasil quedaba sin cita, aunque los dos artículos se habían recuperado."""
+    from ethicai import citas
+    citas.registrar_siglas(["LGPD", "Constitución Argentina", "Guía ADEPA"])
+    try:
+        validas = ["LGPD, art. 4 (2)", "LGPD, art. 7 (2)", "LGPD, art. 7 (1)", "Guía ADEPA, principio 01",
+                   "Guía ADEPA, principio 02", "Constitución Argentina, art. 14",
+                   "Constitución Argentina, art. 14 bis", "SPJ, Minimizar el daño, pauta 3",
+                   "SPJ, Minimizar el daño, pauta 7"]
+        dos = "[LGPD, art. 4 (2); LGPD, art. 7 (2)]"
+        for entrada, esperado in {
+            "[LGPD, art. 4 (2), art. 7 (2)]": dos,
+            "[LGPD, art. 4 (2) y art. 7 (2)]": dos,
+            "[LGPD, arts. 4 (2) y 7 (2)]": dos,
+            "[LGPD, art. 4 (2); art. 7 (2)]": dos,
+            "[LGPD, art. 4 y 7]": dos,          # sin la parte: la mejor ubicada
+            "[LGPD, art. 7]": "[LGPD, art. 7 (2)]",
+            "[Guía ADEPA, principios 01 y 02]": "[Guía ADEPA, principio 01; Guía ADEPA, principio 02]",
+            "[Constitución Argentina, art. 14 y 14 bis]":
+                "[Constitución Argentina, art. 14; Constitución Argentina, art. 14 bis]",
+            "[SPJ, Minimizar el daño, pauta 3, pauta 7]":
+                "[SPJ, Minimizar el daño, pauta 3; SPJ, Minimizar el daño, pauta 7]",
+        }.items():
+            assert citas.verificar(entrada, validas) == (esperado, []), entrada
+        # Lo inventado se sigue eliminando, solo o acompañado
+        assert citas.verificar("[LGPD, art. 4 (2), art. 99]", validas) == ("[LGPD, art. 4 (2)]", ["LGPD, art. 99"])
+        assert citas.verificar("[LGPD, art. 7 (9)]", validas) == ("", ["LGPD, art. 7 (9)"])
+    finally:
+        citas.registrar_siglas([])
+
+
 def test_articulo_concuerda_con_el_documento_citado():
     from ethicai import citas
     assert citas.concordar("Según el [Ley 11.723, art. 28], las") == "Según la [Ley 11.723, art. 28], las"

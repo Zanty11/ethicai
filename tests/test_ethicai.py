@@ -213,6 +213,11 @@ def test_entrada_maliciosa_va_delimitada(indice):
 # Interfaz (Streamlit AppTest)
 # ---------------------------------------------------------------------------
 
+# Segundos de espera. La primera prueba de la app construye el índice de todos
+# los PDF, que con 20 documentos tarda cerca de medio minuto
+ESPERA_APP = 120
+
+
 def test_app_flujo_basico(monkeypatch, tmp_path):
     if not list(FUENTES.glob("*.pdf")):
         pytest.skip("no hay PDF en data/fuentes")
@@ -224,7 +229,7 @@ def test_app_flujo_basico(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "CARPETA_INDICE", tmp_path / "indice")
     monkeypatch.setattr(config, "UMBRAL_SIMILITUD", 0.0)
 
-    at = AppTest.from_file(str(RAIZ / "app.py"), default_timeout=30).run()
+    at = AppTest.from_file(str(RAIZ / "app.py"), default_timeout=ESPERA_APP).run()
     assert not at.exception
     # Pantalla de bienvenida en lugar del saludo como mensaje
     assert not at.chat_message
@@ -237,6 +242,12 @@ def test_app_flujo_basico(monkeypatch, tmp_path):
     assert not at.exception
     ultimo = at.chat_message[-1].markdown[0].value
     assert "Valores y derechos" in ultimo
+
+    # Cada enlace a un PDF lleva el nombre del documento, para la pestaña, y
+    # el texto que se resalta
+    enlaces = [m.value for m in at.markdown if "viewer.html" in m.value]
+    assert enlaces
+    assert all("&titulo=" in e and "&titulo=&" not in e and "&cita=" in e for e in enlaces)
 
     # Profundizar desde la ética de la virtud
     next(b for b in at.button if "virtud" in b.label).click().run()
@@ -607,7 +618,7 @@ def test_app_errores_sin_detalles_tecnicos(monkeypatch, tmp_path, tipo_error):
     monkeypatch.setattr(config, "CARPETA_INDICE", tmp_path / "indice")
     monkeypatch.setattr(config, "UMBRAL_SIMILITUD", 0.0)
 
-    at = AppTest.from_file(str(RAIZ / "app.py"), default_timeout=30).run()
+    at = AppTest.from_file(str(RAIZ / "app.py"), default_timeout=ESPERA_APP).run()
     # Un mensaje con solo espacios se ignora
     at.chat_input[0].set_value("   ").run()
     assert not at.chat_message
@@ -1145,7 +1156,7 @@ def test_aviso_de_privacidad_menciona_proveedor_externo(monkeypatch, tmp_path, c
     monkeypatch.setattr(config, "CARPETA_INDICE", tmp_path / "indice")
     monkeypatch.setattr(config, "EXTERNO_NOMBRE", "ProveedorX")
 
-    at = AppTest.from_file(str(RAIZ / "app.py"), default_timeout=30).run()
+    at = AppTest.from_file(str(RAIZ / "app.py"), default_timeout=ESPERA_APP).run()
     assert not at.exception
     textos = " ".join(m.value for m in at.markdown)
     assert ("ProveedorX" in textos) is con_externo
@@ -1193,7 +1204,7 @@ def test_app_traduce_respuestas_al_cambiar_de_idioma(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "CARPETA_INDICE", tmp_path / "indice")
     monkeypatch.setattr(config, "UMBRAL_SIMILITUD", 0.0)
 
-    at = AppTest.from_file(str(RAIZ / "app.py"), default_timeout=30).run()
+    at = AppTest.from_file(str(RAIZ / "app.py"), default_timeout=ESPERA_APP).run()
     at.chat_input[0].set_value("¿Qué dice la FIP sobre el plagio?").run()
     assert not at.exception
     assert not [b for b in at.button if b.key == "traducir"]  # mismo idioma: sin aviso

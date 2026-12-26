@@ -189,8 +189,8 @@ con el texto de cada cita se generan con `python -m pruebas.fichas`):
 
 ## 7. Pruebas automáticas
 
-150 pruebas, todas en verde (`python -m pytest`, menos de dos minutos; eran
-119 el 10 de diciembre). Cubren:
+161 pruebas, todas en verde (`python -m pytest`; eran 119 el 10 de
+diciembre). Cubren:
 
 - **Ingesta**: numeración secuencial, negrita doble, fragmentos de la FIP, la
   SPJ y la UNESCO, páginas, documento nuevo con artículos y ficha, documento
@@ -337,3 +337,21 @@ El peor caso de los iconos está ajustado a la escala del texto.
 
 La prueba con usuarios (SUS) está preparada en `docs/prueba_usuarios.md`,
 pero todavía no se ha aplicado.
+
+### 9.5 Portada en pantallas bajas y pestañas de los PDF (26 de diciembre de 2026)
+
+- **Portada (corregido):** en laptops de poca altura, como las de 1366×768, se
+  abría desplazada, con el candil y el título cortados. Streamlit baja solo
+  hasta el final de las páginas que tienen cuadro de chat, y la portada no
+  cabía. Ahora empieza siempre arriba y se ajusta al alto de la ventana; en las
+  más bajas muestra menos preguntas sugeridas. Las conversaciones siguen
+  bajando solas hasta la última respuesta.
+- **Medición:** 15 tamaños de ventana, de 1280×551 a 1920×945 y de 360×560 a
+  430×800, en tema claro y oscuro. En español cabe completa en 14; en 1280×551
+  faltan 5 px y basta con desplazarse. En inglés, en 1280×551 y 1536×728, la
+  última pregunta sugerida queda en parte detrás del cuadro de texto hasta que
+  se desplaza la página.
+- **Pestañas de los PDF (corregido):** mostraban el título guardado dentro del
+  archivo, por ejemplo «Microsoft Word - Documento2». Ahora muestran el nombre
+  del documento en el idioma de la interfaz. Se comprobó con un enlace real de
+  cada uno de los 20 documentos; la página y el resaltado no cambiaron.

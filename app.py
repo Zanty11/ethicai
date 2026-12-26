@@ -205,9 +205,15 @@ body:has([data-testid="stExpandSidebarButton"]) [data-testid="stLayoutWrapper"]:
 
 /* Pantalla de bienvenida: el titular es lo que se recuerda */
 .eth-bienvenida {text-align: center; padding: 2.2rem 0 1.4rem;}
-/* En la bienvenida no hace falta el margen inferior de 6rem que Streamlit deja
-   para el chat: si la página es más alta que la pantalla, Streamlit la baja
-   sola y el saludo queda bajo la barra superior */
+/* Donde hay un cuadro de chat, Streamlit baja solo hasta el final de la página:
+   si la portada no cabía en la pantalla, se abría con el candil y el titular
+   cortados. En la portada se desplaza el contenedor de afuera, que Streamlit no
+   mueve, y así empieza siempre arriba; en la conversación todo sigue igual.
+   Tampoco hace falta aquí el margen inferior de 6rem que deja para el chat */
+body:has(.eth-bienvenida) [data-testid="stAppScrollToBottomContainer"] {
+    overflow: visible !important; height: auto !important; min-height: 100%;
+}
+body:has(.eth-bienvenida) :has(> [data-testid="stAppScrollToBottomContainer"]) {overflow-y: auto !important;}
 body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: .5rem !important;}
 @media (max-height: 1020px) {
     .eth-bienvenida {padding: .8rem 0 .8rem;}
@@ -418,6 +424,31 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
     body:has(.eth-bienvenida) .eth-seccion {margin: .8rem 0 .35rem;}
     .st-key-sugerencias {gap: .4rem;}
 }
+/* Laptops: con las barras del navegador quedan de 580 a 790 px de alto */
+@media (max-height: 830px) {
+    [data-testid="stBottomBlockContainer"] {padding-bottom: 1.1rem !important;}
+    body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-top: .5rem !important;}
+}
+@media (max-height: 830px) and (min-width: 641px) {
+    .eth-mascota {width: 92px; height: 92px; margin-top: -.2rem;}
+    .st-key-menu .stButton > button {min-height: 96px; padding: .65rem 1rem;}
+}
+@media (max-height: 725px) and (min-width: 641px) {
+    .eth-mascota {width: 72px; height: 72px; margin-top: 0;}
+    .eth-bienvenida h1 {font-size: 2.05rem;}
+    .eth-bienvenida p {font-size: .96rem; line-height: 1.45; margin-top: .3rem;}
+    .eth-bienvenida::after {margin-top: .45rem;}
+    .st-key-menu .stButton > button {min-height: 90px; padding: .55rem 1rem;}
+    .st-key-menu .stButton p:first-child {margin-bottom: .15rem;}
+    body:has(.eth-bienvenida) .eth-seccion {margin: .4rem 0 .25rem;}
+    .st-key-sugerencias .stButton > button {padding: .3rem .85rem;}
+    .st-key-sugerencias .stButton p {font-size: .86rem;}
+}
+@media (max-height: 620px) and (min-width: 641px) {
+    .eth-mascota {width: 60px; height: 60px;}
+    .eth-bienvenida::after {display: none;}
+    .st-key-sugerencias > :nth-child(n+2) {display: none;}
+}
 
 /* Barra lateral */
 [data-testid="stSidebar"] {border-right: 1px solid var(--eth-border);}
@@ -518,6 +549,19 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
     [data-testid="stChatInputTextArea"] {font-size: .92rem;}
     [data-testid="stChatInputTextArea"]::placeholder {white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
 }
+/* Celulares con las barras del navegador a la vista: la portada también cabe */
+@media (max-width: 640px) and (max-height: 755px) {
+    .eth-mascota {width: 58px; height: 58px;}
+    .eth-bienvenida {padding: .3rem 0 .2rem !important;}
+    .eth-bienvenida h1 {font-size: 1.4rem;}
+    .st-key-sugerencias > :nth-child(n+3) {display: none;}
+}
+@media (max-width: 640px) and (max-height: 650px) {
+    .st-key-sugerencias > :nth-child(n+2) {display: none;}
+}
+@media (max-width: 640px) and (max-height: 605px) {
+    body:has(.eth-bienvenida) .eth-seccion, .st-key-sugerencias {display: none !important;}
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -563,6 +607,9 @@ if st.query_params.get("tema") != st.session_state.tema:
 if OSCURO:
     st.markdown("""
 <style>
+/* Este bloque no se ve, pero Streamlit le reserva 1rem de separación y bajaba
+   toda la página respecto al modo claro */
+[data-testid="stElementContainer"]:has(style) + [data-testid="stElementContainer"]:has(style) {display: none;}
 /* Noche con farol: granate casi negro y acento dorado; mismas variables,
    otros valores */
 :root {
@@ -718,15 +765,17 @@ def enlace_fuente(f) -> str | None:
     """Enlace al PDF original en la página del fragmento (o None).
 
     Con el visor PDF.js incluido en static/pdfjs/, el enlace lleva también el
-    texto del fragmento y el visor lo resalta (ver static/pdfjs/web/ethicai.mjs);
-    sin él, abre el PDF en el visor del navegador, en la página citada."""
+    texto del fragmento, que el visor resalta, y el nombre del documento, que
+    pone en la pestaña (ver static/pdfjs/web/ethicai.mjs); sin él, abre el PDF
+    en el visor del navegador, en la página citada."""
     if not f.archivo or not (CARPETA_PUBLICA / f.archivo).exists():
         return None
     pagina = f"page={f.pagina}" if f.pagina else ""
     if VISOR_PDF.exists():
         # Hasta 80 palabras: resalta un tramo largo sin enlaces de varios KB
         cita = "cita=" + quote(" ".join(f.texto.split()[:PALABRAS_RESALTADAS]), safe="")
-        ancla = "&".join(x for x in (pagina, "pagemode=none", cita) if x)  # sin barra lateral
+        titulo = "titulo=" + quote(nombre_documento(f.documento, L), safe="")
+        ancla = "&".join(x for x in (pagina, "pagemode=none", titulo, cita) if x)  # sin barra lateral
         return f"app/static/pdfjs/web/viewer.html?file=../../fuentes/{quote(f.archivo)}#{ancla}"
     return f"app/static/fuentes/{quote(f.archivo)}" + (f"#{pagina}" if pagina else "")
 

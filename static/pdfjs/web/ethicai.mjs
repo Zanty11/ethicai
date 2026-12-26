@@ -1,6 +1,8 @@
-// EthicAI: resalta en el PDF el texto citado.
+// EthicAI: resalta en el PDF el texto citado y pone en la pestaña el nombre
+// del documento.
 //
-// La app enlaza a viewer.html?file=...#page=N&cita=<texto del fragmento>.
+// La app enlaza a
+// viewer.html?file=...#page=N&titulo=<nombre>&cita=<texto del fragmento>.
 // Se busca primero el fragmento completo; si no aparece (p. ej. porque cruza
 // un salto de página), sus primeras 12 palabras y luego las 6 primeras. La
 // búsqueda empieza en la página citada, así una frase repetida en otra parte
@@ -31,6 +33,18 @@ function buscar(app, consulta) {
   });
 }
 
+// El visor pone en la pestaña el título guardado dentro del PDF, que muchas
+// veces no dice nada ("Microsoft Word - Documento2"). Con el parámetro titulo
+// se muestra siempre el nombre que da la app.
+function ponerTitulo() {
+  const titulo = (new URLSearchParams(location.hash.slice(1)).get("titulo") || "").trim();
+  const app = window.PDFViewerApplication;
+  if (!titulo || !app) return;
+  const original = app.setTitle;
+  app.setTitle = function () { original.call(this, titulo); };
+  app.setTitle();
+}
+
 async function resaltarCita() {
   const parametros = new URLSearchParams(location.hash.slice(1));
   const cita = (parametros.get("cita") || "").trim();
@@ -51,4 +65,5 @@ async function resaltarCita() {
   }
 }
 
+ponerTitulo();
 resaltarCita();

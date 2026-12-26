@@ -228,10 +228,11 @@ paráfrasis y seguimientos.
   páginas asignadas, documento nuevo con artículos y ficha, formato brasileño
   de artículos, encabezados repetidos (también con el número de página dentro)
   y guías por secciones.
-- Visor: se midió si el texto de cada fragmento se encuentra tal cual en el PDF
-  (para el resaltado). Con el texto completo o sus primeras 12 palabras se
-  encuentran 212 de los 214 de la FIP, la SPJ y la UNESCO; los dos restantes (preámbulos) se abren en su página
-  sin resaltar.
+- Visor: se midió en los 20 documentos si el texto de cada fragmento se
+  encuentra tal cual en el PDF (para el resaltado). Se resaltan 1.789 de los
+  1.807 (99 %), siempre en su página. Los 18 restantes se abren en su página sin
+  resaltar; 8 son de la guía de ADEPA, donde la letra capital queda separada del
+  resto de la palabra.
 
 ## 4. Tablas
 

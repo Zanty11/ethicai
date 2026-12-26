@@ -213,7 +213,8 @@ lado el texto del fragmento y un enlace al documento original, que se abre en
 el visor PDF.js con ese texto resaltado. `static/pdfjs/` es la distribución
 oficial de PDF.js sin mapas de depuración ni idiomas que la app no usa; el
 único añadido es `web/ethicai.mjs` (cargado desde `viewer.html`), que busca el
-fragmento completo y, si cruza un salto de página, sus primeras palabras.
+fragmento completo y, si cruza un salto de página, sus primeras palabras, y
+pone en la pestaña el nombre del documento.
 
 ## Limitaciones
 

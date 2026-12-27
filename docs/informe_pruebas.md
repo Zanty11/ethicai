@@ -193,7 +193,7 @@ respuestas que hay que calificar se generaron el 26/12/2026 (E31):
 
 ## 7. Pruebas automáticas
 
-166 pruebas, todas en verde (`python -m pytest`; eran 119 el 10 de
+168 pruebas, todas en verde (`python -m pytest`; eran 119 el 10 de
 diciembre). Cubren:
 
 - **Ingesta**: numeración secuencial, negrita doble, fragmentos de la FIP, la
@@ -214,9 +214,10 @@ diciembre). Cubren:
   falla del externo, clasificación con el externo y respaldo de Gemini,
   preguntas repetidas sin llamadas al modelo.
 - **Interfaz y datos**: flujo básico de la app, errores sin detalles técnicos,
-  historial (ida y vuelta, fechas, datos dañados, varias pestañas,
-  conversaciones vacías), documentos agrupados por país, avisos de
-  transparencia y privacidad, traducciones completas y cambio de idioma.
+  historial (ida y vuelta, fechas en la hora de quien visita la app, datos
+  dañados, varias pestañas, conversaciones vacías), documentos agrupados por
+  país, avisos de transparencia y privacidad, traducciones completas y cambio
+  de idioma.
 - **Búsqueda**: diversidad por documento, sin forzar documentos poco similares,
   parámetros tomados de la configuración, vectores por trozo y búsqueda
   híbrida con documentos nombrados.
@@ -381,3 +382,24 @@ primera vez (navegador limpio, pantalla de 1366×768):
   conversación vacía guardada. Ya no se guarda, y las que habían quedado se
   quitan solas al abrir la app: con 29 conversaciones guardadas desapareció la
   vacía y quedaron las otras 28. Un PDF dañado sigue mostrando su aviso.
+
+### 9.7 Hora de quien visita la app (26 de diciembre de 2026)
+
+La app publicada usaba el reloj de su servidor, que va en hora universal: 5
+horas adelantado respecto a Ecuador. A las 23:57, una conversación de las 15:57
+de ese mismo día salía en «Ayer», y el PDF y la descarga llevaban la fecha del
+día siguiente. En la computadora de desarrollo no se notaba, porque ahí el
+servidor y el navegador comparten la hora.
+
+**Corregido:** la lista de conversaciones, el PDF y la descarga usan la hora que
+informa el navegador. Las conversaciones anteriores también salen bien, porque
+se guardan igual que antes y la hora solo se convierte al mostrarla.
+
+Se comprobó con un servidor puesto en hora universal y visitantes simulados de
+Ecuador (antes y después de medianoche), España, Japón y Terranova, que lleva
+media hora de desfase: 30 de 30 datos correctos (cuatro conversaciones, el PDF
+y la descarga en cada caso). La misma comprobación en la app publicada, todavía
+con la versión anterior, dio 0 de 6.
+
+**Límite conocido:** en países que cambian la hora en verano, una conversación
+de antes del cambio puede mostrar una hora de diferencia. Ecuador no la cambia.

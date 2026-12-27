@@ -194,8 +194,9 @@ principios generales, **sin citar**.
 ## 6. Historial, descarga y privacidad
 
 - Cada conversación se guarda **solo en tu navegador**, agrupada por fecha
-  (Hoy, Ayer, Últimos 7 días, Anteriores). Púlsala para retomarla; la ✕ la
-  elimina. Si solo pulsas una categoría y no escribes nada, no se guarda.
+  (Hoy, Ayer, Últimos 7 días, Anteriores) según la hora de tu dispositivo.
+  Púlsala para retomarla; la ✕ la elimina. Si solo pulsas una categoría y no
+  escribes nada, no se guarda.
 - **Nueva conversación** empieza de cero sin perder las anteriores.
 - **Guardar en PDF** prepara la conversación abierta para imprimirla o
   guardarla como PDF, lista para entregar o compartir. Aparece en la barra

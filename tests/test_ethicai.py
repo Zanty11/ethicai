@@ -218,6 +218,37 @@ def test_entrada_maliciosa_va_delimitada(indice):
 ESPERA_APP = 120
 
 
+def _comprobar_hora_de_quien_visita(at, descargas):
+    """Historial, PDF y descarga llevan la hora del navegador, no la del servidor."""
+    import json
+    import re
+    from datetime import datetime, timedelta, timezone
+
+    # Alguien con el reloj 7 horas por detrás del servidor
+    servidor = -int(datetime.now().astimezone().utcoffset().total_seconds() // 60)
+    atras = timedelta(hours=7)
+    at.context = {"timezone_offset": servidor + 7 * 60}
+    at.run()
+    assert not at.exception
+    (conv,) = at.session_state.conversaciones.values()
+    fila = next(b for b in at.button if b.key == f"conv_{conv['id']}")
+    assert fila.help == f"{datetime.fromisoformat(conv['fecha']) - atras:%Y-%m-%d %H:%M}"
+    (pdf,) = [d["html"] for d in (json.loads(e.proto.json or "{}") for e in at.get("bidi_component"))
+              if "html" in d]
+    for documento in (pdf, descargas[-1]):
+        hora = re.search(r"EthicAI — (\d{4}-\d\d-\d\d \d\d:\d\d)", documento)[1]
+        assert abs(datetime.now() - atras - datetime.fromisoformat(hora)) < timedelta(minutes=2)
+
+    # Algo de hace 3 horas es de hoy si su reloj marca las 12, y de ayer si marca la 1
+    conv["fecha"] = (datetime.now() - timedelta(hours=3)).isoformat(timespec="seconds")
+    for hora, grupo in ((12, "Hoy"), (1, "Ayer")):
+        at.context = {"timezone_offset": (datetime.now(timezone.utc).hour - hora) * 60}
+        at.run()
+        assert [m.value for m in at.sidebar.markdown if "eth-grupo" in m.value] == [
+            f'<div class="eth-grupo">{grupo}</div>']
+    at.context = {}
+
+
 def test_app_flujo_basico(monkeypatch, tmp_path):
     if not list(FUENTES.glob("*.pdf")):
         pytest.skip("no hay PDF en data/fuentes")
@@ -228,6 +259,10 @@ def test_app_flujo_basico(monkeypatch, tmp_path):
     monkeypatch.setattr(ethicai.llm, "ClienteGemini", lambda *a, **k: ClienteSimulado())
     monkeypatch.setattr(config, "CARPETA_INDICE", tmp_path / "indice")
     monkeypatch.setattr(config, "UMBRAL_SIMILITUD", 0.0)
+    import streamlit as st
+    descargas, boton_descarga = [], st.download_button
+    monkeypatch.setattr(st, "download_button",
+                        lambda *a, **k: (descargas.append(k["data"]), boton_descarga(*a, **k))[1])
 
     at = AppTest.from_file(str(RAIZ / "app.py"), default_timeout=ESPERA_APP).run()
     assert not at.exception
@@ -254,6 +289,7 @@ def test_app_flujo_basico(monkeypatch, tmp_path):
     next(b for b in at.button if "inundación" in b.label).click().run()
     assert not at.exception
     assert len(guardadas()) == 1 and guardadas()[0].startswith("Un medio quiere ilustrar")
+    _comprobar_hora_de_quien_visita(at, descargas)
     ultimo = at.chat_message[-1].markdown[0].value
     assert "Valores y derechos" in ultimo
 
@@ -623,6 +659,42 @@ def test_historial_agrupado_por_fecha():
         ("grupo_semana", ["c"]), ("grupo_anteriores", ["d"])]
     # Los grupos vacíos no aparecen
     assert [g for g, _ in historial.agrupar({"a": convs["a"]}, hoy)] == ["grupo_hoy"]
+
+
+def test_historial_en_la_hora_de_quien_visita():
+    # El servidor publicado va en hora universal: a las 23:47 de Ecuador (UTC-5)
+    # allí ya es el día siguiente, y lo de esa tarde salía en «Ayer»
+    from datetime import date, datetime, timedelta, timezone
+    from ethicai import historial
+
+    def reloj_del_servidor(*momento):  # en ese instante, esté donde esté este equipo
+        return datetime(*momento, tzinfo=timezone.utc).astimezone().replace(tzinfo=None).isoformat()
+
+    ecuador, espana = 300, -60  # minutos que faltan para la hora universal
+    noche = reloj_del_servidor(2026, 12, 27, 4, 47)
+    assert historial.fecha_visible(noche, ecuador) == "2026-12-26 23:47"
+    assert historial.fecha_visible(noche, espana) == "2026-12-27 05:47"
+    assert historial.grupo_fecha(noche, date(2026, 12, 27), ecuador) == "grupo_ayer"
+    assert historial.grupo_fecha(noche, date(2026, 12, 27), espana) == "grupo_hoy"
+
+    # «Hoy» es el día de quien visita: algo de hace 3 horas es de hoy si su
+    # reloj marca las 12, y de ayer si marca la 1
+    reciente = {"a": {"id": "a", "fecha": (datetime.now() - timedelta(hours=3)).isoformat()}}
+    utc = datetime.now(timezone.utc)
+    for hora, grupo in ((12, "grupo_hoy"), (1, "grupo_ayer")):
+        assert [g for g, _ in historial.agrupar(reciente, desfase=(utc.hour - hora) * 60)] == [grupo]
+
+    # Si el navegador no dice su hora, queda la del servidor
+    assert historial.fecha_visible(noche, None) == noche.replace("T", " ")[:16]
+
+
+def test_historial_fecha_danada_no_rompe():
+    from ethicai import historial
+    for fecha, visible in (("", ""), (None, ""), ("sin fecha", "sin fecha"),
+                           ("0001-01-01T00:00:00", "0001-01-01 00:00")):
+        for desfase in (None, 300, 720):
+            assert historial.grupo_fecha(fecha, desfase=desfase) == "grupo_anteriores"
+            assert historial.fecha_visible(fecha, desfase) == visible
 
 
 def test_titulo_sin_emoji():

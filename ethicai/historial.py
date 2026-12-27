@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import re
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 
 from ethicai.i18n import t
 from ethicai.indice import Resultado
@@ -33,6 +33,30 @@ def nuevo_id() -> str:
 
 def ahora() -> str:
     return datetime.now().isoformat(timespec="seconds")
+
+
+# -- Fecha y hora ---------------------------------------------------------
+# Se guardan con el reloj del servidor, que en la app publicada va en hora
+# universal, y se muestran en la hora de quien la visita. `desfase` son los
+# minutos que a esa persona le faltan para la hora universal (300 en Ecuador),
+# como los da su navegador; None si no los da: queda la hora del servidor.
+
+FECHA_INVALIDA = (TypeError, ValueError, OSError, OverflowError)  # las dos últimas: fuera de rango
+
+
+def en_su_hora(momento: datetime, desfase: int | None) -> datetime:
+    """Pasa una hora del servidor a la de quien visita la app."""
+    if desfase is None:
+        return momento
+    return momento.astimezone(timezone.utc).replace(tzinfo=None) - timedelta(minutes=desfase)
+
+
+def fecha_visible(fecha: str | None, desfase: int | None) -> str:
+    """«2026-12-26 23:47», en la hora de quien visita la app."""
+    try:
+        return en_su_hora(datetime.fromisoformat(fecha), desfase).isoformat(" ", "minutes")
+    except FECHA_INVALIDA:
+        return str(fecha or "").replace("T", " ")[:16]
 
 
 # -- Fragmentos -----------------------------------------------------------
@@ -117,12 +141,13 @@ def limpiar_titulo(texto: str) -> str:
 GRUPOS = ("grupo_hoy", "grupo_ayer", "grupo_semana", "grupo_anteriores")
 
 
-def grupo_fecha(fecha: str, hoy: date | None = None) -> str:
-    """Clave i18n del grupo de una conversación según su fecha ISO."""
-    hoy = hoy or date.today()
+def grupo_fecha(fecha: str, hoy: date | None = None, desfase: int | None = None) -> str:
+    """Clave i18n del grupo de una conversación según su fecha ISO y el día
+    (`hoy`) de quien visita la app."""
+    hoy = hoy or en_su_hora(datetime.now(), desfase).date()
     try:
-        dia = datetime.fromisoformat(fecha).date()
-    except (TypeError, ValueError):
+        dia = en_su_hora(datetime.fromisoformat(fecha), desfase).date()
+    except FECHA_INVALIDA:
         return "grupo_anteriores"
     dias = (hoy - dia).days
     if dias <= 0:
@@ -134,11 +159,12 @@ def grupo_fecha(fecha: str, hoy: date | None = None) -> str:
     return "grupo_anteriores"
 
 
-def agrupar(conversaciones: dict[str, dict], hoy: date | None = None) -> list[tuple[str, list[dict]]]:
+def agrupar(conversaciones: dict[str, dict], hoy: date | None = None,
+            desfase: int | None = None) -> list[tuple[str, list[dict]]]:
     """[(clave_grupo, conversaciones más recientes primero)], solo grupos no vacíos."""
     grupos: dict[str, list[dict]] = {g: [] for g in GRUPOS}
     for c in ordenar(conversaciones):
-        grupos[grupo_fecha(c.get("fecha", ""), hoy)].append(c)
+        grupos[grupo_fecha(c.get("fecha", ""), hoy, desfase)].append(c)
     return [(g, lista) for g, lista in grupos.items() if lista]
 
 

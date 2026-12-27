@@ -14,7 +14,6 @@ import html
 import logging
 import re
 import shutil
-from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
 
@@ -596,6 +595,8 @@ def cambiar_tema() -> None:
 
 L = st.session_state.idioma
 OSCURO = st.session_state.tema == "oscuro"
+# Las fechas se muestran en la hora de quien visita la app (ver ethicai/historial.py)
+DESFASE = st.context.timezone_offset
 # De noche el candil es de bronce claro: el metal oscuro no se ve sobre el granate
 NOCHE = "-noche" if OSCURO else ""
 AVATAR["assistant"] = str(ESTATICOS / f"candil-avatar{NOCHE}.svg")
@@ -1112,7 +1113,7 @@ def exportar_html() -> str:
             f'<div class="respuesta"><b>EthicAI</b>{md_a_html(texto)}'
             + (f'<div class="citas"><h4>{html.escape(t("textos_citados", L))}</h4>'
                f'<ol>{anexo}</ol></div>' if anexo else "") + "</div>")
-    fecha = datetime.now().strftime("%Y-%m-%d %H:%M")
+    fecha = historial.fecha_visible(historial.ahora(), DESFASE)
     return f"""<!DOCTYPE html><html lang="{L}"><head><meta charset="utf-8">
 <title>EthicAI — {fecha}</title><style>
 @page {{margin: 18mm 16mm;}}
@@ -1145,7 +1146,7 @@ footer {{margin-top: 18px; border-top: 1px solid #CBD5E1; padding-top: 6px;
 
 
 def exportar_markdown() -> str:
-    lineas = [f"# EthicAI — {datetime.now():%Y-%m-%d %H:%M}", ""]
+    lineas = [f"# EthicAI — {historial.fecha_visible(historial.ahora(), DESFASE)}", ""]
     for m in st.session_state.mensajes:
         quien = "EthicAI" if m["role"] == "assistant" else t("tu", L)
         lineas += [f"### {quien}", "", texto_mensaje(m), ""]
@@ -1338,7 +1339,7 @@ with st.sidebar:
               use_container_width=True, on_click=estado_inicial, key="nueva")
 
     st.markdown(f"**{t('historial', L)}**")
-    grupos = historial.agrupar(st.session_state.conversaciones)
+    grupos = historial.agrupar(st.session_state.conversaciones, desfase=DESFASE)
     conversaciones = [c for _, lista in grupos for c in lista]
     with st.container(key="historial"):
         if not conversaciones:
@@ -1350,7 +1351,8 @@ with st.sidebar:
                 col_titulo, col_borrar = st.columns([6, 1], vertical_alignment="center", gap="small")
                 col_titulo.button(
                     historial.limpiar_titulo(c["titulo"]), key=f"conv_{c['id']}", use_container_width=True,
-                    type="secondary" if actual else "tertiary", help=c["fecha"].replace("T", " ")[:16],
+                    type="secondary" if actual else "tertiary",
+                    help=historial.fecha_visible(c.get("fecha"), DESFASE),
                     on_click=abrir_conversacion, args=(c["id"],),
                 )
                 col_borrar.button("✕", key=f"del_{c['id']}", type="tertiary", help=t("eliminar", L),

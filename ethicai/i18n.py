@@ -45,7 +45,8 @@ TEXTOS: dict[str, dict] = {
         "error_fuentes": ("El asistente no está disponible porque falta su base de conocimiento. "
                           "Si administras esta instalación, revisa la carpeta de fuentes."),
         "base_conocimiento": "Base de conocimiento",
-        "fragmentos": "fragmentos",
+        "documentos_por_pais": "{n} documentos, por país",
+        "sin_ambito": "Otros documentos",
         "aviso": ("EthicAI no emite veredictos ni sustituye tu criterio. Las respuestas "
                   "pueden contener errores: verifica siempre las citas en el documento original."),
         "acerca": "Acerca de y privacidad",
@@ -217,6 +218,8 @@ TEXTOS: dict[str, dict] = {
             "Gracias por usar EthicAI. Recuerda que los códigos orientan, pero la "
             "decisión y la responsabilidad son tuyas. ¡Éxitos!"
         ),
+        "ambitos": {"Argentina": "Argentina", "Brasil": "Brasil", "Colombia": "Colombia",
+                    "Estados Unidos": "Estados Unidos", "Internacional": "Internacional"},
         "documentos": {
             "fip": "Carta Mundial de Ética para Periodistas (FIP, 2019)",
             "spj": "Código de Ética de la SPJ (2026)",
@@ -256,7 +259,8 @@ TEXTOS: dict[str, dict] = {
         "error_fuentes": ("The assistant is not available because its knowledge base is missing. "
                           "If you manage this installation, check the sources folder."),
         "base_conocimiento": "Knowledge base",
-        "fragmentos": "passages",
+        "documentos_por_pais": "{n} documents, by country",
+        "sin_ambito": "Other documents",
         "aviso": ("EthicAI does not hand down verdicts or replace your judgement. Answers "
                   "may contain errors: always check the citations in the original document."),
         "acerca": "About & privacy",
@@ -428,6 +432,8 @@ TEXTOS: dict[str, dict] = {
             "Thanks for using EthicAI. Remember: codes offer guidance, but the "
             "decision and the responsibility are yours. Best of luck!"
         ),
+        "ambitos": {"Argentina": "Argentina", "Brasil": "Brazil", "Colombia": "Colombia",
+                    "Estados Unidos": "United States", "Internacional": "International"},
         "documentos": {
             "fip": "IFJ Global Charter of Ethics for Journalists (2019)",
             "spj": "SPJ Code of Ethics (2026)",
@@ -467,7 +473,8 @@ TEXTOS: dict[str, dict] = {
         "error_fuentes": ("O assistente não está disponível porque falta a base de conhecimento. "
                           "Se você administra esta instalação, verifique a pasta de fontes."),
         "base_conocimiento": "Base de conhecimento",
-        "fragmentos": "trechos",
+        "documentos_por_pais": "{n} documentos, por país",
+        "sin_ambito": "Outros documentos",
         "aviso": ("O EthicAI não emite veredictos nem substitui o seu critério. As respostas "
                   "podem conter erros: verifique sempre as citações no documento original."),
         "acerca": "Sobre e privacidade",
@@ -639,6 +646,8 @@ TEXTOS: dict[str, dict] = {
             "Obrigado por usar o EthicAI. Lembre-se: os códigos orientam, mas a "
             "decisão e a responsabilidade são suas. Sucesso!"
         ),
+        "ambitos": {"Argentina": "Argentina", "Brasil": "Brasil", "Colombia": "Colômbia",
+                    "Estados Unidos": "Estados Unidos", "Internacional": "Internacional"},
         "documentos": {
             "fip": "Carta Mundial de Ética para Jornalistas (FIJ, 2019)",
             "spj": "Código de Ética da SPJ (2026)",
@@ -690,6 +699,11 @@ def nombre_documento(nombre_es: str, idioma: str | None) -> str:
         if len(claves) == 1:
             return t("documentos", idioma)[claves[0]]
     return nombre_es
+
+
+def nombre_ambito(ambito: str, idioma: str | None) -> str:
+    """País de un documento, como lo da su ficha (en español), traducido."""
+    return t("ambitos", idioma).get(ambito, ambito) if ambito else t("sin_ambito", idioma)
 
 
 # -- Etiquetas de las fuentes ---------------------------------------------------

@@ -45,7 +45,7 @@ recargar_ethicai_si_cambio()
 
 from ethicai import catalogo, citas, config, documentos, historial, prompts
 from ethicai.i18n import (IDIOMAS, detectar_idioma, etiqueta_visible, fecha_legible,
-                          nombre_documento, normalizar, t)
+                          nombre_ambito, nombre_documento, normalizar, t)
 from ethicai.indice import Indice
 from ethicai.llm import ClienteGemini, CuotaAgotada, ErrorModelo
 from ethicai.orquestador import Asistente
@@ -182,6 +182,9 @@ body:has([data-testid="stExpandSidebarButton"]) .st-key-barra {padding-left: 2.8
 body:has([data-testid="stExpandSidebarButton"]) [data-testid="stLayoutWrapper"]:has(> .st-key-barra) {
     margin-top: -2.2rem;
 }
+/* Streamlit resta 1rem al alto de cada texto (el margen de sus párrafos): aquí
+   no hay párrafos, y la línea de abajo tachaba el subtítulo */
+.st-key-barra [data-testid="stMarkdownContainer"] {margin-bottom: 0;}
 .eth-marca {display: flex; align-items: center; gap: .65rem; min-width: 0;}
 /* La mascota entera, sin marco */
 .eth-logo {flex: none; width: 44px; height: 44px; margin: -4px -.15rem -4px -.3rem;}
@@ -456,17 +459,17 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
     font-family: var(--eth-serif); font-size: 1.05rem; font-weight: 600;
 }
 [data-testid="stSidebar"] hr {border-color: var(--eth-border) !important;}
-[data-testid="stSidebar"] .eth-doc {
-    display: flex; justify-content: space-between; align-items: center; gap: .5rem;
-    padding: .5rem .7rem; margin-bottom: .4rem;
-    border-radius: 8px; border: 1px solid var(--eth-border); background: var(--eth-surface);
-    font-size: .86rem; line-height: 1.3;
+/* Documentos de la base: un desplegable por país */
+.st-key-documentos {gap: .4rem;}
+.st-key-documentos [data-testid="stExpander"] details {
+    border-radius: 8px; border-color: var(--eth-border); background: var(--eth-surface);
 }
-[data-testid="stSidebar"] .eth-doc span.n {
-    font-size: .74rem; font-weight: 600; white-space: nowrap;
-    background: var(--eth-accent-suave); color: var(--eth-accent);
-    border-radius: 999px; padding: .1rem .5rem;
+.st-key-documentos [data-testid="stExpander"] summary {padding: .4rem .7rem; min-height: 0;}
+.st-key-documentos [data-testid="stExpander"] summary p {font-size: .86rem;}
+.st-key-documentos [data-testid="stExpander"] li {
+    font-size: .84rem; line-height: 1.35; margin: 0 0 .45rem; padding: 0;
 }
+.st-key-documentos [data-testid="stExpander"] ul {padding-left: 1.1rem;}
 .eth-creditos {font-size: .75rem; color: var(--eth-muted); margin-top: 1rem;}
 
 /* Historial en la barra lateral */
@@ -526,6 +529,9 @@ body:has(.eth-bienvenida) [data-testid="stMainBlockContainer"] {padding-bottom: 
 @media (max-width: 640px) {
     [data-testid="stChatMessageAvatarImage"] {width: 34px !important; height: 34px !important;}
     .eth-logo {width: 40px; height: 40px;}
+    body:has([data-testid="stExpandSidebarButton"]) [data-testid="stLayoutWrapper"]:has(> .st-key-barra) {
+        margin-top: -1.1rem;  /* a la altura del botón »: más arriba se cortaba el candil */
+    }
     [data-testid="stMainBlockContainer"] {padding-top: .6rem !important; padding-bottom: 1.5rem !important;}
     .eth-bienvenida {padding: .9rem 0 .5rem;}
     .eth-bienvenida .eth-badge {display: none;}
@@ -730,6 +736,8 @@ hr {border-color: var(--eth-border) !important;}
     background: var(--eth-surface) !important;
     border-color: var(--eth-border) !important;
 }
+[data-testid="stExpander"] summary {background: transparent !important;}
+[data-testid="stExpanderDetails"] {border-color: var(--eth-border) !important;}
 [data-testid="stExpander"] summary:hover * {color: var(--eth-accent) !important;}
 [data-testid="stAlert"] {background: rgba(244, 230, 210, .08) !important;}
 [data-testid="stSpinner"] * {color: var(--eth-muted) !important;}
@@ -852,6 +860,15 @@ def texto_mensaje(m: dict) -> str:
 def lista_documentos() -> str:
     """Los documentos de la base, uno por línea, en el idioma actual."""
     return "\n".join(f"- {nombre_documento(doc, L)}" for doc in asistente.indice.resumen())
+
+
+def documentos_por_pais() -> list[tuple[str, list[str]]]:
+    """[(país, sus documentos)] en el idioma actual: los países en orden
+    alfabético y, al final, los internacionales y los que no tienen ficha."""
+    al_final = {"Internacional": 1, "": 2}
+    grupos = sorted((al_final.get(ambito, 0), nombre_ambito(ambito, L), docs)
+                    for ambito, docs in asistente.indice.por_ambito().items())
+    return [(pais, [nombre_documento(d, L) for d in docs]) for _, pais, docs in grupos]
 
 
 if "mensajes" not in st.session_state:
@@ -1305,6 +1322,7 @@ with st.sidebar:
     if leido is not None and leido != st.session_state.leido_previo:
         # Primera lectura o cambio hecho en otra pestaña
         st.session_state.leido_previo = leido
+        st.session_state.borrados |= historial.vacias(leido)
         st.session_state.conversaciones = historial.fusionar(
             st.session_state.conversaciones, leido,
             st.session_state.propias, st.session_state.borrados)
@@ -1342,12 +1360,12 @@ with st.sidebar:
 
     st.markdown("---")
     st.markdown(f"**{t('base_conocimiento', L)}**")
-    docs = "".join(
-        f'<div class="eth-doc"><span>{nombre_documento(doc, L)}</span>'
-        f'<span class="n">{n} {t("fragmentos", L)}</span></div>'
-        for doc, n in asistente.indice.resumen().items()
-    )
-    st.markdown(docs, unsafe_allow_html=True)
+    with st.container(key="documentos"):
+        por_pais = documentos_por_pais()
+        st.caption(t("documentos_por_pais", L, n=sum(len(docs) for _, docs in por_pais)))
+        for pais, docs in por_pais:
+            with st.expander(f"{pais} ({len(docs)})"):
+                st.markdown("\n".join(f"- {nombre}" for nombre in docs))
     if len(st.session_state.mensajes) >= 2:
         guardar_pdf(key="guardar_pdf", data={
             "html": exportar_html(), "etiqueta": t("guardar_pdf", L),

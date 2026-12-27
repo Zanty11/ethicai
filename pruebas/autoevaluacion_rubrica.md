@@ -64,7 +64,7 @@ Puntaje de cada criterio = puntos máximos × nivel ÷ 4.
 | 5.2 Tono e identidad | 2 | 4 | 2,00 | Registro académico-divulgativo e identidad clara. Trata siempre de tú: ningún «vos» en las dos corridas nuevas (antes «preferís» en P26). P20 ya no habla como un medio |
 | 5.3 Interacción guiada | 3 | 4 | 3,00 | Botones de tres perspectivas éticas, categorías para cambiar de tema, citas desplegables y una pregunta de seguimiento en cada respuesta |
 | 5.4 Retroalimentación | 2 | 4 | 2,00 | Muestra «Pensando…» y la respuesta mientras se escribe, mensajes de error comprensibles y pulgar arriba o abajo para valorar |
-| 6.1 Organización temática | 2 | 3 | 1,50 | Cuatro categorías y la lista de documentos en la barra lateral. No se puede explorar por país ni por tipo de documento (está en el plan de evolución) |
+| 6.1 Organización temática | 2 | 3 | 1,50 | Cuatro categorías y la lista de documentos en la barra lateral, agrupada por país. No se puede limitar una consulta a un país ni a un tipo de documento (está en el plan de evolución) |
 | 6.2 Control del usuario | 2 | 4 | 2,00 | Nueva conversación, historial, copiar, guardar en PDF. La conversación sobrevive a la recarga |
 | 6.3 Fuentes originales | 1 | 4 | 1,00 | El enlace abre el PDF en la página exacta con el artículo resaltado |
 
@@ -107,7 +107,8 @@ de esta lista.
    va primero (E32). Las otras 26 tardaron 5,6 s de media y 12,0 s como
    máximo: falta volver a medir las 32 y bajar un poco la media.
 4. **Commits del compañero: +0,5 (8.2).**
-5. **Explorar por país o tipo de documento: +0,5 (6.1).**
+5. **Limitar la consulta a un país o tipo de documento: +0,5 (6.1).** La lista
+   de documentos ya está agrupada por país.
 6. **Erratas ocasionales: +0,75 (4.2).** El título de la pestaña del PDF ya
    está corregido.
 

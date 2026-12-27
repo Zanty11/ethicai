@@ -193,7 +193,7 @@ respuestas que hay que calificar se generaron el 26/12/2026 (E31):
 
 ## 7. Pruebas automáticas
 
-164 pruebas, todas en verde (`python -m pytest`; eran 119 el 10 de
+166 pruebas, todas en verde (`python -m pytest`; eran 119 el 10 de
 diciembre). Cubren:
 
 - **Ingesta**: numeración secuencial, negrita doble, fragmentos de la FIP, la
@@ -214,7 +214,8 @@ diciembre). Cubren:
   falla del externo, clasificación con el externo y respaldo de Gemini,
   preguntas repetidas sin llamadas al modelo.
 - **Interfaz y datos**: flujo básico de la app, errores sin detalles técnicos,
-  historial (ida y vuelta, fechas, datos dañados, varias pestañas), avisos de
+  historial (ida y vuelta, fechas, datos dañados, varias pestañas,
+  conversaciones vacías), documentos agrupados por país, avisos de
   transparencia y privacidad, traducciones completas y cambio de idioma.
 - **Búsqueda**: diversidad por documento, sin forzar documentos poco similares,
   parámetros tomados de la configuración, vectores por trozo y búsqueda
@@ -361,3 +362,22 @@ pero todavía no se ha aplicado.
   archivo, por ejemplo «Microsoft Word - Documento2». Ahora muestran el nombre
   del documento en el idioma de la interfaz. Se comprobó con un enlace real de
   cada uno de los 20 documentos; la página y el resaltado no cambiaron.
+
+### 9.6 Cabecera, lista de documentos e historial (26 de diciembre de 2026)
+
+Tres detalles vistos al recorrer la app publicada como alguien que entra por
+primera vez (navegador limpio, pantalla de 1366×768):
+
+- **Cabecera (corregido):** en las conversaciones, la línea de abajo cruzaba el
+  subtítulo en la computadora y, en el celular, el candil salía cortado por
+  arriba. Ahora la línea queda 12 px por debajo del subtítulo (8 px por debajo
+  del candil en el celular) y el candil se ve entero. Medido a 375, 700 y
+  1366 px de ancho.
+- **Lista de documentos (corregido):** mostraba los 20 documentos seguidos, con
+  un dato técnico en cada uno («542 fragmentos»). Ahora están agrupados por
+  país, con los internacionales al final, en los tres idiomas. El contraste
+  mínimo es 6,61 en el tema claro y 8,91 en el oscuro.
+- **Historial (corregido):** pulsar una categoría sin escribir nada dejaba una
+  conversación vacía guardada. Ya no se guarda, y las que habían quedado se
+  quitan solas al abrir la app: con 29 conversaciones guardadas desapareció la
+  vacía y quedaron las otras 28. Un PDF dañado sigue mostrando su aviso.

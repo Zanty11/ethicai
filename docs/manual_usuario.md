@@ -42,8 +42,9 @@ citas** (sección 4).
 
 ### Los documentos de la base
 
-La lista también aparece en la barra lateral, en **Base de conocimiento**. La
-etiqueta es lo que verás en las citas.
+La lista también aparece en la barra lateral, en **Base de conocimiento**,
+agrupada por país: pulsa un país para ver sus documentos. La etiqueta es lo que
+verás en las citas.
 
 **Internacionales y de Estados Unidos**
 
@@ -107,7 +108,8 @@ conversación.
 │   ¿Puedo ilustrar…  ✕│    periodísticos] [Analizar un caso      │
 │                      │    propio] [Consultar códigos éticos]    │
 │ Base de conocimiento │                                          │
-│  FIP, SPJ, UNESCO…   │   Prueba con una pregunta: …             │
+│  › Argentina (13)    │   Prueba con una pregunta: …             │
+│  › Brasil (2)…       │                                          │
 │ ⎙ Guardar en PDF     │                                          │
 │ ⤓ Descargar          │                                          │
 │ 🗑 Borrar historial   │  ┌────────────────────────────────────┐  │
@@ -193,7 +195,7 @@ principios generales, **sin citar**.
 
 - Cada conversación se guarda **solo en tu navegador**, agrupada por fecha
   (Hoy, Ayer, Últimos 7 días, Anteriores). Púlsala para retomarla; la ✕ la
-  elimina.
+  elimina. Si solo pulsas una categoría y no escribes nada, no se guarda.
 - **Nueva conversación** empieza de cero sin perder las anteriores.
 - **Guardar en PDF** prepara la conversación abierta para imprimirla o
   guardarla como PDF, lista para entregar o compartir. Aparece en la barra

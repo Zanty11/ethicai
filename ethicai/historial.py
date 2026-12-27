@@ -83,8 +83,17 @@ def restaurar_respuesta(d: dict | None, indice) -> Respuesta | None:
 # -- Conversaciones -------------------------------------------------------
 
 def tiene_contenido(mensajes: list[dict]) -> bool:
-    """Una conversación se guarda solo si el usuario llegó a escribir algo."""
-    return any(m.get("role") == "user" for m in mensajes)
+    """Una conversación se guarda solo si el usuario escribió, habló o adjuntó
+    algo: tocar una categoría no cuenta."""
+    return any(m.get("role") == "user" and (m.get("i18n") or [None])[0] != "opciones"
+               for m in mensajes)
+
+
+def vacias(texto: str | None) -> set[str]:
+    """Conversaciones guardadas en las que solo se tocó una categoría. Las
+    dejaban versiones anteriores; la app las quita del navegador."""
+    return {cid for cid, c in desde_json(texto).items()
+            if all(isinstance(m, dict) for m in c["mensajes"]) and not tiene_contenido(c["mensajes"])}
 
 
 def titulo(mensajes: list[dict], idioma: str) -> str:

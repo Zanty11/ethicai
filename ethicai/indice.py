@@ -401,6 +401,13 @@ class Indice:
         return [Resultado(self.fragmentos[i], float(similitudes[i]), i in senalados)
                 for i in elegidos]
 
+    def por_ambito(self) -> dict[str, list[str]]:
+        """{país o ámbito de la ficha: sus documentos}; "" si no tienen ficha."""
+        grupos: dict[str, list[str]] = {}
+        for documento, f in {f.documento: f for f in self.fragmentos}.items():
+            grupos.setdefault(self.ficha(f).get("ambito") or "", []).append(documento)
+        return grupos
+
     def resumen(self) -> dict[str, int]:
         """Número de fragmentos por documento."""
         conteo: dict[str, int] = {}

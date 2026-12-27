@@ -236,10 +236,24 @@ def test_app_flujo_basico(monkeypatch, tmp_path):
     assert any("¿Qué dilema quieres analizar hoy?" in m.value for m in at.markdown)
     assert len([b for b in at.button if b.key and b.key.startswith("su_")]) == 3
 
-    # Elegir la opción de dilemas de IA y luego un ejemplo
+    # La base de conocimiento, por país: sin datos técnicos y con los
+    # internacionales al final
+    paises = [e.label for e in at.sidebar.expander]
+    assert paises == ["Argentina (13)", "Brasil (2)", "Colombia (2)", "Estados Unidos (1)",
+                      "Internacional (2)"]
+    assert "SPJ" in at.sidebar.expander[3].markdown[0].value
+    assert not any("fragmentos" in m.value for m in at.sidebar.markdown)
+
+    # Elegir la opción de dilemas de IA y luego un ejemplo. Tocar la opción no
+    # deja una conversación vacía en el historial; el ejemplo sí se guarda
+    def guardadas():
+        return [b.label for b in at.button if b.key and b.key.startswith("conv_")]
+
     next(b for b in at.button if "IA en medios" in b.label).click().run()
+    assert guardadas() == []
     next(b for b in at.button if "inundación" in b.label).click().run()
     assert not at.exception
+    assert len(guardadas()) == 1 and guardadas()[0].startswith("Un medio quiere ilustrar")
     ultimo = at.chat_message[-1].markdown[0].value
     assert "Valores y derechos" in ultimo
 
@@ -506,6 +520,30 @@ def test_historial_titulos_y_limites():
     muchas = {str(i): {"id": str(i), "fecha": f"2026-01-{i % 28 + 1:02d}T10:{i % 60:02d}",
                        "mensajes": []} for i in range(50)}
     assert len(historial.desde_json(historial.a_json(muchas))) == historial.MAX_CONVERSACIONES
+
+
+def test_historial_tocar_una_categoria_no_cuenta():
+    categoria = [{"role": "assistant", "i18n": ["saludo"]},
+                 {"role": "user", "i18n": ["opciones", "codigos"]},
+                 {"role": "assistant", "i18n": ["mensaje_opcion", "codigos"]}]
+    assert not historial.tiene_contenido(categoria)
+    # Escribir sí cuenta, y también hablar o adjuntar un archivo aunque falle:
+    # si no, la portada taparía el aviso del error
+    for mensaje in ({"role": "user", "content": "¿Puedo usar IA?"},
+                    {"role": "user", "content": "", "voz": True},
+                    {"role": "user", "content": "", "adjunto": "dañado.pdf"}):
+        assert historial.tiene_contenido(categoria + [mensaje])
+
+    # Las vacías que dejaron versiones anteriores se reconocen para quitarlas
+    conversaciones = {
+        "vacia": {"id": "vacia", "fecha": "2026-12-20T10:00:00", "mensajes": categoria},
+        "real": {"id": "real", "fecha": "2026-12-20T11:00:00",
+                 "mensajes": categoria + [{"role": "user", "content": "¿Puedo usar IA?"}]},
+    }
+    assert historial.vacias(historial.a_json(conversaciones)) == {"vacia"}
+    # Lo que no se entiende no se borra
+    for danado in ("", None, "esto no es json", '[{"id": "a", "mensajes": ["texto suelto"]}]'):
+        assert historial.vacias(danado) == set()
 
 
 def test_historial_danado_no_rompe():
@@ -867,6 +905,22 @@ def test_encabezados_alternos_de_un_libro():
     limpias = ingesta.quitar_encabezados(paginas)
     assert not any("audiovisual" in p or "decreto 1225" in p for p in limpias)
     assert all(f"Artículo {i}" in limpias[i - 1] for i in range(1, 41))   # nunca se quitan
+
+
+def test_indice_agrupa_documentos_por_pais(indice):
+    from dataclasses import replace
+    spj = next(f for f in indice.fragmentos if "SPJ" in f.documento)
+    otro = replace(spj, id="otro-1", documento="Documento sin ficha", archivo="otro.pdf")
+    fragmentos = indice.fragmentos + [otro, replace(otro, id="otro-2")]
+    copia = Indice(fragmentos, [[1.0]] * len(fragmentos), indice.fichas)
+    grupos = copia.por_ambito()
+    assert grupos["Estados Unidos"] == [spj.documento]     # cada documento, una vez
+    assert grupos[""] == ["Documento sin ficha"]
+    assert sum(map(len, grupos.values())) == len(copia.resumen())
+    for idioma, nombre in (("es", "Estados Unidos"), ("en", "United States"), ("pt", "Estados Unidos")):
+        assert i18n.nombre_ambito("Estados Unidos", idioma) == nombre
+    assert i18n.nombre_ambito("Ecuador", "en") == "Ecuador"             # país nuevo sin traducir
+    assert i18n.nombre_ambito("", "es") == "Otros documentos"
 
 
 def test_catalogo_describe_cada_fuente():

@@ -403,3 +403,24 @@ con la versión anterior, dio 0 de 6.
 
 **Límite conocido:** en países que cambian la hora en verano, una conversación
 de antes del cambio puede mostrar una hora de diferencia. Ecuador no la cambia.
+
+### 9.8 El PDF, con las letras y los colores de la app (27 de diciembre de 2026)
+
+«Guardar en PDF» conservaba el diseño anterior de la app: otra letra y tonos
+azules.
+
+**Corregido:** el documento usa las letras de la app (Fraunces en los títulos y
+los textos citados, Inter en lo demás) y sus colores, tomados del mismo sitio:
+si cambian en la app, cambian en el PDF. Sale siempre en claro, también desde el
+modo oscuro. Además:
+
+- Lleva el color de cita lo mismo que en pantalla. Antes también lo llevaba un
+  «[...]» dentro de un texto citado.
+- Ningún título queda solo al final de una página, ni el pie solo en la última.
+  Una conversación de cuatro preguntas pasó de 7 páginas a 6.
+
+Se comprobó pulsando el botón en un navegador, en español, inglés y portugués,
+con conversaciones de una y de cuatro preguntas. Las letras están listas antes
+de imprimir y no se nota la espera: 0,2 segundos, como antes. Si el navegador no
+puede descargarlas, el documento sale con las letras del sistema; con una
+conexión muy lenta espera 3 segundos como máximo.

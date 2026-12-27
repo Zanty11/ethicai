@@ -69,11 +69,11 @@ ICONOS_PERSPECTIVA = {"deontologia": "gavel", "utilitarismo": "groups", "virtud"
 # Estilos
 # ---------------------------------------------------------------------------
 
-st.markdown("""
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&display=swap');
-
-/* Estilo editorial: papel, tinta y acento burdeos. Todos los colores salen
+# Letras y colores de la app. El PDF usa los mismos (ver exportar_html)
+LETRAS = ("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700"
+          "&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;"
+          "1,9..144,400;1,9..144,500&display=swap")
+VARIABLES = """/* Estilo editorial: papel, tinta y acento burdeos. Todos los colores salen
    de estas variables; el modo oscuro solo las redefine. */
 :root {
     --eth-bg: #FBF8F3; --eth-panel: #F4EEE5; --eth-surface: #FFFFFF; --eth-hundido: #F3ECE2;
@@ -86,7 +86,9 @@ st.markdown("""
     --eth-sombra: 0 1px 2px rgba(28, 25, 23, .05), 0 10px 28px -16px rgba(28, 25, 23, .28);
     --eth-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
     --eth-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-}
+}"""
+
+st.markdown(f"<style>\n@import url('{LETRAS}');\n\n{VARIABLES}" + """
 html, body, [class*="css"], .stMarkdown, button, input, textarea {font-family: var(--eth-sans);}
 [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {color: var(--eth-muted);}
 [data-testid="stCaptionContainer"] {opacity: 1 !important;}  /* Streamlit le pone .6 */
@@ -1018,6 +1020,22 @@ button:focus-visible {outline: 2px solid var(--eth-foco, #9F1239); outline-offse
 .ic {font-family: 'Material Symbols Rounded'; font-size: 20px; line-height: 1;}
 """,
     js="""
+// Carga las letras de la app en el documento que se imprime. Sin internet, o
+// si tardan, se imprime con las del sistema.
+function cargarLetras(doc, url) {
+    const cargadas = new Promise((listo) => {
+        const hoja = doc.createElement("link");
+        hoja.rel = "stylesheet";
+        hoja.href = url;
+        hoja.onerror = listo;
+        hoja.onload = () => {
+            doc.body.offsetHeight;  // compone la página: ahí pide las letras que usa
+            doc.fonts.ready.then(listo);
+        };
+        doc.head.appendChild(hoja);
+    });
+    return Promise.race([cargadas, new Promise((listo) => setTimeout(listo, 3000))]);
+}
 export default function(component) {
     const { data, parentElement } = component;
     const btn = parentElement.querySelector("button");
@@ -1028,7 +1046,8 @@ export default function(component) {
         marco.setAttribute("aria-hidden", "true");
         marco.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0";
         marco.srcdoc = data.html;
-        marco.onload = () => {
+        marco.onload = async () => {
+            await cargarLetras(marco.contentDocument, data.letras);
             marco.contentWindow.focus();
             marco.contentWindow.print();
             setTimeout(() => marco.remove(), 60000);
@@ -1040,6 +1059,20 @@ export default function(component) {
 )
 
 
+def resaltar_citas(texto: str, insignia: str = ":blue-badge[{}]") -> str:
+    """Convierte las citas [SPJ, ...] en insignias: de Markdown de Streamlit
+    en pantalla y de HTML en el PDF.
+
+    El texto viene del modelo: en pantalla no se usa HTML y en el PDF llega ya
+    escapado, así no puede inyectar nada."""
+    def reemplazar(m):
+        partes = [p.strip() for p in m.group(1).split(";")]
+        if not all(citas.parece_cita(p) for p in partes):
+            return m.group(0)  # corchetes que no son citas se dejan igual
+        return " ".join(insignia.format(etiqueta_visible(p, L)) for p in partes)
+    return citas.PATRON_CITA.sub(reemplazar, citas.sin_codigo(texto))
+
+
 def md_a_html(texto: str) -> str:
     """Markdown sencillo de las respuestas (párrafos, listas, negrita,
     cursiva y títulos) a HTML para imprimir. Todo se escapa antes."""
@@ -1047,7 +1080,7 @@ def md_a_html(texto: str) -> str:
         x = html.escape(x)
         x = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", x)
         x = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", x)
-        return re.sub(r"\[([^\]]+)\]", r'<span class="cita">[\1]</span>', x)
+        return resaltar_citas(x, '<span class="cita">[{}]</span>')
 
     partes, lista = [], None
     for crudo in texto.split("\n"):
@@ -1106,7 +1139,7 @@ def exportar_html() -> str:
         anexo = "".join(
             f'<li><b>{html.escape(etiqueta_visible(f.etiqueta, L))}</b>'
             f' — {html.escape(nombre_documento(f.documento, L))}'
-            + (f', {html.escape(t("pagina", L))} {f.pagina}' if f.pagina else "")
+            + (f', {html.escape(t("pagina", L))}&nbsp;{f.pagina}' if f.pagina else "")
             + f'<blockquote>{html.escape(f.texto)}</blockquote></li>'
             for f in citadas)
         bloques.append(
@@ -1116,28 +1149,37 @@ def exportar_html() -> str:
     fecha = historial.fecha_visible(historial.ahora(), DESFASE)
     return f"""<!DOCTYPE html><html lang="{L}"><head><meta charset="utf-8">
 <title>EthicAI — {fecha}</title><style>
+{VARIABLES}
 @page {{margin: 18mm 16mm;}}
-body {{font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: #0F172A;
-      font-size: 11pt; line-height: 1.5;}}
-header {{display: flex; justify-content: space-between; align-items: baseline;
-        border-bottom: 2px solid #3B5BDB; padding-bottom: 6px; margin-bottom: 14px;}}
-header h1 {{font-size: 18pt; margin: 0; color: #1E3A8A;}}
-header span {{color: #475569; font-size: 9.5pt;}}
-.pregunta {{background: #EEF2FF; border-radius: 8px; padding: 8px 12px; margin: 14px 0 8px;
-           break-inside: avoid;}}
-.pregunta p {{margin: 4px 0 0;}}
-.respuesta {{margin: 6px 0 14px;}}
-.respuesta > b, .pregunta > b {{font-size: 9pt; text-transform: uppercase; letter-spacing: .04em;
-                               color: #475569;}}
-.cita {{color: #1E3A8A; font-weight: 600; white-space: nowrap;}}
-h3 {{font-size: 12pt; margin: 12px 0 4px;}}
-.citas {{border-top: 1px solid #CBD5E1; margin-top: 10px; padding-top: 4px; font-size: 9.5pt;}}
-.citas h4 {{font-size: 9.5pt; margin: 4px 0; color: #475569; text-transform: uppercase;}}
-.citas li {{margin-bottom: 6px; break-inside: avoid;}}
-blockquote {{margin: 3px 0 0; padding: 4px 10px; border-left: 3px solid #3B5BDB;
-            background: #F8FAFC; color: #334155;}}
-footer {{margin-top: 18px; border-top: 1px solid #CBD5E1; padding-top: 6px;
-        font-size: 8.5pt; color: #475569;}}
+/* «exact»: que el recuadro de la pregunta también se imprima */
+body {{margin: 0; font-family: var(--eth-sans); font-size: 10pt; line-height: 1.55; color: var(--eth-text);
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;}}
+header {{display: flex; justify-content: space-between; align-items: baseline; gap: 12pt;
+        border-bottom: 2px solid var(--eth-accent); padding-bottom: 6px; margin-bottom: 16px;}}
+h1, h3, h4 {{font-family: var(--eth-serif); font-weight: 600; letter-spacing: -.01em;}}
+h1 {{font-size: 20pt; line-height: 1.2; margin: 0;}}
+h3 {{font-size: 12pt; margin: 14px 0 4px;}}
+h4 {{font-size: 11pt; margin: 0 0 6px;}}
+/* Ningún título se queda solo al final de una página, ni el pie en la última */
+.pregunta, .respuesta > b, h3, h4, p:has(> strong:only-child) {{break-after: avoid;}}
+footer {{break-before: avoid;}}
+header span {{color: var(--eth-muted); font-size: 9pt;}}
+strong, b {{font-weight: 600;}}
+.pregunta {{background: var(--eth-panel); border: 1px solid var(--eth-border); border-radius: 8px;
+           padding: 8px 12px; margin: 16px 0 12px; break-inside: avoid;}}
+.pregunta p {{margin: 2px 0 0;}}
+.respuesta {{margin: 0 0 18px;}}
+.respuesta > b, .pregunta > b {{display: block; font-family: var(--eth-serif); font-style: italic;
+                               font-weight: 500; color: var(--eth-muted);}}
+.respuesta > b + * {{margin-top: 2px;}}
+.cita {{color: var(--eth-accent); font-weight: 600; white-space: nowrap;}}
+.citas {{border-top: 1px solid var(--eth-border-fuerte); margin-top: 14px; padding-top: 10px; font-size: 8.5pt;}}
+.citas ol {{margin: 0; padding-left: 18px;}}
+.citas li {{margin-bottom: 10px; break-inside: avoid;}}
+blockquote {{margin: 4px 0 0; padding-left: 11px; border-left: 2px solid var(--eth-accent);
+            font-family: var(--eth-serif); font-size: 9pt;}}
+footer {{margin-top: 18px; border-top: 1px solid var(--eth-border-fuerte); padding-top: 6px;
+        font-size: 8pt; color: var(--eth-muted);}}
 </style></head><body>
 <header><h1>EthicAI</h1><span>{html.escape(t("pdf_subtitulo", L))} · {fecha}</span></header>
 {"".join(bloques)}
@@ -1370,7 +1412,7 @@ with st.sidebar:
                 st.markdown("\n".join(f"- {nombre}" for nombre in docs))
     if len(st.session_state.mensajes) >= 2:
         guardar_pdf(key="guardar_pdf", data={
-            "html": exportar_html(), "etiqueta": t("guardar_pdf", L),
+            "html": exportar_html(), "letras": LETRAS, "etiqueta": t("guardar_pdf", L),
             "oscuro": OSCURO})
     st.download_button(
         t("descargar", L), data=exportar_markdown(), file_name=t("nombre_archivo", L),
@@ -1398,18 +1440,6 @@ with st.sidebar:
 
 # Respuestas generadas por el modelo que llevan acciones (copiar, valorar)
 TIPOS_CON_ACCIONES = {"analisis", "conversacion", "sin_respaldo"}
-
-
-def resaltar_citas(texto: str) -> str:
-    """Convierte las citas [SPJ, ...] en insignias de Markdown de Streamlit.
-
-    No usa HTML: el texto viene del modelo y así no puede inyectar nada."""
-    def reemplazar(m):
-        partes = [p.strip() for p in m.group(1).split(";")]
-        if not all(citas.parece_cita(p) for p in partes):
-            return m.group(0)  # corchetes que no son citas se dejan igual
-        return " ".join(f":blue-badge[{etiqueta_visible(p, L)}]" for p in partes)
-    return citas.PATRON_CITA.sub(reemplazar, citas.sin_codigo(texto))
 
 
 def mostrar_fuentes(fragmentos, texto: str, i: int) -> None:

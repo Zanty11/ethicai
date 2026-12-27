@@ -218,9 +218,45 @@ def test_entrada_maliciosa_va_delimitada(indice):
 ESPERA_APP = 120
 
 
+def _datos_pdf(at) -> dict:
+    """Lo que recibe el botón «Guardar en PDF»."""
+    import json
+    datos = [json.loads(e.proto.json or "{}") for e in at.get("bidi_component")]
+    (pdf,) = [d for d in datos if "html" in d]
+    return pdf
+
+
+def _comprobar_estilo_del_pdf(at):
+    """El PDF usa las letras y los colores de la app, no unos propios."""
+    import re
+    pdf = _datos_pdf(at)
+    pagina = "\n".join(m.value for m in at.markdown)
+    estilo = re.search(r"<style>(.*?)</style>", pdf["html"], re.S)[1]
+    propio = re.sub(r":root \{.*?\}", "", estilo, flags=re.S)
+    assert not re.search(r"#[0-9A-Fa-f]{3}|rgba?\(|Segoe", propio)  # nada fuera de las variables
+    variables = re.search(r":root \{.*?\}", estilo, re.S)[0]
+    assert variables in pagina  # son las de la app: si cambian, cambia el PDF
+    usadas = set(re.findall(r"var\((--[\w-]+)\)", propio))
+    assert {"--eth-serif", "--eth-sans", "--eth-text", "--eth-accent"} <= usadas
+    assert all(f"{v}:" in variables for v in usadas)
+    assert "fonts.googleapis.com" in pdf["letras"] and pdf["letras"] in pagina
+
+    # Lleva el color de cita lo mismo que en pantalla: cada etiqueta por
+    # separado, y no un corchete cualquiera
+    mensajes = at.session_state["mensajes"]
+    at.session_state["mensajes"] = [*mensajes, {
+        "role": "assistant",
+        "content": "Lo piden [UNESCO, párr. 113; FIP, art. 1]: «los hechos [...] importan»."}]
+    at.run()
+    html = _datos_pdf(at)["html"]
+    assert ('Lo piden <span class="cita">[UNESCO, párr. 113]</span> '
+            '<span class="cita">[FIP, art. 1]</span>: «los hechos [...] importan».') in html
+    at.session_state["mensajes"] = mensajes
+    at.run()
+
+
 def _comprobar_hora_de_quien_visita(at, descargas):
     """Historial, PDF y descarga llevan la hora del navegador, no la del servidor."""
-    import json
     import re
     from datetime import datetime, timedelta, timezone
 
@@ -233,9 +269,7 @@ def _comprobar_hora_de_quien_visita(at, descargas):
     (conv,) = at.session_state.conversaciones.values()
     fila = next(b for b in at.button if b.key == f"conv_{conv['id']}")
     assert fila.help == f"{datetime.fromisoformat(conv['fecha']) - atras:%Y-%m-%d %H:%M}"
-    (pdf,) = [d["html"] for d in (json.loads(e.proto.json or "{}") for e in at.get("bidi_component"))
-              if "html" in d]
-    for documento in (pdf, descargas[-1]):
+    for documento in (_datos_pdf(at)["html"], descargas[-1]):
         hora = re.search(r"EthicAI — (\d{4}-\d\d-\d\d \d\d:\d\d)", documento)[1]
         assert abs(datetime.now() - atras - datetime.fromisoformat(hora)) < timedelta(minutes=2)
 
@@ -290,6 +324,7 @@ def test_app_flujo_basico(monkeypatch, tmp_path):
     assert not at.exception
     assert len(guardadas()) == 1 and guardadas()[0].startswith("Un medio quiere ilustrar")
     _comprobar_hora_de_quien_visita(at, descargas)
+    _comprobar_estilo_del_pdf(at)
     ultimo = at.chat_message[-1].markdown[0].value
     assert "Valores y derechos" in ultimo
 
